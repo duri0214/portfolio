@@ -13,7 +13,7 @@
       <div class="card-body">
         <div class="d-flex justify-content-between align-items-start gap-2 mb-3"><h2 class="h5 mb-0">{{ finding.topic }}</h2><span class="badge text-bg-warning">要確認</span></div>
         <p class="small text-body-secondary">法人名・所在地と出典内容を照合してください。</p>
-        {% for call in finding.calls %}<p class="mb-2 small">検索: {% if call.succeeded == None %}<strong>結果未観測</strong>{% elif call.succeeded %}<strong class="text-success">完了</strong>{% elif finding.sources %}<strong class="text-warning-emphasis">参照を取得・応答未完了</strong> — {{ call.reason|default:"詳細は記録されていません" }}{% else %}<strong class="text-danger">失敗・未完了</strong> — {{ call.reason|default:"詳細は記録されていません" }}{% endif %}</p>{% empty %}<p class="small">検索: 未実行</p>{% endfor %}
+        {% for call in finding.calls %}<p class="mb-2 small">検索: {% if call.succeeded == None %}<strong>結果未観測</strong>{% elif call.succeeded %}<strong class="text-success">完了</strong>{% elif call.has_sources %}<strong class="text-warning-emphasis">参照を取得・応答未完了</strong> — {{ call.reason|default:"詳細は記録されていません" }}{% else %}<strong class="text-danger">失敗・未完了</strong> — {{ call.reason|default:"詳細は記録されていません" }}{% endif %}</p>{% empty %}<p class="small">検索: 未実行</p>{% endfor %}
         <details><summary class="text-primary">出典を表示（{{ finding.sources|length }}件）</summary>
           <ul class="list-group list-group-flush mt-2">{% for source in finding.sources %}
             <li class="list-group-item px-0"><span class="badge text-bg-light border me-1">{% if source.kind == 'citation' %}最終引用{% else %}検索参照{% endif %}</span> {% if source.url %}<a href="{{ source.url }}" target="_blank" rel="noopener noreferrer" class="text-break">{{ source.url|truncatechars:85 }}</a>{% else %}{{ source.host }}（URLは利用不可）{% endif %}</li>

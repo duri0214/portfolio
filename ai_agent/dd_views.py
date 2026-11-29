@@ -69,7 +69,15 @@ class DueDiligenceView(View):
                     {
                         "topic": topic,
                         "calls": [
-                            call
+                            {
+                                **call,
+                                "has_sources": any(
+                                    source.get("topic") == topic
+                                    and source.get("kind") in {"search", "citation"}
+                                    and source.get("call_id") == call.get("id")
+                                    for source in record.evidence
+                                ),
+                            }
                             for call in record.calls
                             if call.get("name") == tools_by_topic[topic]
                         ],
