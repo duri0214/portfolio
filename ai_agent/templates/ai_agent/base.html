@@ -39,6 +39,12 @@
 {% include 'shared/header.html' %}
 
 <div id="main" style="margin-top: 70px;"> {# ナビバーの高さ #}
+    <nav class="container pt-3" aria-label="AI Agent の機能">
+        <ul class="nav nav-tabs">
+            <li class="nav-item"><a class="nav-link{% if request.resolver_match.url_name == 'index' %} active{% endif %}" href="{% url 'agt:index' %}"{% if request.resolver_match.url_name == 'index' %} aria-current="page"{% endif %}>Skill Chain Game</a></li>
+            <li class="nav-item"><a class="nav-link{% if request.resolver_match.url_name == 'dd' or request.resolver_match.url_name == 'dd_result' %} active{% endif %}" href="{% url 'agt:dd' %}"{% if request.resolver_match.url_name == 'dd' or request.resolver_match.url_name == 'dd_result' %} aria-current="page"{% endif %}>取引先の公開情報調査</a></li>
+        </ul>
+    </nav>
     {% block content %}{% endblock %}
 </div>
 {% include 'shared/footer.html' %}
