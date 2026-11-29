@@ -13,6 +13,12 @@ from lib.llm.valueobject.config import ModelDefaults
 class DueDiligenceTools:
     """一回の調査で実行する公開情報検索と検索回数を管理する。
 
+    Agent は function_tools() で登録された4種類の Tool のうち、依頼に必要な
+    Tool を選択する。各 Tool は担当する調査項目と指示を _search() に渡し、
+    共通の対象情報と組み合わせた検索指示を Responses API に送る。
+    Tool は検索参照と最終引用の URL を返すが、検索本文や信用判定は返さない。
+    検索だけでは同名法人の区別や出典の妥当性を確定できないため、結果は未確認とする。
+
     Attributes:
         client: Responses API の非同期クライアント。
         company: 調査対象の会社名。
@@ -32,6 +38,19 @@ class DueDiligenceTools:
         self._lock = asyncio.Lock()
 
     async def _search(self, topic: str, guidance: str) -> dict[str, Any]:
+        """1項目の検索指示を組み立て、検索参照と最終引用を区別して返す。
+
+        Args:
+            topic: Tool が担当する調査項目。
+            guidance: 情報源の優先順位など、その項目固有の検索指示。
+
+        Returns:
+            実行状態、調査項目、検索呼出・参照 URL・引用 URL と取得可能な使用量。
+            上限到達や API 失敗時は失敗理由を返し、該当なしとは扱わない。
+
+        Side Effects:
+            共有の検索回数を加算し、上限内で hosted web search を呼ぶ。
+        """
         async with self._lock:
             if self.searches >= self.MAX_SEARCHES:
                 return {"success": False, "topic": topic, "reason": "検索上限に到達"}
@@ -133,7 +152,10 @@ class DueDiligenceTools:
         )
 
     def function_tools(self):
-        """DD の調査項目を Agent が選択できる Function Tool として返す。"""
+        """4種類の調査 Tool を SDK の Function Tool として Agent に渡す。
+
+        一覧の順序は実行順を指定しない。Agent が必要な Tool を選んで呼び出す。
+        """
         tools = [
             function_tool(handler)
             for handler in (

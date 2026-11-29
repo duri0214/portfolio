@@ -12,7 +12,17 @@ from lib.llm.valueobject.config import ModelDefaults
 
 
 class DueDiligenceService:
-    """一社の公開情報調査を実行し、出典と未確認項目を記録する。"""
+    """一社の公開情報調査を Agent に依頼し、出典と未確認項目を記録する。
+
+    Agent は企業名・所在地・調査目的を受け取り、登録された4種類の
+    Function Tool から必要なものと呼び出し順を選ぶ。各 Tool の検索条件は
+    DueDiligenceTools が組み立て、実際の検索は OpenAI の hosted web search が行う。
+    このサービスは選択結果を集約するが、Agent の文章を信用判定として採用しない。
+
+    Attributes:
+        client: 検索用 Responses API クライアント。None の場合は既定のクライアント。
+        runner: Agent の実行器。None の場合は SDK の Runner。
+    """
 
     TOPICS = ("法人実在性", "許認可・行政処分", "企業公式情報", "報道・評判")
 
@@ -21,7 +31,23 @@ class DueDiligenceService:
         self.runner = runner
 
     async def run(self, company: str, location: str, purpose: str):
-        """調査を実行し、AgentRun と調査項目別の参照情報を返す。"""
+        """Agent に Tool 選択を委ね、検索参照と引用を項目ごとにまとめる。
+
+        Args:
+            company: 調査対象の企業名。100文字以内。
+            location: 同名法人との照合に使う所在地。100文字以内。
+            purpose: Agent が Tool を選択する際の調査目的。100文字以内。
+
+        Returns:
+            AgentRun。report.output に4項目の未確認状態と参照・引用を含む。
+            検索結果だけでは法人の同一性や内容を確認したことにはならない。
+
+        Raises:
+            ValueError: いずれかの入力が空、文字列以外、または100文字超の場合。
+
+        Side Effects:
+            Tool の検索に応じて外部 API を呼び、実行状態と出典を観測記録へ保存する。
+        """
         values = (company, location, purpose)
         if any(
             not isinstance(value, str) or not value.strip() or len(value) > 100
@@ -138,7 +164,15 @@ class DueDiligenceService:
         *,
         identity_verified: bool,
     ):
-        """担当者が対象法人と引用元を照合した調査項目を確認済みまたは懸念ありにする。"""
+        """担当者の照合結果を受け、調査項目の判定を更新した AgentRun を返す。
+
+        法人名・所在地の一致と引用内容の確認は呼び出し元の担当者が行う。
+        成功した検索の最終引用と確認内容を指定した場合だけ判定できる。
+        元の AgentRun は変更せず、返した判定もこのメソッドでは永続化しない。
+
+        Raises:
+            ValueError: 法人の照合、検索成功、引用、判定または根拠が不適切な場合。
+        """
         if status not in {"確認済み", "懸念あり"}:
             raise ValueError("判定は確認済みまたは懸念ありを指定してください")
         if identity_verified is not True:
