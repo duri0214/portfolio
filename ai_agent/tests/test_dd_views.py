@@ -15,6 +15,7 @@ from ai_agent.domain.valueobject.agent_execution import (
     ToolResult,
 )
 from ai_agent.models import ExecutionObservation
+from ai_agent.templatetags.dd_markdown import dd_markdown
 
 
 class DueDiligenceViewTest(TestCase):
@@ -48,7 +49,7 @@ class DueDiligenceViewTest(TestCase):
             dd_findings=[
                 {
                     "topic": "法人実在性",
-                    "text": "法人番号 1234567890123",
+                    "text": "**法人番号 1234567890123**\n\n| 項目 | 結果 |\n|---|---|\n| 法人 | 会社 |\n\n<script>alert(1)</script>",
                     "call_id": "c1",
                 }
             ],
@@ -68,11 +69,24 @@ class DueDiligenceViewTest(TestCase):
         with patch("ai_agent.dd_views.DueDiligenceService.stream") as stream:
             response = self.client.get(url)
         self.assertContains(response, "https://example.com/")
-        self.assertContains(response, "法人番号 1234567890123")
+        self.assertContains(
+            response, "<strong>法人番号 1234567890123</strong>", html=True
+        )
+        self.assertContains(response, "<table>")
+        self.assertNotContains(response, "<script>alert(1)</script>")
         stream.assert_not_called()
         self.assertEqual(
             self.client.get(reverse("agt:dd_result", args=["missing"])).status_code, 404
         )
+
+    def test_markdown_disables_untrusted_html_and_links(self):
+        """入力: 外部 HTML と危険なリンク。処理: Markdown 描画。期待値: 実行可能な要素を作らない。"""
+        rendered = dd_markdown(
+            "**太字** <img src=x onerror=alert(1)> [link](javascript:alert(1)) ![x](https://example.com/x)"
+        )
+        self.assertIn("<strong>太字</strong>", rendered)
+        self.assertNotIn("<img", rendered)
+        self.assertNotIn("<a ", rendered)
 
     def test_historical_failure_and_search_sources_are_distinct(self):
         """入力: 失敗理由のない旧記録と出典。処理: 結果表示。期待値: 未確認と理由不明、出典を表示する。"""
