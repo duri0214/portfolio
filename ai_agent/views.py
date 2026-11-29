@@ -6,7 +6,7 @@ from uuid import uuid4
 from django.contrib import messages
 from django.core import signing
 from django.core.exceptions import PermissionDenied
-from django.http import JsonResponse, StreamingHttpResponse
+from django.http import HttpResponseBadRequest, JsonResponse, StreamingHttpResponse
 from django.utils.dateparse import parse_date
 from django.shortcuts import redirect
 from django.views.generic import TemplateView
@@ -135,6 +135,7 @@ class IndexView(TemplateView):
         def event_stream():
             loop = asyncio.new_event_loop()
             iterator = agent.stream_selected()
+            run_id = None
             try:
                 while True:
                     try:
@@ -144,6 +145,21 @@ class IndexView(TemplateView):
                     payload = {
                         key: value for key, value in event.items() if key != "run"
                     }
+                    if event["type"] == "run.started":
+                        run_id = event["run_id"]
+                        ObservationRepository.start(
+                            run_id,
+                            "game",
+                            str(agent.execution.agent.model),
+                            [tool.name for tool in agent.execution.agent.tools],
+                            GameAgentService.expected_tool_chain(game),
+                        )
+                    elif run_id and event["type"] in {
+                        "tool.selected",
+                        "tool.completed",
+                        "tool.failed",
+                    }:
+                        ObservationRepository.event(run_id, event)
                     if event["type"] == "report.completed":
                         self._save_observation(event["run"], agent, tools.state)
                         final_state = tools.state.with_execution_record(
@@ -160,6 +176,8 @@ class IndexView(TemplateView):
                     loop.run_until_complete(iterator.aclose())
                 finally:
                     loop.close()
+                    if run_id:
+                        ObservationRepository.interrupt(run_id)
 
         response = StreamingHttpResponse(
             event_stream(), content_type="text/event-stream; charset=utf-8"
@@ -336,6 +354,24 @@ class EvaluationView(TemplateView):
             raise PermissionDenied
         return super().dispatch(request, *args, **kwargs)
 
+    def get(self, request, *args, **kwargs):
+        """不正な日付を無視して全期間を表示せず、入力エラーを返す。"""
+        try:
+            dates = [
+                parse_date(request.GET[name]) if request.GET.get(name) else None
+                for name in ("start", "end")
+            ]
+            if any(
+                request.GET.get(name) and value is None
+                for name, value in zip(("start", "end"), dates)
+            ):
+                raise ValueError
+            if dates[0] and dates[1] and dates[0] > dates[1]:
+                raise ValueError
+        except ValueError:
+            return HttpResponseBadRequest("日付または期間が不正です。")
+        return super().get(request, *args, **kwargs)
+
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         domain = self.request.GET.get("domain", "game")
@@ -343,13 +379,13 @@ class EvaluationView(TemplateView):
             domain = "game"
         start_text = self.request.GET.get("start", "")
         end_text = self.request.GET.get("end", "")
-        try:
-            start = parse_date(start_text) if start_text else None
-            end = parse_date(end_text) if end_text else None
-        except ValueError:
-            start = end = None
+        start = parse_date(start_text) if start_text else None
+        end = parse_date(end_text) if end_text else None
         status = self.request.GET.get("status", "")
         records = ObservationRepository.list(domain, start, end, status)
+        sources, cited_topics, topics = (
+            ObservationService.sources(records) if domain == "dd" else ([], 0, 0)
+        )
         context.update(
             domain=domain,
             start=start_text,
@@ -357,5 +393,11 @@ class EvaluationView(TemplateView):
             status=status,
             records=records,
             rows=ObservationService.summarize(records),
+            first_observed_at=ObservationRepository.first_observed_at(),
+            chains=ObservationService.chains(records),
+            sources=sources,
+            cited_topics=cited_topics,
+            topics=topics,
+            coverage=round(100 * cited_topics / topics, 1) if topics else None,
         )
         return context

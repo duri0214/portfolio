@@ -177,6 +177,7 @@ class AgentRun(_AgentRunValueParser):
         tool_calls: Agentが選択したTool呼び出しの一覧。
         tool_results: Toolの実行結果一覧。
         report: 出力と実行履歴をまとめた最終レポート。
+        usage: SDKから取得したトークン使用量。未取得時はNone。
     """
 
     run_id: str
@@ -188,6 +189,7 @@ class AgentRun(_AgentRunValueParser):
     tool_calls: tuple[ToolCall, ...]
     tool_results: tuple[ToolResult, ...]
     report: Report
+    usage: dict[str, int] | None = None
 
     @classmethod
     def from_dict(cls, value: dict[str, Any]) -> AgentRun:
@@ -226,6 +228,7 @@ class AgentRun(_AgentRunValueParser):
             tool_calls=tool_calls,
             tool_results=tool_results,
             report=report,
+            usage=value.get("usage") if isinstance(value.get("usage"), dict) else None,
         )
 
     def to_dict(self) -> dict[str, Any]:

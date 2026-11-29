@@ -43,3 +43,85 @@ class EvaluationTest(TestCase):
         user.is_superuser = True
         user.save()
         self.assertEqual(self.client.get(reverse("agt:evaluation")).status_code, 200)
+
+    def test_interrupted_stream_retains_events_and_deduplicates(self):
+        """入力: 重複イベントと中断。処理: 記録。期待値: 呼出1件と未観測結果が残る。"""
+        ObservationRepository.start("run-stream", "game", "model", ["a"], ["a"])
+        event = {
+            "type": "tool.selected",
+            "call_id": "call",
+            "tool_name": "a",
+            "sequence": 1,
+        }
+        ObservationRepository.event("run-stream", event)
+        ObservationRepository.event("run-stream", event)
+        ObservationRepository.interrupt("run-stream")
+        record = ExecutionObservation.objects.get(pk="run-stream")
+        self.assertEqual(record.status, "interrupted")
+        self.assertEqual(len(record.calls), 1)
+        self.assertIsNone(record.calls[0]["succeeded"])
+
+    def test_dd_sources_can_be_traced_to_run(self):
+        """入力: DDの検索参照と引用。処理: 保存・画面表示。期待値: URLと実行に辿れる。"""
+        now = datetime.now(timezone.utc)
+        run = SimpleNamespace(
+            run_id="dd-1",
+            started_at=now,
+            completed_at=now,
+            status=AgentRunStatus.COMPLETED,
+            tool_calls=[],
+            tool_results=[],
+            usage=None,
+        )
+        ObservationRepository.finish(
+            run,
+            "dd",
+            "model",
+            ["search"],
+            evidence=[
+                {
+                    "kind": "search",
+                    "url": "https://www.example.co.jp/search",
+                    "topic": "法人",
+                    "call_id": "c",
+                },
+                {
+                    "kind": "citation",
+                    "url": "https://www.example.co.jp/source",
+                    "topic": "法人",
+                    "call_id": "c",
+                },
+                {"kind": "unconfirmed", "topic": "許認可"},
+            ],
+        )
+        admin = get_user_model().objects.create_superuser(
+            username="admin", password="x"
+        )
+        self.client.force_login(admin)
+        response = self.client.get(reverse("agt:evaluation"), {"domain": "dd"})
+        self.assertContains(response, "example.co.jp")
+        self.assertContains(response, "https://www.example.co.jp/source")
+        self.assertContains(response, 'href="#run-dd-1"')
+        self.assertContains(response, "1 / 2 件")
+
+    def test_dd_source_rejects_unsafe_url(self):
+        """入力: スクリプトURL。処理: 出典検証。期待値: 保存前に拒否する。"""
+        with self.assertRaises(ValueError):
+            ObservationRepository._evidence(
+                [{"kind": "citation", "url": "javascript:alert(1)"}]
+            )
+
+    def test_invalid_dates_are_rejected(self):
+        """入力: 無効な日付や逆転した期間。処理: 評価画面を表示。期待値: 400を返す。"""
+        admin = get_user_model().objects.create_superuser(
+            username="admin-date", password="x"
+        )
+        self.client.force_login(admin)
+        url = reverse("agt:evaluation")
+        self.assertEqual(self.client.get(url, {"start": "2026-02-30"}).status_code, 400)
+        self.assertEqual(
+            self.client.get(
+                url, {"start": "2026-03-01", "end": "2026-02-01"}
+            ).status_code,
+            400,
+        )

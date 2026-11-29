@@ -1,4 +1,7 @@
 from ai_agent.models import ExecutionObservation
+from django.db import transaction
+from django.utils import timezone
+from urllib.parse import urlsplit
 
 
 class ObservationRepository:
@@ -7,6 +10,66 @@ class ObservationRepository:
     @staticmethod
     def save_game(run, model_name, registered_tools, expected_chain):
         """入出力本文を除き実行IDで重複なく保存する。"""
+        ObservationRepository.finish(
+            run, "game", model_name, registered_tools, expected_chain
+        )
+
+    @staticmethod
+    def start(run_id, domain, model_name, registered_tools, expected_chain=None):
+        """実行開始を記録し、終了前の中断を判別できるようにする。"""
+        ExecutionObservation.objects.get_or_create(
+            run_id=run_id,
+            defaults={
+                "domain": domain,
+                "model_name": model_name,
+                "started_at": timezone.now(),
+                "status": "running",
+                "registered_tools": registered_tools,
+                "calls": [],
+                "expected_chain": (
+                    list(expected_chain) if expected_chain is not None else None
+                ),
+            },
+        )
+
+    @staticmethod
+    @transaction.atomic
+    def event(run_id, event):
+        """同じToolイベントの重複を除き、結果未観測を保持する。"""
+        record = ExecutionObservation.objects.select_for_update().get(pk=run_id)
+        if record.status != "running":
+            return
+        call_id = event.get("call_id")
+        if not call_id:
+            return
+        call = next((item for item in record.calls if item["id"] == call_id), None)
+        if event["type"] == "tool.selected" and call is None:
+            record.calls.append(
+                {
+                    "id": call_id,
+                    "name": event.get("tool_name", ""),
+                    "sequence": event.get("sequence", 0),
+                    "succeeded": None,
+                }
+            )
+        elif event["type"] in {"tool.completed", "tool.failed"} and call is not None:
+            call["succeeded"] = event["type"] == "tool.completed"
+        record.save(update_fields=["calls"])
+
+    @staticmethod
+    def interrupt(run_id):
+        """未完了の実行を中断状態にする。"""
+        ExecutionObservation.objects.filter(pk=run_id, status="running").update(
+            status="interrupted", completed_at=timezone.now()
+        )
+
+    @staticmethod
+    @transaction.atomic
+    def finish(
+        run, domain, model_name, registered_tools, expected_chain=None, evidence=None
+    ):
+        """実行結果を確定し、途中で観測した呼出を失わずに統合する。"""
+        evidence = ObservationRepository._evidence(evidence or [])
         results = {result.call_id: result for result in run.tool_results}
         calls = []
         seen = set()
@@ -23,18 +86,98 @@ class ObservationRepository:
                     "succeeded": result.succeeded if result else None,
                 }
             )
-        ExecutionObservation.objects.get_or_create(
+        (
+            record,
+            created,
+        ) = ExecutionObservation.objects.select_for_update().get_or_create(
             run_id=run.run_id,
             defaults={
-                "domain": "game",
+                "domain": domain,
                 "model_name": model_name,
                 "started_at": run.started_at,
                 "completed_at": run.completed_at,
                 "status": run.status.value,
                 "registered_tools": registered_tools,
                 "calls": calls,
-                "expected_chain": list(expected_chain),
+                "expected_chain": (
+                    list(expected_chain) if expected_chain is not None else None
+                ),
+                "usage": getattr(run, "usage", None),
+                "evidence": evidence or [],
             },
+        )
+        if not created and record.status == "running":
+            calls_by_id = {call["id"]: call for call in record.calls}
+            for call in calls:
+                previous = calls_by_id.get(call["id"])
+                if previous is None:
+                    record.calls.append(call)
+                elif call["succeeded"] is not None:
+                    previous["succeeded"] = call["succeeded"]
+            record.status = run.status.value
+            record.started_at = run.started_at
+            record.completed_at = run.completed_at
+            record.usage = getattr(run, "usage", None)
+            record.evidence = evidence or []
+            record.save(
+                update_fields=[
+                    "calls",
+                    "status",
+                    "started_at",
+                    "completed_at",
+                    "usage",
+                    "evidence",
+                ]
+            )
+
+    @staticmethod
+    def _evidence(items):
+        """明示的な出典情報だけを保存し、危険なURLや不正な種別を拒否する。"""
+        sanitized = []
+        for item in items:
+            if item.get("kind") == "unconfirmed":
+                topic = item.get("topic", "")
+                if not isinstance(topic, str) or not topic or len(topic) > 100:
+                    raise ValueError("未確認の調査項目が不正です")
+                sanitized.append({"kind": "unconfirmed", "topic": topic})
+                continue
+            url = item.get("url", "")
+            parts = urlsplit(url)
+            if (
+                parts.scheme not in {"http", "https"}
+                or not parts.hostname
+                or parts.username
+                or parts.password
+                or parts.query
+                or parts.fragment
+            ):
+                raise ValueError(
+                    "出典URLは認証情報・クエリを含まないHTTP(S) URLが必要です"
+                )
+            kind = item.get("kind")
+            if kind not in {"search", "citation"}:
+                raise ValueError("出典種別が不正です")
+            topic = item.get("topic", "")
+            if not isinstance(topic, str) or len(topic) > 100:
+                raise ValueError("調査項目が不正です")
+            sanitized.append(
+                {
+                    "url": url,
+                    "host": parts.hostname.lower(),
+                    "kind": kind,
+                    "topic": topic,
+                    "call_id": str(item.get("call_id", ""))[:128],
+                }
+            )
+        return sanitized
+
+    @staticmethod
+    def first_observed_at():
+        """絞り込みに依存しない最初の観測開始日時を返す。"""
+        return (
+            ExecutionObservation.objects.order_by("started_at")
+            .values_list("started_at", flat=True)
+            .first()
         )
 
     @staticmethod

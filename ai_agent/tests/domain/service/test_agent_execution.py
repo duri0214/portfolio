@@ -179,6 +179,24 @@ class UnsafeOutputRunner:
 
 
 class AgentExecutionServiceTest(SimpleTestCase):
+    def test_usage_and_tool_failure_are_observed(self):
+        """入力: 複数応答の利用量と失敗結果。処理: 抽出。期待値: 合算と失敗判定を返す。"""
+        responses = [
+            {"usage": {"input_tokens": 3, "output_tokens": 2}},
+            {"usage": {"input_tokens": 4, "output_tokens": 1}},
+        ]
+        result = SimpleNamespace(raw_responses=responses)
+        self.assertEqual(
+            AgentExecutionService._extract_usage(result),
+            {"input_tokens": 7, "output_tokens": 3},
+        )
+        self.assertFalse(
+            AgentExecutionService._tool_succeeded('{"success": false}', None)
+        )
+        self.assertTrue(
+            AgentExecutionService._tool_succeeded('{"success": true}', None)
+        )
+
     def test_runs_tool_chain_and_builds_report(self):
         """
         シナリオ:
