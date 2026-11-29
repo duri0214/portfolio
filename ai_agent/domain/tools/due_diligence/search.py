@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 from typing import Any
 from urllib.parse import urlsplit, urlunsplit
 
@@ -8,6 +9,8 @@ from agents import function_tool
 from openai import AsyncOpenAI
 
 from lib.llm.valueobject.config import ModelDefaults
+
+logger = logging.getLogger(__name__)
 
 
 class DueDiligenceTools:
@@ -82,8 +85,13 @@ class DueDiligenceTools:
                 include=["web_search_call.action.sources"],
                 timeout=30,
             )
-        except Exception:
-            return {"success": False, "topic": topic, "reason": "検索に失敗"}
+        except Exception as error:
+            logger.warning("DD web search failed: %s", type(error).__name__)
+            return {
+                "success": False,
+                "topic": topic,
+                "reason": "検索 API の呼び出しに失敗しました",
+            }
         sources = []
         citations = []
         calls = []
@@ -102,15 +110,24 @@ class DueDiligenceTools:
                                 url = self._safe_url(annotation.url)
                                 if url:
                                     citations.append({"url": url})
+        statuses = [call["status"] for call in calls]
+        if not calls:
+            reason = "Web 検索の実行を確認できませんでした"
+        elif "failed" in statuses:
+            reason = "Web 検索が失敗しました"
+        elif any(status != "completed" for status in statuses):
+            reason = "Web 検索の完了を確認できませんでした"
+        else:
+            reason = "同名法人の照合と根拠の内容確認が必要です"
         return {
             "success": bool(calls)
-            and all(call["status"] == "completed" for call in calls),
+            and all(status == "completed" for status in statuses),
             "topic": topic,
             "calls": calls,
             "sources": sources,
             "citations": citations,
             "status": "未確認",
-            "reason": "同名法人の照合と根拠の内容確認が必要です",
+            "reason": reason,
             "usage": {
                 key: value
                 for key in ("input_tokens", "output_tokens", "total_tokens")

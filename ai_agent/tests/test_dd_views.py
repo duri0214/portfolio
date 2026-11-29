@@ -66,6 +66,33 @@ class DueDiligenceViewTest(TestCase):
             self.client.get(reverse("agt:dd_result", args=["missing"])).status_code, 404
         )
 
+    def test_historical_failure_and_search_sources_are_distinct(self):
+        """入力: 失敗理由のない旧記録と出典。処理: 結果表示。期待値: 未確認と理由不明、出典を表示する。"""
+        ExecutionObservation.objects.create(
+            run_id="old",
+            domain="dd",
+            model_name="model",
+            started_at=timezone.now(),
+            completed_at=timezone.now(),
+            status="completed",
+            registered_tools=[],
+            calls=[{"id": "c1", "name": "corporate_identity", "succeeded": False}],
+            evidence=[
+                {
+                    "kind": "search",
+                    "topic": "法人実在性",
+                    "url": "https://example.com/path",
+                    "host": "example.com",
+                    "call_id": "c1",
+                }
+            ],
+        )
+        self.client.force_login(self.admin)
+        response = self.client.get(reverse("agt:dd_result", args=["old"]))
+        self.assertContains(response, "詳細は記録されていません")
+        self.assertContains(response, "出典を表示（1件）")
+        self.assertContains(response, 'href="https://example.com/path"')
+
 
 class DueDiligenceIntegrationTest(TransactionTestCase):
     def test_stream_saves_safe_sources_and_reopens_result(self):

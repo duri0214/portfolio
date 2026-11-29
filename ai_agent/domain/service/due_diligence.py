@@ -138,6 +138,7 @@ class DueDiligenceService:
             for topic in self.TOPICS
         }
         evidence = []
+        call_reasons = {}
         usage = dict(run.usage or {})
         for result in run.tool_results:
             try:
@@ -151,6 +152,19 @@ class DueDiligenceService:
             if not isinstance(payload, dict) or payload.get("topic") not in findings:
                 continue
             topic = payload["topic"]
+            allowed_reasons = {
+                "検索上限に到達",
+                "検索 API の呼び出しに失敗しました",
+                "Web 検索の実行を確認できませんでした",
+                "Web 検索が失敗しました",
+                "Web 検索の完了を確認できませんでした",
+            }
+            if (
+                not result.succeeded
+                and isinstance(payload.get("reason"), str)
+                and payload["reason"] in allowed_reasons
+            ):
+                call_reasons[result.call_id] = payload["reason"]
             finding = findings[topic]
             if result.succeeded and payload.get("success"):
                 finding["search_succeeded"] = True
@@ -204,6 +218,7 @@ class DueDiligenceService:
             str(ModelDefaults.AI_AGENT.model),
             list(run.registered_tools),
             evidence=evidence,
+            call_reasons=call_reasons,
         )
         return run
 

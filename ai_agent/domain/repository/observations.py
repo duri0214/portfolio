@@ -66,7 +66,13 @@ class ObservationRepository:
     @staticmethod
     @transaction.atomic
     def finish(
-        run, domain, model_name, registered_tools, expected_chain=None, evidence=None
+        run,
+        domain,
+        model_name,
+        registered_tools,
+        expected_chain=None,
+        evidence=None,
+        call_reasons=None,
     ):
         """実行結果を確定し、途中で観測した呼出を失わずに統合する。"""
         evidence = ObservationRepository._evidence(evidence or [])
@@ -84,6 +90,11 @@ class ObservationRepository:
                     "name": call.name,
                     "sequence": call.sequence,
                     "succeeded": result.succeeded if result else None,
+                    **(
+                        {"reason": call_reasons[call.call_id]}
+                        if call_reasons and call.call_id in call_reasons
+                        else {}
+                    ),
                 }
             )
         (
@@ -114,6 +125,8 @@ class ObservationRepository:
                     record.calls.append(call)
                 elif call["succeeded"] is not None:
                     previous["succeeded"] = call["succeeded"]
+                    if "reason" in call:
+                        previous["reason"] = call["reason"]
             record.status = run.status.value
             record.started_at = run.started_at
             record.completed_at = run.completed_at

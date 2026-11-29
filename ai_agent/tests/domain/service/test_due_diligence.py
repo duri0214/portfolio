@@ -71,6 +71,34 @@ class DueDiligenceTest(TransactionTestCase):
         )
         self.assertFalse(results[-1]["success"])
 
+    def test_search_status_distinguishes_incomplete_and_failed(self):
+        """入力: 検索の各状態。処理: 調査。期待値: 完了以外の理由を区別して返す。"""
+
+        async def exercise(status):
+            search = SimpleNamespace(
+                type="web_search_call",
+                id="ws",
+                status=status,
+                action=SimpleNamespace(sources=[]),
+            )
+            client = SimpleNamespace(
+                responses=SimpleNamespace(
+                    create=AsyncMock(return_value=SimpleNamespace(output=[search]))
+                )
+            )
+            return await DueDiligenceTools(
+                "会社", "東京", "取引", client
+            ).corporate_identity()
+
+        completed = asyncio.run(exercise("completed"))
+        pending = asyncio.run(exercise("searching"))
+        failed = asyncio.run(exercise("failed"))
+        self.assertTrue(completed["success"])
+        self.assertFalse(pending["success"])
+        self.assertEqual(pending["reason"], "Web 検索の完了を確認できませんでした")
+        self.assertFalse(failed["success"])
+        self.assertEqual(failed["reason"], "Web 検索が失敗しました")
+
     def test_service_saves_sources_without_unverified_judgment(self):
         """入力: Tool 呼出と検索・引用のモック。処理: DD 実行。期待値: 出典を保存し判断を未確認とする。"""
         payload = {
@@ -166,6 +194,47 @@ class DueDiligenceTest(TransactionTestCase):
         result = asyncio.run(tools.licenses_and_sanctions())
         self.assertFalse(result["success"])
         self.assertNotIn("該当なし", str(result))
+
+    def test_failed_tool_reason_is_saved_with_observation(self):
+        """入力: 未完了の検索結果。処理: Agent 実行。期待値: 観測記録に理由を保存する。"""
+        payload = {
+            "topic": "法人実在性",
+            "success": False,
+            "reason": "Web 検索の完了を確認できませんでした",
+            "sources": [],
+            "citations": [],
+        }
+
+        class Runner:
+            @staticmethod
+            async def run(agent, input_text, *, max_turns):
+                return SimpleNamespace(
+                    new_items=[
+                        SimpleNamespace(
+                            type="tool_call_item",
+                            raw_item={
+                                "call_id": "c1",
+                                "name": "corporate_identity",
+                                "arguments": "{}",
+                            },
+                        ),
+                        SimpleNamespace(
+                            type="tool_call_output_item",
+                            raw_item={"call_id": "c1", "output": json.dumps(payload)},
+                        ),
+                    ],
+                    raw_responses=[],
+                    final_output="未確認",
+                )
+
+        run = asyncio.run(
+            DueDiligenceService(client=object(), runner=Runner).run(
+                "会社", "東京", "取引"
+            )
+        )
+        call = ExecutionObservation.objects.get(pk=run.run_id).calls[0]
+        self.assertFalse(call["succeeded"])
+        self.assertEqual(call["reason"], "Web 検索の完了を確認できませんでした")
 
     def test_failed_agent_saves_unconfirmed_results(self):
         """入力: Agent の実行失敗。処理: 調査。期待値: 失敗と未確認項目を観測保存する。"""

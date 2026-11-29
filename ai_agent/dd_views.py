@@ -53,10 +53,26 @@ class DueDiligenceView(View):
             if record is None:
                 raise Http404
             findings = []
+            tools_by_topic = dict(
+                zip(
+                    DueDiligenceService.TOPICS,
+                    (
+                        "corporate_identity",
+                        "licenses_and_sanctions",
+                        "official_information",
+                        "news_and_reputation",
+                    ),
+                )
+            )
             for topic in DueDiligenceService.TOPICS:
                 findings.append(
                     {
                         "topic": topic,
+                        "calls": [
+                            call
+                            for call in record.calls
+                            if call.get("name") == tools_by_topic[topic]
+                        ],
                         "sources": [
                             source
                             for source in record.evidence
