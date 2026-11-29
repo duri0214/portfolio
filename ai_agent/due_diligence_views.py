@@ -30,18 +30,44 @@ class DueDiligenceForm(forms.Form):
         ),
         help_text="同名の別会社と区別するため、本社などの所在地を入力してください。都道府県・市区町村までで構いません。",
     )
+    topics = forms.MultipleChoiceField(
+        label="確認したいこと",
+        choices=(
+            ("法人情報", "法人情報・法人番号"),
+            ("許認可", "事業に必要な許認可"),
+            ("行政処分", "行政処分の情報"),
+            ("事業内容", "事業内容・会社概要"),
+            ("報道", "報道・企業発表"),
+            ("口コミ・評判", "口コミ・評判"),
+        ),
+        required=False,
+        widget=forms.CheckboxSelectMultiple(attrs={"class": "form-check-input"}),
+        help_text="気になる項目を複数選べます。調査結果と出典の照合は人が行います。",
+    )
     purpose = forms.CharField(
-        label="調査目的・確認したいこと",
-        max_length=100,
+        label="詳しく確認したいこと（任意）",
+        max_length=50,
+        required=False,
         strip=True,
         widget=forms.TextInput(
             attrs={
                 "class": "form-control",
-                "placeholder": "例：リフォームの依頼前に事業内容や行政処分を確認したい",
+                "placeholder": "例：リフォームの施工に関する評判",
             }
         ),
-        help_text="調査する理由や気になる項目を具体的に入力してください。信用できるかの最終判断は人が行います。",
+        help_text="業種やサービスなど、特に気になることがあれば入力してください。",
     )
+
+    def clean(self):
+        cleaned = super().clean()
+        topics = cleaned.get("topics", [])
+        detail = cleaned.get("purpose", "")
+        if not topics and not detail:
+            self.add_error(
+                "topics",
+                "確認したい項目を選ぶか、詳しく確認したいことを入力してください。",
+            )
+        return cleaned
 
 
 class DueDiligenceView(View):
@@ -116,7 +142,15 @@ class DueDiligenceView(View):
 
         def events():
             loop = asyncio.new_event_loop()
-            iterator = DueDiligenceService().stream(**form.cleaned_data)
+            data = form.cleaned_data
+            purpose = "、".join(data["topics"])
+            if data["purpose"]:
+                purpose = (
+                    f"{purpose}。{data['purpose']}" if purpose else data["purpose"]
+                )
+            iterator = DueDiligenceService().stream(
+                company=data["company"], location=data["location"], purpose=purpose
+            )
             run_id = None
             try:
                 while True:

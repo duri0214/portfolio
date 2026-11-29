@@ -39,6 +39,17 @@ class DueDiligenceViewTest(TestCase):
         csrf_client.force_login(self.admin)
         self.assertEqual(csrf_client.post(url, {}).status_code, 403)
 
+    def test_topics_allow_multiple_selection_and_require_a_purpose(self):
+        """入力: 複数選択と空の調査目的。処理: フォームを表示・検証。期待値: 候補を表示し空の入力を拒否する。"""
+        url = reverse("agt:due_diligence")
+        self.client.force_login(self.admin)
+        page = self.client.get(url)
+        self.assertContains(page, "法人情報・法人番号")
+        self.assertContains(page, "口コミ・評判")
+        response = self.client.post(url, {"company": "会社", "location": "東京"})
+        self.assertEqual(response.status_code, 400)
+        self.assertContains(response, "確認したい項目を選ぶか", status_code=400)
+
     def test_saved_result_requires_admin_and_does_not_execute(self):
         """入力: 保存済み取引先調査 観測。処理: 結果を再表示。期待値: 権限を検証し Agent を再実行しない。"""
         ExecutionObservation.objects.create(
@@ -280,7 +291,10 @@ class DueDiligenceIntegrationTest(TransactionTestCase):
             registered_tools=(call.name,),
         )
 
+        received = []
+
         async def stream(*args, **kwargs):
+            received.append(args[1])
             yield {"type": "run.started", "run_id": run.run_id}
             yield {
                 "type": "tool.selected",
@@ -296,10 +310,16 @@ class DueDiligenceIntegrationTest(TransactionTestCase):
         ):
             response = self.client.post(
                 reverse("agt:due_diligence"),
-                {"company": "会社", "location": "東京", "purpose": "取引"},
+                {
+                    "company": "会社",
+                    "location": "東京",
+                    "topics": ["行政処分", "口コミ・評判"],
+                    "purpose": "施工の評判",
+                },
             )
             body = b"".join(response.streaming_content).decode()
         self.assertIn("report.completed", body)
+        self.assertIn("行政処分、口コミ・評判。施工の評判", received[0])
         self.assertNotIn("secret", body)
         record = ExecutionObservation.objects.get(pk=run.run_id)
         self.assertNotIn("secret", str(record.evidence))
