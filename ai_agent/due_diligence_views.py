@@ -180,6 +180,30 @@ class DueDiligenceView(View):
                         ],
                     }
                 )
+                if topic == "報道・評判":
+                    combined = findings.pop()
+                    for label, field in (
+                        ("報道・企業発表", "news_summary"),
+                        ("口コミ・評判", "reputation_summary"),
+                    ):
+                        findings.append(
+                            {
+                                **combined,
+                                "topic": label,
+                                "shared_search": True,
+                                "summaries": [
+                                    {
+                                        **summary,
+                                        "status": (
+                                            "found"
+                                            if summary.get(field)
+                                            else "insufficient"
+                                        ),
+                                    }
+                                    for summary in combined["summaries"]
+                                ],
+                            }
+                        )
             return render(
                 request,
                 "ai_agent/due_diligence_result.html",

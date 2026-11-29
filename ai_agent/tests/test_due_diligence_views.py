@@ -91,8 +91,8 @@ class DueDiligenceViewTest(TestCase):
         self.assertContains(response, "1234567890123")
         self.assertContains(response, "出典: gBizINFO（経済産業省）")
         self.assertContains(response, "法人番号とリンク URL の番号が一致しています")
-        self.assertContains(response, 'role="tab"', count=4)
-        self.assertContains(response, 'role="tabpanel"', count=4)
+        self.assertContains(response, 'role="tab"', count=5)
+        self.assertContains(response, 'role="tabpanel"', count=5)
         self.assertContains(response, 'id="finding-tab-1"')
         self.assertContains(response, 'id="finding-panel-1"')
         self.assertNotContains(response, "<script>alert(1)</script>")
@@ -186,6 +186,13 @@ class DueDiligenceViewTest(TestCase):
         self.assertContains(response, 'class="fas fa-star"', count=4)
         self.assertContains(response, 'class="fas fa-star-half-alt"', count=1)
         self.assertContains(response, "5点満点中 4.2 点")
+        tabs = response.context["findings"]
+        self.assertEqual(
+            [tab["topic"] for tab in tabs[-2:]], ["報道・企業発表", "口コミ・評判"]
+        )
+        self.assertTrue(
+            all(tab["summaries"][0]["status"] == "found" for tab in tabs[-2:])
+        )
 
         record = ExecutionObservation.objects.get(run_id="news-result")
         record.due_diligence_findings[0]["reputation_score"] = "9"
@@ -196,6 +203,18 @@ class DueDiligenceViewTest(TestCase):
         )
         self.assertContains(response, "/ 10")
         self.assertNotContains(response, 'class="fas fa-star"')
+
+        record.due_diligence_findings[0]["reputation_summary"] = ""
+        record.save(update_fields=["due_diligence_findings"])
+        response = self.client.get(
+            reverse("agt:due_diligence_result", args=["news-result"])
+        )
+        self.assertEqual(
+            response.context["findings"][-2]["summaries"][0]["status"], "found"
+        )
+        self.assertEqual(
+            response.context["findings"][-1]["summaries"][0]["status"], "insufficient"
+        )
 
     def test_license_and_sanction_and_status_are_displayed_separately(self):
         """入力: 許認可だけ出典付きの完了結果。処理: 結果を表示。期待値: 日本語バッジと個別の確認状況を表示する。"""
