@@ -89,6 +89,7 @@ class DueDiligenceViewTest(TestCase):
         )
         self.client.force_login(self.admin)
         response = self.client.get(reverse("agt:dd_result", args=["old"]))
+        self.assertContains(response, "参照を取得・応答未完了")
         self.assertContains(response, "詳細は記録されていません")
         self.assertContains(response, "出典を表示（1件）")
         self.assertContains(response, 'href="https://example.com/path"')

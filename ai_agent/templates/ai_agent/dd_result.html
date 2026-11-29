@@ -5,7 +5,7 @@
     <div><h1 class="h2 mb-2">調査結果</h1><p class="text-body-secondary mb-0">取得日時: {{ record.completed_at|default:"未取得" }}　/　実行 ID: {{ record.run_id }}</p></div>
     <a class="btn btn-outline-primary" href="{% url 'agt:dd' %}">新しい調査</a>
   </div>
-  <div class="alert alert-info" role="note"><strong>確認が必要です</strong><br>出典と法人の一致は人が確認してください。検索結果がないことは該当なしを意味しません。出典の更新日・対象期間は未取得です。</div>
+  <div class="alert alert-info" role="note"><strong>確認が必要です</strong><br>検索参照は候補であり、最終引用や調査結果の確認とは異なります。出典と法人の一致は人が確認してください。検索結果がないことは該当なしを意味しません。出典の更新日・対象期間は未取得です。</div>
   <p>Agent の実行状態: <strong>{{ record.status }}</strong>。各項目の検索状態と出典は以下をご確認ください。</p>
   <div class="row g-3">
     {% for finding in findings %}
@@ -13,7 +13,7 @@
       <div class="card-body">
         <div class="d-flex justify-content-between align-items-start gap-2 mb-3"><h2 class="h5 mb-0">{{ finding.topic }}</h2><span class="badge text-bg-warning">要確認</span></div>
         <p class="small text-body-secondary">法人名・所在地と出典内容を照合してください。</p>
-        {% for call in finding.calls %}<p class="mb-2 small">検索: {% if call.succeeded == None %}<strong>結果未観測</strong>{% elif call.succeeded %}<strong class="text-success">完了</strong>{% else %}<strong class="text-danger">失敗・未完了</strong> — {{ call.reason|default:"詳細は記録されていません" }}{% endif %}</p>{% empty %}<p class="small">検索: 未実行</p>{% endfor %}
+        {% for call in finding.calls %}<p class="mb-2 small">検索: {% if call.succeeded == None %}<strong>結果未観測</strong>{% elif call.succeeded %}<strong class="text-success">完了</strong>{% elif finding.sources %}<strong class="text-warning-emphasis">参照を取得・応答未完了</strong> — {{ call.reason|default:"詳細は記録されていません" }}{% else %}<strong class="text-danger">失敗・未完了</strong> — {{ call.reason|default:"詳細は記録されていません" }}{% endif %}</p>{% empty %}<p class="small">検索: 未実行</p>{% endfor %}
         <details><summary class="text-primary">出典を表示（{{ finding.sources|length }}件）</summary>
           <ul class="list-group list-group-flush mt-2">{% for source in finding.sources %}
             <li class="list-group-item px-0"><span class="badge text-bg-light border me-1">{% if source.kind == 'citation' %}最終引用{% else %}検索参照{% endif %}</span> {% if source.url %}<a href="{{ source.url }}" target="_blank" rel="noopener noreferrer" class="text-break">{{ source.url|truncatechars:85 }}</a>{% else %}{{ source.host }}（URLは利用不可）{% endif %}</li>
