@@ -158,6 +158,8 @@ class DueDiligenceService:
             allowed_reasons = {
                 "検索上限に到達",
                 "検索 API の呼び出しに失敗しました",
+                "検索応答の待機がタイムアウトしました",
+                "応答は終了しましたが、出典付きの回答を確認できませんでした",
                 "Web 検索の実行を確認できませんでした",
                 "Web 検索が失敗しました",
                 "Web 検索の完了を確認できませんでした",
@@ -194,6 +196,11 @@ class DueDiligenceService:
             ):
                 try:
                     structured = json.loads(summary)
+                    if isinstance(structured, dict):
+                        for key in ("news_url", "reputation_url"):
+                            structured[key] = (
+                                DueDiligenceTools._safe_url(structured.get(key)) or ""
+                            )
                     urls = [
                         DueDiligenceTools._safe_url(item.get("url"))
                         for item in payload["citations"]

@@ -14,6 +14,11 @@ class InvestigationFinding:
         conclusion: 160文字以内の調査結果。
         corporate_number: 公的出典と一致した13桁の法人番号、または空文字。
         corporate_url: 法人番号に対応する公的出典 URL、または空文字。
+        news_kind: 報道または企業発表の区分。
+        news_summary: 報道・企業発表の要点、または空文字。
+        news_url: 報道・企業発表の出典 URL、または空文字。
+        reputation_summary: 口コミ・評判の要点、または空文字。
+        reputation_url: 口コミ・評判の出典 URL、または空文字。
     """
 
     topic: str
@@ -22,6 +27,11 @@ class InvestigationFinding:
     conclusion: str
     corporate_number: str = ""
     corporate_url: str = ""
+    news_kind: str = "none"
+    news_summary: str = ""
+    news_url: str = ""
+    reputation_summary: str = ""
+    reputation_url: str = ""
 
     @classmethod
     def from_payload(cls, topic, call_id, payload, citations):
@@ -69,4 +79,50 @@ class InvestigationFinding:
                 if number
                 else "法人番号を確認できませんでした。"
             )
-        return cls(topic, call_id, status, conclusion, number, url)
+        news_kind = "none"
+        news_summary, news_url = "", ""
+        reputation_summary, reputation_url = "", ""
+        if topic == "報道・評判":
+            news_summary, news_url = cls._sourced_summary(payload, "news", citations)
+            if news_summary and payload.get("news_kind") in {"news", "press_release"}:
+                news_kind = payload["news_kind"]
+                if urlsplit(news_url).hostname in {"prtimes.jp", "www.prtimes.jp"}:
+                    news_kind = "press_release"
+            else:
+                news_summary, news_url = "", ""
+            reputation_summary, reputation_url = cls._sourced_summary(
+                payload, "reputation", citations
+            )
+            if not news_summary and not reputation_summary:
+                status = "insufficient"
+        return cls(
+            topic,
+            call_id,
+            status,
+            conclusion,
+            number,
+            url,
+            news_kind,
+            news_summary,
+            news_url,
+            reputation_summary,
+            reputation_url,
+        )
+
+    @staticmethod
+    def _sourced_summary(payload, prefix, citations):
+        """根拠がある短い平文だけを、その項目の出典とともに返す。"""
+        text = payload.get(f"{prefix}_summary", "")
+        url = payload.get(f"{prefix}_url", "")
+        if not isinstance(text, str) or not isinstance(url, str):
+            return "", ""
+        text = text.strip()
+        if (
+            not text
+            or len(text) > 160
+            or re.search(r"https?://|[<>\[\]`*#]|[\r\n]", text)
+        ):
+            return "", ""
+        if not url or url not in citations:
+            return "", ""
+        return text, url

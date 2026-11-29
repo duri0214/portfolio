@@ -122,6 +122,47 @@ class DueDiligenceViewTest(TestCase):
             record.run_id,
         )
 
+    def test_news_and_reputation_render_independently(self):
+        """入力: 企業発表と口コミの結果。処理: 調査画面を表示。期待値: 各要約と出典を別々に表示する。"""
+        press = "https://prtimes.jp/main/html/rd/p/000000001.000000001.html"
+        review = "https://reviews.example.com/company"
+        ExecutionObservation.objects.create(
+            run_id="news-result",
+            domain="due_diligence",
+            model_name="model",
+            started_at=timezone.now(),
+            completed_at=timezone.now(),
+            status="completed",
+            registered_tools=[],
+            calls=[],
+            evidence=[],
+            due_diligence_findings=[
+                {
+                    "topic": "報道・評判",
+                    "status": "found",
+                    "conclusion": "情報あり",
+                    "news_kind": "press_release",
+                    "news_summary": "2025年に新サービスを発表。",
+                    "news_url": press,
+                    "reputation_summary": "利用者が施工を評価。",
+                    "reputation_url": review,
+                }
+            ],
+        )
+        self.client.force_login(self.admin)
+        response = self.client.get(
+            reverse("agt:due_diligence_result", args=["news-result"])
+        )
+        for value in (
+            "企業発表",
+            "AI要約・出典未照合",
+            "2025年に新サービスを発表。",
+            "利用者が施工を評価。",
+            press,
+            review,
+        ):
+            self.assertContains(response, value)
+
     def test_historical_failure_and_search_sources_are_distinct(self):
         """入力: 失敗理由のない旧記録と出典。処理: 結果表示。期待値: 未確認と理由不明、出典を表示する。"""
         ExecutionObservation.objects.create(

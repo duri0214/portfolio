@@ -76,6 +76,35 @@ class DueDiligenceTools:
             "検索を必ず行い、conclusionには出典に基づく結論のみを160文字以内の日本語の平文で記す。Markdown、URL、引用記号は書かない。法人番号が確認できればcorporate_numberに13桁で記す。source_urlには結論の根拠として実際に参照したページのURLを1つ記す。"
             "信用判定や、検索されなかったことを根拠とする該当なしの断定をしない。"
         )
+        properties = {
+            "status": {"type": "string", "enum": ["found", "insufficient"]},
+            "conclusion": {"type": "string"},
+            "corporate_number": {"type": "string"},
+            "source_url": {"type": "string"},
+        }
+        if topic == "報道・評判":
+            properties["news_kind"] = {
+                "type": "string",
+                "enum": ["news", "press_release", "none"],
+            }
+            for key in (
+                "news_summary",
+                "news_url",
+                "reputation_summary",
+                "reputation_url",
+            ):
+                properties[key] = {"type": "string"}
+            prompt += (
+                "報道と口コミ・評判を別々に検索し、各々の要点と根拠URLを指定する。"
+                "報道には報道機関の記事または企業の発表・プレスリリースを含め、"
+                "両者を明記して区別する。PR TIMESなどの発表も調べる。"
+                "news_summaryはnews_urlの一つの記事に書かれた一件の出来事だけを記す。"
+                "複数記事の情報を一つの要約に混ぜない。"
+                "reputation_summaryもreputation_urlの一つの出典に限定する。"
+                "出典ページ本文で対象企業名と該当する口コミ・評価を確認できない場合は推測せず空欄にする。"
+                "口コミは同一企業・サービスを確認できた具体的な情報のみを記す。"
+                "見つからない項目の要点とURLは空文字にする。"
+            )
         try:
             response = await self.client.responses.create(
                 model=ModelDefaults.AI_AGENT.model,
@@ -90,21 +119,8 @@ class DueDiligenceTools:
                         "strict": True,
                         "schema": {
                             "type": "object",
-                            "properties": {
-                                "status": {
-                                    "type": "string",
-                                    "enum": ["found", "insufficient"],
-                                },
-                                "conclusion": {"type": "string"},
-                                "corporate_number": {"type": "string"},
-                                "source_url": {"type": "string"},
-                            },
-                            "required": [
-                                "status",
-                                "conclusion",
-                                "corporate_number",
-                                "source_url",
-                            ],
+                            "properties": properties,
+                            "required": list(properties),
                             "additionalProperties": False,
                         },
                     }
@@ -114,6 +130,19 @@ class DueDiligenceTools:
                 include=["web_search_call.action.sources"],
                 timeout=30,
             )
+            async with asyncio.timeout(30):
+                while getattr(response, "status", None) in {"queued", "in_progress"}:
+                    await asyncio.sleep(0.5)
+                    response = await self.client.responses.retrieve(
+                        response.id, include=["web_search_call.action.sources"]
+                    )
+        except TimeoutError:
+            logger.warning("Due diligence web search timed out")
+            return {
+                "success": False,
+                "topic": topic,
+                "reason": "検索応答の待機がタイムアウトしました",
+            }
         except Exception as error:
             logger.warning("Due diligence web search failed: %s", type(error).__name__)
             return {
@@ -144,13 +173,16 @@ class DueDiligenceTools:
         if texts:
             try:
                 answer = json.loads("\n".join(texts))
-                selected = (
-                    self._safe_url(answer.get("source_url"))
-                    if isinstance(answer, dict)
-                    else None
-                )
-                if selected and any(source["url"] == selected for source in sources):
-                    citations.append({"url": selected})
+                if isinstance(answer, dict):
+                    for key in ("source_url", "news_url", "reputation_url"):
+                        selected = self._safe_url(answer.get(key))
+                        if selected and any(
+                            source["url"] == selected for source in sources
+                        ):
+                            if not any(
+                                citation["url"] == selected for citation in citations
+                            ):
+                                citations.append({"url": selected})
             except (ValueError, TypeError):
                 pass
         sources = sources[:5]
@@ -174,6 +206,8 @@ class DueDiligenceTools:
             reason = "応答がコンテンツフィルターで中断されました"
         elif complete_response:
             reason = "法人の同一性と根拠の内容を確認してください"
+        elif getattr(response, "status", None) == "completed":
+            reason = "応答は終了しましたが、出典付きの回答を確認できませんでした"
         elif "incomplete" in statuses:
             reason = "Web 検索が未完了で終了しました"
         elif "searching" in statuses:
@@ -188,7 +222,9 @@ class DueDiligenceTools:
             "success": bool(calls)
             and "failed" not in statuses
             and (all(status == "completed" for status in statuses) or complete_response)
-            and incomplete is None,
+            and incomplete is None
+            and getattr(response, "status", None)
+            not in {"failed", "cancelled", "incomplete"},
             "topic": topic,
             "calls": calls,
             "sources": sources,
@@ -256,7 +292,8 @@ class DueDiligenceTools:
     async def news_and_reputation(self) -> dict[str, Any]:
         """報道など公開された第三者情報を調査する。"""
         return await self._search(
-            "報道・評判", "出典と公表時期を確認し、未確認の噂を事実としない。"
+            "報道・評判",
+            "報道・企業発表と顧客の口コミをそれぞれ確認し、発表主体と公表日を明示する。",
         )
 
     def function_tools(self):

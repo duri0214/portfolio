@@ -1,7 +1,7 @@
 import asyncio
 import json
 from types import SimpleNamespace
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, patch
 
 from django.test import TransactionTestCase
 from openai.types.responses import ResponseFunctionWebSearch, ResponseOutputMessage
@@ -14,6 +14,80 @@ from ai_agent.domain.valueobject.investigation_finding import InvestigationFindi
 
 class DueDiligenceTest(TransactionTestCase):
     """取引先調査の検索制限と観測保存を確認する。"""
+
+    def test_pending_response_is_retrieved_until_completion(self):
+        """入力: 進行中の応答と完了応答。処理: 調査。期待値: 同じ応答を取得して完了まで待つ。"""
+        pending = SimpleNamespace(status="in_progress", id="response-1")
+        search = SimpleNamespace(
+            type="web_search_call",
+            id="ws",
+            status="completed",
+            action=SimpleNamespace(sources=[]),
+        )
+        complete = SimpleNamespace(
+            status="completed",
+            output=[
+                search,
+                SimpleNamespace(
+                    type="message",
+                    content=[
+                        SimpleNamespace(
+                            type="output_text",
+                            text="answer",
+                            annotations=[
+                                SimpleNamespace(
+                                    type="url_citation", url="https://example.com/"
+                                )
+                            ],
+                        )
+                    ],
+                ),
+            ],
+            incomplete_details=None,
+        )
+        api = SimpleNamespace(
+            create=AsyncMock(return_value=pending),
+            retrieve=AsyncMock(return_value=complete),
+        )
+        with patch(
+            "ai_agent.domain.tools.due_diligence.search.asyncio.sleep",
+            new_callable=AsyncMock,
+        ):
+            result = asyncio.run(
+                DueDiligenceTools(
+                    "会社", "東京", "取引", SimpleNamespace(responses=api)
+                ).corporate_identity()
+            )
+        self.assertTrue(result["success"])
+        api.create.assert_awaited_once()
+        api.retrieve.assert_awaited_once_with(
+            "response-1", include=["web_search_call.action.sources"]
+        )
+
+    def test_report_and_reputation_require_separate_sources(self):
+        """入力: 企業発表と口コミの出典。処理: 表示内容を構造化。期待値: 各項目を個別に照合する。"""
+        press = "https://prtimes.jp/main/html/rd/p/000000001.000000001.html"
+        review = "https://reviews.example.com/company"
+        payload = {
+            "status": "found",
+            "conclusion": "情報があります。",
+            "corporate_number": "",
+            "news_kind": "news",
+            "news_summary": "2025年に企業が新サービスを発表。",
+            "news_url": press,
+            "reputation_summary": "利用者が施工について評価。",
+            "reputation_url": review,
+        }
+        finding = InvestigationFinding.from_payload(
+            "報道・評判", "call", payload, [press]
+        )
+        self.assertEqual(finding.news_kind, "press_release")
+        self.assertEqual(finding.news_url, press)
+        self.assertEqual(finding.reputation_summary, "")
+        finding = InvestigationFinding.from_payload(
+            "報道・評判", "call", payload, [press, review]
+        )
+        self.assertEqual(finding.reputation_url, review)
 
     def test_selected_source_must_match_observed_search_source(self):
         """入力: 構造化回答の根拠 URL。処理: 検索出典と照合。期待値: 観測済み URL だけ引用として採用する。"""
