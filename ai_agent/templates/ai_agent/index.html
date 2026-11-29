@@ -119,6 +119,7 @@
         </div>
     </section>
 
+    <div class="mt-4"><a class="btn btn-outline-secondary {% if not can_execute_agent %}disabled{% endif %}" href="{% url 'agt:evaluation' %}">Tool使用率評価</a>{% if not can_execute_agent %} <span class="text-muted small">管理者権限が必要です。</span>{% endif %}</div>
     <section class="mt-4 border p-3" data-execution-history aria-label="ゲーム実行履歴">
         <h2 class="h5">ゲーム実行履歴</h2>
         {% if game.board_event_history %}

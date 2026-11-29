@@ -120,6 +120,7 @@ class AgentExecutionService:
         started_at = datetime.now(timezone.utc)
         tool_calls: tuple[ToolCall, ...] = ()
         tool_results: tuple[ToolResult, ...] = ()
+        usage = None
 
         try:
             result = self.runner.run(
@@ -143,6 +144,7 @@ class AgentExecutionService:
             if status is AgentRunStatus.BLOCKED:
                 output = None
             turns = len(getattr(result, "raw_responses", ()))
+            usage = self._extract_usage(result)
         except (
             InputGuardrailTripwireTriggered,
             OutputGuardrailTripwireTriggered,
@@ -196,6 +198,7 @@ class AgentExecutionService:
             tool_calls=tool_calls,
             tool_results=tool_results,
             report=report,
+            usage=usage,
         )
 
     def run_sync(
@@ -231,6 +234,7 @@ class AgentExecutionService:
         started_at = datetime.now(timezone.utc)
         tool_calls: tuple[ToolCall, ...] = ()
         tool_results: tuple[ToolResult, ...] = ()
+        usage = None
         yield {"type": "run.started", "run_id": run_id}
 
         input_check = self.safety_policy.check_input(input_text)
@@ -292,6 +296,7 @@ class AgentExecutionService:
             if status is AgentRunStatus.BLOCKED:
                 output = None
             turns = len(getattr(result, "raw_responses", ()))
+            usage = self._extract_usage(result)
         except (
             InputGuardrailTripwireTriggered,
             OutputGuardrailTripwireTriggered,
@@ -353,6 +358,7 @@ class AgentExecutionService:
             tool_calls=tool_calls,
             tool_results=tool_results,
             report=report,
+            usage=usage,
         )
         yield {
             "type": "report.completed",
@@ -397,8 +403,9 @@ class AgentExecutionService:
         output = getattr(item, "output", None)
         if output is None:
             output = cls._raw_value(raw_item, "output", None)
+        succeeded = cls._tool_succeeded(output, tool_error)
         return {
-            "type": "tool.failed" if tool_error is not None else "tool.completed",
+            "type": "tool.completed" if succeeded else "tool.failed",
             "call_id": call_id,
             "tool_name": names_by_call_id.get(call_id, ""),
             "sequence": sequence,
@@ -515,6 +522,20 @@ class AgentExecutionService:
             return raw_item.get(name, default)
         return getattr(raw_item, name, default)
 
+    @classmethod
+    def _extract_usage(cls, result: Any) -> dict[str, int] | None:
+        """取得できた応答単位のトークン数を合算し、未取得とゼロを区別する。"""
+        totals = {}
+        for response in getattr(result, "raw_responses", ()):
+            usage = cls._raw_value(response, "usage")
+            if usage is None:
+                continue
+            for name in ("input_tokens", "output_tokens", "total_tokens", "requests"):
+                value = cls._raw_value(usage, name)
+                if isinstance(value, int) and not isinstance(value, bool):
+                    totals[name] = totals.get(name, 0) + value
+        return totals or None
+
     def _extract_tool_trace(
         self, result: Any
     ) -> tuple[tuple[ToolCall, ...], tuple[ToolResult, ...]]:
@@ -560,13 +581,25 @@ class AgentExecutionService:
                         call_id=call_id,
                         name=names_by_call_id.get(call_id, ""),
                         output=self._serialize_output(output),
-                        succeeded=tool_error is None,
+                        succeeded=self._tool_succeeded(output, tool_error),
                         sequence=len(results) + 1,
                         error=(str(tool_error) if tool_error is not None else None),
                     )
                 )
 
         return tuple(calls), tuple(results)
+
+    @staticmethod
+    def _tool_succeeded(output: Any, error: Any) -> bool:
+        """SDKエラーとTool自身が返した失敗フラグを区別せず失敗として扱う。"""
+        if error is not None:
+            return False
+        if isinstance(output, str):
+            try:
+                output = json.loads(output)
+            except (TypeError, ValueError):
+                return True
+        return not (isinstance(output, dict) and output.get("success") is False)
 
     @staticmethod
     def _parse_arguments(arguments: Any) -> dict[str, Any]:

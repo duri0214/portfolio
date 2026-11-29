@@ -10,6 +10,7 @@ from django.http import JsonResponse, StreamingHttpResponse
 from django.shortcuts import redirect
 from django.views.generic import TemplateView
 
+from ai_agent.domain.repository.observations import ObservationRepository
 from ai_agent.domain.service.game import GameService
 from ai_agent.domain.service.game_agent import GameAgentService
 from ai_agent.domain.tools.skill_chain_game.skill_tools import GameToolSet
@@ -132,6 +133,7 @@ class IndexView(TemplateView):
         def event_stream():
             loop = asyncio.new_event_loop()
             iterator = agent.stream_selected()
+            run_id = None
             try:
                 while True:
                     try:
@@ -141,7 +143,23 @@ class IndexView(TemplateView):
                     payload = {
                         key: value for key, value in event.items() if key != "run"
                     }
+                    if event["type"] == "run.started":
+                        run_id = event["run_id"]
+                        ObservationRepository.start(
+                            run_id,
+                            "game",
+                            str(agent.execution.agent.model),
+                            [tool.name for tool in agent.execution.agent.tools],
+                            GameAgentService.expected_tool_chain(game),
+                        )
+                    elif run_id and event["type"] in {
+                        "tool.selected",
+                        "tool.completed",
+                        "tool.failed",
+                    }:
+                        ObservationRepository.event(run_id, event)
                     if event["type"] == "report.completed":
+                        self._save_observation(event["run"], agent, tools.state)
                         final_state = tools.state.with_execution_record(
                             GameAgentService.create_execution_record(
                                 tools.state, event["run"]
@@ -156,6 +174,8 @@ class IndexView(TemplateView):
                     loop.run_until_complete(iterator.aclose())
                 finally:
                     loop.close()
+                    if run_id:
+                        ObservationRepository.interrupt(run_id)
 
         response = StreamingHttpResponse(
             event_stream(), content_type="text/event-stream; charset=utf-8"
@@ -279,7 +299,18 @@ class IndexView(TemplateView):
         tools = GameToolSet(game)
         agent = GameAgentService(tools=tools)
         run = agent.run_selected()
+        IndexView._save_observation(run, agent, game)
         return tools.state, run
+
+    @staticmethod
+    def _save_observation(run, agent, state):
+        """評価用の実行記録を扱う。"""
+        ObservationRepository.save_game(
+            run,
+            str(agent.execution.agent.model),
+            [tool.name for tool in agent.execution.agent.tools],
+            GameAgentService.expected_tool_chain(state),
+        )
 
     @staticmethod
     def _add_agent_message(request, game, run):
