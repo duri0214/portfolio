@@ -2,7 +2,10 @@ import json
 from datetime import datetime, timezone as utc_timezone
 from unittest.mock import patch
 
+from django.apps import apps
 from django.contrib.auth import get_user_model
+from django.db import connection
+from types import SimpleNamespace
 from django.test import TestCase, Client, TransactionTestCase
 from django.urls import reverse
 from django.utils import timezone
@@ -15,6 +18,7 @@ from ai_agent.domain.valueobject.agent_execution import (
     ToolResult,
 )
 from ai_agent.models import ExecutionObservation
+from ai_agent.migrations._investigation_domain import migrate_investigation_domain
 from ai_agent.templatetags.due_diligence_markdown import due_diligence_markdown
 
 
@@ -82,10 +86,10 @@ class DueDiligenceViewTest(TestCase):
             404,
         )
 
-    def test_legacy_record_and_url_remain_accessible(self):
-        """入力: 旧ドメインの保存済み結果。処理: 新旧URLと評価画面を表示。期待値: 同じ結果へ再実行せず遡れる。"""
-        ExecutionObservation.objects.create(
-            run_id="legacy-run",
+    def test_saved_domain_migrates_without_legacy_routes(self):
+        """入力: 旧ドメインの保存済み結果。処理: 値を移行して画面を開く。期待値: 新 URL で結果を表示し旧 URL は存在しない。"""
+        record = ExecutionObservation.objects.create(
+            run_id="migrated-run",
             domain="dd",
             model_name="model",
             started_at=timezone.now(),
@@ -97,16 +101,20 @@ class DueDiligenceViewTest(TestCase):
                 {"topic": "法人実在性", "text": "保存された調査結果"}
             ],
         )
+        migrate_investigation_domain(apps, SimpleNamespace(connection=connection))
+        record.refresh_from_db()
+        self.assertEqual(record.domain, "due_diligence")
+        self.assertEqual(record.due_diligence_findings[0]["text"], "保存された調査結果")
         self.client.force_login(self.admin)
-        for url in (
-            reverse("agt:due_diligence_result", args=["legacy-run"]),
-            "/ai_agent/dd/legacy-run/",
-        ):
-            self.assertContains(self.client.get(url), "保存された調査結果")
-        for domain in ("dd", "due_diligence"):
-            response = self.client.get(reverse("agt:evaluation"), {"domain": domain})
-            self.assertContains(response, "legacy-run")
-            self.assertContains(response, "取引先の公開情報調査")
+        self.assertContains(
+            self.client.get(reverse("agt:due_diligence_result", args=[record.run_id])),
+            "保存された調査結果",
+        )
+        self.assertEqual(self.client.get("/ai_agent/dd/migrated-run/").status_code, 404)
+        self.assertContains(
+            self.client.get(reverse("agt:evaluation"), {"domain": "due_diligence"}),
+            record.run_id,
+        )
 
     def test_markdown_disables_untrusted_html_and_links(self):
         """入力: 外部 HTML と危険なリンク。処理: Markdown 描画。期待値: 実行可能な要素を作らない。"""

@@ -42,7 +42,7 @@
     <nav class="container pt-3" aria-label="AI Agent の機能">
         <ul class="nav nav-tabs">
             <li class="nav-item"><a class="nav-link{% if request.resolver_match.url_name == 'index' %} active{% endif %}" href="{% url 'agt:index' %}"{% if request.resolver_match.url_name == 'index' %} aria-current="page"{% endif %}>Skill Chain Game</a></li>
-            <li class="nav-item"><a class="nav-link{% if request.resolver_match.url_name == 'due_diligence' or request.resolver_match.url_name == 'due_diligence_result' or request.resolver_match.url_name == 'legacy_investigation' or request.resolver_match.url_name == 'legacy_investigation_result' %} active{% endif %}" href="{% url 'agt:due_diligence' %}"{% if request.resolver_match.url_name == 'due_diligence' or request.resolver_match.url_name == 'due_diligence_result' or request.resolver_match.url_name == 'legacy_investigation' or request.resolver_match.url_name == 'legacy_investigation_result' %} aria-current="page"{% endif %}>取引先の公開情報調査</a></li>
+            <li class="nav-item"><a class="nav-link{% if request.resolver_match.url_name == 'due_diligence' or request.resolver_match.url_name == 'due_diligence_result' %} active{% endif %}" href="{% url 'agt:due_diligence' %}"{% if request.resolver_match.url_name == 'due_diligence' or request.resolver_match.url_name == 'due_diligence_result' %} aria-current="page"{% endif %}>取引先の公開情報調査</a></li>
         </ul>
     </nav>
     {% block content %}{% endblock %}

@@ -38,8 +38,6 @@ class EvaluationView(TemplateView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         domain = self.request.GET.get("domain", "game")
-        if domain == "dd":
-            domain = "due_diligence"
         if domain not in {"game", "due_diligence"}:
             domain = "game"
         start_text = self.request.GET.get("start", "")

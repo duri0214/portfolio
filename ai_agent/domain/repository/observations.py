@@ -195,7 +195,7 @@ class ObservationRepository:
     def get_due_diligence(run_id):
         """取引先調査の観測記録を実行 ID で取得する。"""
         return ExecutionObservation.objects.filter(
-            run_id=run_id, domain__in=("due_diligence", "dd")
+            run_id=run_id, domain="due_diligence"
         ).first()
 
     @staticmethod
@@ -210,8 +210,7 @@ class ObservationRepository:
     @staticmethod
     def list(domain, start=None, end=None, status=None):
         """評価用の実行記録を扱う。"""
-        domains = ("due_diligence", "dd") if domain == "due_diligence" else (domain,)
-        records = ExecutionObservation.objects.filter(domain__in=domains)
+        records = ExecutionObservation.objects.filter(domain=domain)
         if start:
             records = records.filter(started_at__date__gte=start)
         if end:
