@@ -22,8 +22,6 @@ class InvestigationFinding:
         reputation_url: 口コミ・評判の出典 URL、または空文字。
         reputation_score: 出典に記載された評価値、または空文字。
         reputation_scale: 評価値の満点、または空文字。
-        license_summary: 許認可の要点、または空文字。
-        license_url: 許認可の出典 URL、または空文字。
         sanction_summary: 行政処分の要点、または空文字。
         sanction_url: 行政処分の出典 URL、または空文字。
     """
@@ -41,8 +39,6 @@ class InvestigationFinding:
     reputation_url: str = ""
     reputation_score: str = ""
     reputation_scale: str = ""
-    license_summary: str = ""
-    license_url: str = ""
     sanction_summary: str = ""
     sanction_url: str = ""
 
@@ -96,16 +92,12 @@ class InvestigationFinding:
         news_summary, news_url = "", ""
         reputation_summary, reputation_url = "", ""
         reputation_score, reputation_scale = "", ""
-        license_summary, license_url = "", ""
         sanction_summary, sanction_url = "", ""
-        if topic == "許認可・行政処分":
-            license_summary, license_url = cls._sourced_summary(
-                payload, "license", citations
-            )
+        if topic == "行政処分":
             sanction_summary, sanction_url = cls._sourced_summary(
                 payload, "sanction", citations
             )
-            if not license_summary and not sanction_summary:
+            if not sanction_summary:
                 status = "insufficient"
         if topic == "報道・評判":
             news_summary, news_url = cls._sourced_summary(payload, "news", citations)
@@ -136,8 +128,6 @@ class InvestigationFinding:
             reputation_url,
             reputation_score,
             reputation_scale,
-            license_summary,
-            license_url,
             sanction_summary,
             sanction_url,
         )

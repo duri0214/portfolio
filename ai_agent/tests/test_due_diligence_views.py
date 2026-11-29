@@ -1,4 +1,5 @@
 import json
+import importlib
 import os
 from datetime import datetime, timezone as utc_timezone
 from unittest.mock import patch
@@ -90,9 +91,16 @@ class DueDiligenceViewTest(TestCase):
         self.assertContains(response, "該当法人を確認しました。")
         self.assertContains(response, "1234567890123")
         self.assertContains(response, "出典: gBizINFO（経済産業省）")
+        self.assertContains(
+            response,
+            "https://www.tdb.co.jp/service/u/1005.jsp?companyNumber=1234567890123",
+        )
+        self.assertContains(
+            response, "掲載の有無や会社情報の購入はリンク先でご確認ください"
+        )
         self.assertContains(response, "法人番号とリンク URL の番号が一致しています")
-        self.assertContains(response, 'role="tab"', count=6)
-        self.assertContains(response, 'role="tabpanel"', count=6)
+        self.assertContains(response, 'role="tab"', count=5)
+        self.assertContains(response, 'role="tabpanel"', count=5)
         self.assertContains(response, 'id="finding-tab-1"')
         self.assertContains(response, 'id="finding-panel-1"')
         self.assertNotContains(response, "<script>alert(1)</script>")
@@ -139,6 +147,55 @@ class DueDiligenceViewTest(TestCase):
             self.client.get(reverse("agt:evaluation"), {"domain": "due_diligence"}),
             record.run_id,
         )
+
+    def test_saved_sanctions_are_migrated_without_license_sources(self):
+        """入力: 旧項目の行政処分と許認可の出典。処理: 新項目へ移行。期待値: 処分とその出典を維持する。"""
+        order = "https://example.com/order"
+        license_url = "https://example.com/license"
+        record = ExecutionObservation.objects.create(
+            run_id="migrated-sanction",
+            domain="due_diligence",
+            model_name="model",
+            started_at=timezone.now(),
+            status="completed",
+            registered_tools=["licenses_and_sanctions"],
+            calls=[{"id": "c1", "name": "licenses_and_sanctions", "succeeded": True}],
+            due_diligence_findings=[
+                {
+                    "topic": "許認可・行政処分",
+                    "status": "found",
+                    "call_id": "c1",
+                    "conclusion": "行政処分あり",
+                    "sanction_summary": "措置命令あり。",
+                    "sanction_url": order,
+                }
+            ],
+            evidence=[
+                {
+                    "topic": "許認可・行政処分",
+                    "kind": "citation",
+                    "call_id": "c1",
+                    "url": order,
+                },
+                {
+                    "topic": "許認可・行政処分",
+                    "kind": "citation",
+                    "call_id": "c1",
+                    "url": license_url,
+                },
+            ],
+        )
+        migration = importlib.import_module(
+            "ai_agent.migrations.0010_migrate_administrative_sanctions"
+        )
+        migration.migrate_sanctions(apps, SimpleNamespace(connection=connection))
+        record.refresh_from_db()
+        self.assertEqual(record.due_diligence_findings[0]["topic"], "行政処分")
+        self.assertEqual(record.calls[0]["name"], "administrative_sanctions")
+        sources = [
+            item["url"] for item in record.evidence if item["topic"] == "行政処分"
+        ]
+        self.assertEqual(sources, [order])
 
     def test_news_and_reputation_render_independently(self):
         """入力: 企業発表と口コミの結果。処理: 調査画面を表示。期待値: 各要約と出典を別々に表示する。"""
@@ -216,8 +273,8 @@ class DueDiligenceViewTest(TestCase):
             response.context["findings"][-1]["summaries"][0]["status"], "insufficient"
         )
 
-    def test_license_and_sanction_and_status_are_displayed_separately(self):
-        """入力: 許認可だけ出典付きの完了結果。処理: 結果を表示。期待値: 日本語バッジと個別の確認状況を表示する。"""
+    def test_sanction_and_agent_status_are_displayed(self):
+        """入力: 出典付きの行政処分と完了状態。処理: 結果を表示。期待値: 日本語バッジと行政処分を表示する。"""
         ExecutionObservation.objects.create(
             run_id="license-result",
             domain="due_diligence",
@@ -230,13 +287,11 @@ class DueDiligenceViewTest(TestCase):
             evidence=[],
             due_diligence_findings=[
                 {
-                    "topic": "許認可・行政処分",
+                    "topic": "行政処分",
                     "status": "found",
-                    "conclusion": "許可情報あり",
-                    "license_summary": "建設業の許可を取得。",
-                    "license_url": "https://example.com/license",
-                    "sanction_summary": "",
-                    "sanction_url": "",
+                    "conclusion": "行政処分あり",
+                    "sanction_summary": "措置命令を受けた。",
+                    "sanction_url": "https://example.com/order",
                 }
             ],
         )
@@ -244,15 +299,13 @@ class DueDiligenceViewTest(TestCase):
         response = self.client.get(
             reverse("agt:due_diligence_result", args=["license-result"])
         )
-        self.assertContains(response, "建設業の許可を取得。")
+        self.assertContains(response, "措置命令を受けた。")
         self.assertContains(
             response, '<span class="badge text-bg-success">完了</span>', html=True
         )
         self.assertNotContains(response, "行政処分情報は未確認")
-        tabs = response.context["findings"]
-        self.assertEqual([tab["topic"] for tab in tabs[1:3]], ["許認可", "行政処分"])
-        self.assertEqual(tabs[1]["summaries"][0]["status"], "found")
-        self.assertEqual(tabs[2]["summaries"][0]["status"], "insufficient")
+        self.assertNotContains(response, 'id="finding-tab-6"')
+        self.assertNotContains(response, "許認可")
 
     def test_saved_identity_details_do_not_repeat_in_other_sections(self):
         """入力: 法人番号が複数項目に混ざった保存結果。処理: 結果を表示。期待値: 法人番号は法人実在性だけに表示し、処分の要点を残す。"""
@@ -275,7 +328,7 @@ class DueDiligenceViewTest(TestCase):
                     "corporate_url": "https://example.com/",
                 },
                 {
-                    "topic": "許認可・行政処分",
+                    "topic": "行政処分",
                     "status": "found",
                     "conclusion": "処分あり。",
                     "sanction_summary": "法人番号1234567890123と一致。消費者庁が措置命令を行った。",
@@ -297,6 +350,8 @@ class DueDiligenceViewTest(TestCase):
         self.assertContains(response, "事業内容は小売業。")
         self.assertNotContains(response, "所在地も一致")
         self.assertNotContains(response, "出典: gBizINFO（経済産業省）")
+        self.assertNotContains(response, "companyNumber=1234567890123")
+        self.assertContains(response, "https://www.tdb.co.jp/service/u/1000.jsp")
 
     def test_historical_failure_and_search_sources_are_distinct(self):
         """入力: 失敗理由のない旧記録と出典。処理: 結果表示。期待値: 未確認と理由不明、出典を表示する。"""

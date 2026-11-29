@@ -23,7 +23,7 @@ class DueDiligenceTools:
     Tool は検索参照・最終引用と出典付きの調査結果を返す。
     検索だけでは同名法人の区別や出典の妥当性を確定できないため、結果は未確認とする。
 
-    業務手順書（SOP）との対応を考えると、法人実在性、許認可・行政処分、
+    業務手順書（SOP）との対応を考えると、法人実在性、行政処分、
     企業公式情報、報道・評判は、それぞれ調査手順の章に相当する項目である。
     SOP は確認内容・判断基準・例外時の対応を定め、Tool はその手順で使う
     検索などの操作を提供する。Agent は依頼と Tool の説明に基づいて操作を選ぶ。
@@ -88,17 +88,15 @@ class DueDiligenceTools:
             prompt += "法人番号や所在地など法人照合の経緯を結果の本文に記さない。"
         if topic == "企業公式情報":
             prompt += "企業公式サイトの事業内容やサービスを記し、行政処分や法人番号は記さない。"
-        if topic == "許認可・行政処分":
+        if topic == "行政処分":
             for key in (
-                "license_summary",
-                "license_url",
                 "sanction_summary",
                 "sanction_url",
             ):
                 properties[key] = {"type": "string"}
             prompt += (
-                "許認可と行政処分を分けて調べ、それぞれ一つの出典URLと要点を記す。"
-                "情報を確認できない方は要点とURLを空欄にし、確認済みの方の情報は残す。"
+                "行政処分を調べ、一つの出典URLと要点を記す。"
+                "情報を確認できない場合は要点とURLを空欄にする。"
                 "対象法人、処分機関、処分日を照合し、推測で断定しない。"
             )
         if topic == "報道・評判":
@@ -201,7 +199,6 @@ class DueDiligenceTools:
                         "source_url",
                         "news_url",
                         "reputation_url",
-                        "license_url",
                         "sanction_url",
                     ):
                         selected = self._safe_url(answer.get(key))
@@ -305,11 +302,11 @@ class DueDiligenceTools:
         """法人番号公表情報などから法人の実在性を調査する。"""
         return await self._search("法人実在性", "国税庁法人番号公表サイトを優先する。")
 
-    async def licenses_and_sanctions(self) -> dict[str, Any]:
-        """建設業の許可と行政処分の公表情報を調査する。"""
+    async def administrative_sanctions(self) -> dict[str, Any]:
+        """行政処分の公表情報を調査する。"""
         return await self._search(
-            "許認可・行政処分",
-            "国土交通省や許可行政庁を優先し、検索対象と期間を明記する。",
+            "行政処分",
+            "消費者庁や所管行政庁の公表情報を優先し、検索対象と期間を明記する。",
         )
 
     async def official_information(self) -> dict[str, Any]:
@@ -334,7 +331,7 @@ class DueDiligenceTools:
             function_tool(handler)
             for handler in (
                 self.corporate_identity,
-                self.licenses_and_sanctions,
+                self.administrative_sanctions,
                 self.official_information,
                 self.news_and_reputation,
             )

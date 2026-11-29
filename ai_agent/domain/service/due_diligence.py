@@ -26,7 +26,7 @@ class DueDiligenceService:
         runner: Agent の実行器。None の場合は SDK の Runner。
     """
 
-    TOPICS = ("法人実在性", "許認可・行政処分", "企業公式情報", "報道・評判")
+    TOPICS = ("法人実在性", "行政処分", "企業公式情報", "報道・評判")
 
     def __init__(self, *, client=None, runner=None):
         self.client = client
@@ -200,7 +200,6 @@ class DueDiligenceService:
                         for key in (
                             "news_url",
                             "reputation_url",
-                            "license_url",
                             "sanction_url",
                         ):
                             structured[key] = (

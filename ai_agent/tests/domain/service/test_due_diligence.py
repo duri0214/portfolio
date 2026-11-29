@@ -89,25 +89,20 @@ class DueDiligenceTest(TransactionTestCase):
         )
         self.assertEqual(finding.reputation_url, review)
 
-    def test_license_and_sanction_are_independent(self):
-        """入力: 許認可のみ出典あり。処理: 結果を構造化。期待値: 処分の情報不足で許認可を消さない。"""
-        source = "https://example.com/license"
+    def test_sanction_requires_matching_source(self):
+        """入力: 行政処分と出典。処理: 構造化。期待値: 引用が一致する場合のみ結果を表示する。"""
+        source = "https://example.com/order"
         payload = {
             "status": "found",
-            "conclusion": "許認可を確認。",
-            "corporate_number": "",
-            "license_summary": "建設業の許可を取得。",
-            "license_url": source,
-            "sanction_summary": "処分がある",
-            "sanction_url": "https://example.com/other",
+            "conclusion": "行政処分を確認。",
+            "sanction_summary": "措置命令を受けた。",
+            "sanction_url": source,
         }
-        result = InvestigationFinding.from_payload(
-            "許認可・行政処分", "c1", payload, [source]
-        )
-        self.assertEqual(result.license_summary, "建設業の許可を取得。")
-        self.assertEqual(result.license_url, source)
-        self.assertEqual(result.sanction_summary, "")
+        result = InvestigationFinding.from_payload("行政処分", "c1", payload, [source])
+        self.assertEqual(result.sanction_summary, "措置命令を受けた。")
         self.assertEqual(result.status, "found")
+        missing = InvestigationFinding.from_payload("行政処分", "c1", payload, [])
+        self.assertEqual(missing.status, "insufficient")
 
     def test_reputation_score_requires_valid_scale_and_source(self):
         """入力: 出典付き評価値と不正値。処理: 結果を構造化。期待値: 有効な数値だけ出典とともに表示する。"""
@@ -360,7 +355,7 @@ class DueDiligenceTest(TransactionTestCase):
             async def run(agent, input_text, *, max_turns):
                 assert {tool.name for tool in agent.tools} == {
                     "corporate_identity",
-                    "licenses_and_sanctions",
+                    "administrative_sanctions",
                     "official_information",
                     "news_and_reputation",
                 }
@@ -443,7 +438,7 @@ class DueDiligenceTest(TransactionTestCase):
             "取引",
             SimpleNamespace(responses=SimpleNamespace(create=create)),
         )
-        result = asyncio.run(tools.licenses_and_sanctions())
+        result = asyncio.run(tools.administrative_sanctions())
         self.assertFalse(result["success"])
         self.assertNotIn("該当なし", str(result))
 

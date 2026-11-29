@@ -38,7 +38,6 @@ class DueDiligenceForm(forms.Form):
         label="確認したいこと",
         choices=(
             ("法人情報", "法人情報・法人番号"),
-            ("許認可", "事業に必要な許認可"),
             ("行政処分", "行政処分の情報"),
             ("事業内容", "事業内容・会社概要"),
             ("報道", "報道・企業発表"),
@@ -87,10 +86,14 @@ class DueDiligenceView(View):
                 and parts.hostname == "info.gbiz.go.jp"
                 and parse_qs(parts.query).get("hojinBango") == [number]
             )
+            if summary["is_gbiz_source"] and re.fullmatch(r"[0-9]{13}", number):
+                summary["tdb_url"] = (
+                    "https://www.tdb.co.jp/service/u/1005.jsp?companyNumber=" + number
+                )
             return summary
         summary["corporate_number"] = ""
         fields = {
-            "許認可・行政処分": ("license_summary", "sanction_summary"),
+            "行政処分": ("sanction_summary",),
             "企業公式情報": ("conclusion",),
             "報道・評判": ("news_summary", "reputation_summary"),
         }.get(topic, ())
@@ -142,7 +145,7 @@ class DueDiligenceView(View):
                     DueDiligenceService.TOPICS,
                     (
                         "corporate_identity",
-                        "licenses_and_sanctions",
+                        "administrative_sanctions",
                         "official_information",
                         "news_and_reputation",
                     ),
@@ -181,10 +184,6 @@ class DueDiligenceView(View):
                     }
                 )
                 split_topics = {
-                    "許認可・行政処分": (
-                        ("許認可", "license_summary"),
-                        ("行政処分", "sanction_summary"),
-                    ),
                     "報道・評判": (
                         ("報道・企業発表", "news_summary"),
                         ("口コミ・評判", "reputation_summary"),

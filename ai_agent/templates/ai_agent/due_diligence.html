@@ -3,7 +3,7 @@
 {% block content %}
 <main class="container py-4">
 <h1>取引先の公開情報調査</h1>
-<p>OpenAI Agents が入力内容に応じて調査ツールを選び、法人実在性、許認可・行政処分、企業公式情報、報道・評判を検索します。検索結果は人による照合が必要です。</p>
+<p>OpenAI Agents が入力内容に応じて調査ツールを選び、法人実在性、行政処分、企業公式情報、報道・評判を検索します。検索結果は人による照合が必要です。</p>
 <p>Agent と Web 検索は有料 API を使用します。調査 Tool は最大4回（各 Tool の検索は最大2回）です。実行は管理者に限られます。</p>
 <form method="post" id="due-diligence-form" class="col-12 col-lg-8">{% csrf_token %}
 {% for field in form %}

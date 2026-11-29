@@ -91,7 +91,7 @@ class EvaluationTest(TestCase):
                     "topic": "法人",
                     "call_id": "c",
                 },
-                {"kind": "unconfirmed", "topic": "許認可"},
+                {"kind": "unconfirmed", "topic": "行政処分"},
             ],
         )
         admin = get_user_model().objects.create_superuser(
@@ -140,7 +140,7 @@ class EvaluationTest(TestCase):
                     "url": "https://example.com/b#fragmentsecret",
                     "topic": "法人",
                 },
-                {"kind": "unconfirmed", "topic": "許認可"},
+                {"kind": "unconfirmed", "topic": "行政処分"},
             ],
         )
         record = ExecutionObservation.objects.get(pk="dd-query")
