@@ -16,7 +16,14 @@ class ObservationRepository:
         )
 
     @staticmethod
-    def start(run_id, domain, model_name, registered_tools, expected_chain=None):
+    def start(
+        run_id,
+        domain,
+        model_name,
+        registered_tools,
+        expected_chain=None,
+        investigation_input=None,
+    ):
         """実行開始を記録し、終了前の中断を判別できるようにする。"""
         ExecutionObservation.objects.get_or_create(
             run_id=run_id,
@@ -27,6 +34,7 @@ class ObservationRepository:
                 "status": "running",
                 "registered_tools": registered_tools,
                 "calls": [],
+                "investigation_input": investigation_input or {},
                 "expected_chain": (
                     list(expected_chain) if expected_chain is not None else None
                 ),
@@ -197,6 +205,104 @@ class ObservationRepository:
         return ExecutionObservation.objects.filter(
             run_id=run_id, domain="due_diligence"
         ).first()
+
+    @staticmethod
+    @transaction.atomic
+    def save_investigation_retry(
+        run_id, target, topic, tool_name, call_id, inputs, result, finding
+    ):
+        """再検索の観測を追加し、対象項目に有効な結果がある場合のみ更新する。"""
+        record = ExecutionObservation.objects.select_for_update().get(
+            run_id=run_id, domain="due_diligence"
+        )
+        record.investigation_input = inputs
+        calls = record.calls or []
+        calls.append(
+            {
+                "id": call_id,
+                "name": tool_name,
+                "origin": "retry",
+                "sequence": max((item.get("sequence", 0) for item in calls), default=0)
+                + 1,
+                "succeeded": bool(result.get("success")),
+                **(
+                    {"reason": result["reason"]}
+                    if not result.get("success") and result.get("reason")
+                    else {}
+                ),
+            }
+        )
+        record.calls = calls
+        evidence = record.evidence or []
+        for kind, key in (("search", "sources"), ("citation", "citations")):
+            for source in result.get(key, []):
+                try:
+                    additions = ObservationRepository._evidence(
+                        [
+                            {
+                                "kind": kind,
+                                "url": source.get("url", ""),
+                                "topic": topic,
+                                "call_id": call_id,
+                            }
+                        ]
+                    )
+                    for addition in additions:
+                        addition["observed_at"] = timezone.now().isoformat()
+                    evidence.extend(additions)
+                except (TypeError, ValueError, AttributeError):
+                    continue
+        record.evidence = evidence
+        usage = dict(record.usage or {})
+        for key, value in result.get("usage", {}).items():
+            if key in {"input_tokens", "output_tokens", "total_tokens"} and isinstance(
+                value, int
+            ):
+                usage[key] = usage.get(key, 0) + value
+        record.usage = usage or None
+        findings = record.due_diligence_findings or []
+        updated = False
+        if finding and finding.get("status") == "found":
+            if target in {"news", "reputation"}:
+                fields = (
+                    ("news_summary", "news_url", "news_kind")
+                    if target == "news"
+                    else (
+                        "reputation_summary",
+                        "reputation_url",
+                        "reputation_score",
+                        "reputation_scale",
+                    )
+                )
+                if finding.get(fields[0]):
+                    existing = next(
+                        (item for item in findings if item.get("topic") == topic), None
+                    )
+                    if existing is None:
+                        existing = {
+                            "topic": topic,
+                            "call_id": call_id,
+                            "conclusion": "出典付きの情報を取得しました。",
+                        }
+                        findings.append(existing)
+                    existing.update({key: finding.get(key, "") for key in fields})
+                    existing["status"] = "found"
+                    updated = True
+            else:
+                findings = [item for item in findings if item.get("topic") != topic]
+                findings.append(finding)
+                updated = True
+        record.due_diligence_findings = findings
+        record.save(
+            update_fields=[
+                "investigation_input",
+                "calls",
+                "evidence",
+                "usage",
+                "due_diligence_findings",
+            ]
+        )
+        return updated
 
     @staticmethod
     def first_observed_at():

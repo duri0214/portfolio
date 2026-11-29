@@ -1,4 +1,5 @@
 import tldextract
+from django.utils.dateparse import parse_datetime
 
 
 class ObservationService:
@@ -7,21 +8,28 @@ class ObservationService:
     @staticmethod
     def summarize(records):
         """評価用の実行記録を扱う。"""
+        agent_calls = [
+            (run, [call for call in run.calls if call.get("origin") != "retry"])
+            for run in records
+        ]
         names = sorted(
             {name for run in records for name in run.registered_tools}
-            | {call["name"] for run in records for call in run.calls}
+            | {call["name"] for _, calls in agent_calls for call in calls}
         )
-        total_calls = sum(len(run.calls) for run in records)
+        total_calls = sum(len(calls) for _, calls in agent_calls)
         rows = []
         for name in names:
             eligible = sum(name in run.registered_tools for run in records)
             selected = sum(
                 name in run.registered_tools
-                and any(call["name"] == name for call in run.calls)
-                for run in records
+                and any(call["name"] == name for call in calls)
+                for run, calls in agent_calls
             )
             calls = [
-                call for run in records for call in run.calls if call["name"] == name
+                call
+                for _, items in agent_calls
+                for call in items
+                if call["name"] == name
             ]
             observed = [call for call in calls if call["succeeded"] is not None]
             successes = sum(call["succeeded"] for call in observed)
@@ -82,7 +90,11 @@ class ObservationService:
                     {
                         "url": source["url"],
                         "run_id": record.run_id,
-                        "observed_at": record.completed_at,
+                        "observed_at": (
+                            parse_datetime(source["observed_at"])
+                            if source.get("observed_at")
+                            else record.completed_at
+                        ),
                         "topic": source["topic"],
                         "call_id": source["call_id"],
                     }

@@ -467,6 +467,14 @@ class DueDiligenceIntegrationTest(TransactionTestCase):
         self.assertIn("行政処分、口コミ・評判。施工の評判", received[0])
         self.assertNotIn("secret", body)
         record = ExecutionObservation.objects.get(pk=run.run_id)
+        self.assertEqual(
+            record.investigation_input,
+            {
+                "company": "会社",
+                "location": "東京",
+                "purpose": "行政処分、口コミ・評判。施工の評判",
+            },
+        )
         self.assertNotIn("secret", str(record.evidence))
         page = self.client.get(reverse("agt:due_diligence_result", args=[run.run_id]))
         self.assertContains(page, "https://example.com/good")

@@ -42,12 +42,15 @@ class DueDiligenceTools:
         self.searches = 0
         self._lock = asyncio.Lock()
 
-    async def _search(self, topic: str, guidance: str) -> dict[str, Any]:
+    async def _search(
+        self, topic: str, guidance: str, *, focus: str = ""
+    ) -> dict[str, Any]:
         """1項目の検索指示を組み立て、検索参照と最終引用を区別して返す。
 
         Args:
             topic: Tool が担当する調査項目。
             guidance: 情報源の優先順位など、その項目固有の検索指示。
+            focus: 再調査で優先する報道または口コミ。
 
         Returns:
             実行状態、調査項目、検索呼出・参照 URL・引用 URL と取得可能な使用量。
@@ -110,7 +113,6 @@ class DueDiligenceTools:
             ):
                 properties[key] = {"type": "string"}
             prompt += (
-                "報道と口コミ・評判を別々に検索し、各々の要点と根拠URLを指定する。"
                 "報道には報道機関の記事または企業の発表・プレスリリースを含め、"
                 "両者を明記して区別する。PR TIMESなどの発表も調べる。"
                 "news_summaryはnews_urlの一つの記事に書かれた一件の出来事だけを記す。"
@@ -122,6 +124,16 @@ class DueDiligenceTools:
                 "不明な場合は両方を空文字にし、数値を推測しない。"
                 "見つからない項目の要点とURLは空文字にする。"
             )
+            if focus == "news":
+                prompt += (
+                    "今回は報道・企業発表のみ再調査し、口コミのフィールドは空欄にする。"
+                )
+            elif focus == "reputation":
+                prompt += "今回は利用者の口コミ・評判のみ再調査し、報道のフィールドは空欄にする。"
+            else:
+                prompt += (
+                    "報道と口コミ・評判を別々に検索し、各々の要点と根拠URLを指定する。"
+                )
         try:
             response = await self.client.responses.create(
                 model=ModelDefaults.AI_AGENT.model,

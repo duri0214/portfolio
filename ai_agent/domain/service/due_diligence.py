@@ -67,6 +67,11 @@ class DueDiligenceService:
                     "due_diligence",
                     str(ModelDefaults.AI_AGENT.model),
                     list(execution.registered_tools),
+                    investigation_input={
+                        "company": company.strip(),
+                        "location": location.strip(),
+                        "purpose": purpose.strip(),
+                    },
                 )
             elif event["type"] in {"tool.selected", "tool.completed", "tool.failed"}:
                 await sync_to_async(ObservationRepository.event)(run_id, event)

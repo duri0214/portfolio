@@ -1,18 +1,23 @@
 import asyncio
 import json
+import logging
 import re
 from decimal import Decimal
 from urllib.parse import parse_qs, urlsplit
+from uuid import uuid4
 
 from django import forms
 from django.core.exceptions import PermissionDenied
-from django.http import Http404, StreamingHttpResponse
+from django.http import Http404, JsonResponse, StreamingHttpResponse
 from django.shortcuts import render
 from django.views import View
 
 from ai_agent.domain.repository.observations import ObservationRepository
 from ai_agent.domain.service.due_diligence import DueDiligenceService
+from ai_agent.domain.service.investigation_retry import InvestigationRetry
 from ai_agent.domain.valueobject.investigation_finding import InvestigationFinding
+
+logger = logging.getLogger(__name__)
 
 
 class DueDiligenceForm(forms.Form):
@@ -210,6 +215,18 @@ class DueDiligenceView(View):
                                 ],
                             }
                         )
+            retry_keys = {
+                "法人実在性": "identity",
+                "行政処分": "sanctions",
+                "企業公式情報": "official",
+                "報道・企業発表": "news",
+                "口コミ・評判": "reputation",
+            }
+            for finding in findings:
+                finding["retry_key"] = retry_keys[finding["topic"]]
+                finding["can_retry"] = not any(
+                    item.get("status") == "found" for item in finding["summaries"]
+                )
             return render(
                 request,
                 "ai_agent/due_diligence_result.html",
@@ -269,3 +286,79 @@ class DueDiligenceView(View):
         response["Cache-Control"] = "no-store"
         response["X-Accel-Buffering"] = "no"
         return response
+
+
+class InvestigationRetryView(View):
+    def post(self, request, run_id):
+        if not request.user.is_superuser:
+            raise PermissionDenied
+        record = ObservationRepository.get_due_diligence(run_id)
+        if record is None:
+            raise Http404
+        target = request.POST.get("target", "")
+        if target not in InvestigationRetry.TARGETS:
+            return JsonResponse({"error": "調査項目が不正です。"}, status=400)
+        if record.status == "running":
+            return JsonResponse(
+                {"error": "調査が完了してから再調査してください。"}, status=409
+            )
+        inputs = record.investigation_input or {
+            "company": request.POST.get("company", "").strip(),
+            "location": request.POST.get("location", "").strip(),
+            "purpose": request.POST.get("purpose", "").strip(),
+        }
+        if not inputs.get("purpose"):
+            inputs["purpose"] = InvestigationRetry.TARGETS[target][0]
+        if any(
+            not isinstance(inputs.get(key), str)
+            or not inputs[key].strip()
+            or len(inputs[key]) > 100
+            for key in ("company", "location", "purpose")
+        ):
+            return JsonResponse(
+                {"error": "企業名と所在地を100文字以内で入力してください。"}, status=400
+            )
+        call_id = str(uuid4())
+        try:
+            result, finding = asyncio.run(
+                asyncio.wait_for(
+                    InvestigationRetry.search(
+                        target,
+                        inputs["company"],
+                        inputs["location"],
+                        inputs["purpose"],
+                        call_id,
+                    ),
+                    timeout=90,
+                )
+            )
+        except TimeoutError:
+            return JsonResponse(
+                {"error": "再調査がタイムアウトしました。元の結果は残っています。"},
+                status=504,
+            )
+        except Exception:
+            logger.exception("Investigation retry failed")
+            return JsonResponse(
+                {"error": "再調査を開始できませんでした。元の結果は残っています。"},
+                status=502,
+            )
+        topic, tool_name = InvestigationRetry.TARGETS[target]
+        if finding:
+            display = DueDiligenceView._display_summary(finding, topic)
+            target_field = {
+                "news": "news_summary",
+                "reputation": "reputation_summary",
+            }.get(target)
+            if display.get("status") != "found" or (
+                target_field and not display.get(target_field)
+            ):
+                finding = None
+        updated = ObservationRepository.save_investigation_retry(
+            run_id, target, topic, tool_name, call_id, inputs, result, finding
+        )
+        if not result.get("success"):
+            return JsonResponse(
+                {"error": "再調査に失敗しました。元の結果は残っています。"}, status=502
+            )
+        return JsonResponse({"updated": updated})

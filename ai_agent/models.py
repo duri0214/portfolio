@@ -17,6 +17,7 @@ class ExecutionObservation(models.Model):
         usage: 利用量（取得できた場合のみ）。
         evidence: 取引先調査の根拠と出典。
         due_diligence_findings: 取引先調査の出典付き調査結果。
+        investigation_input: 再調査に使う企業名・所在地・目的。
     """
 
     run_id = models.CharField("実行ID", max_length=64, primary_key=True)
@@ -31,3 +32,4 @@ class ExecutionObservation(models.Model):
     usage = models.JSONField("利用量", null=True)
     evidence = models.JSONField("出典と根拠", default=list)
     due_diligence_findings = models.JSONField("取引先調査結果", default=list)
+    investigation_input = models.JSONField("取引先調査の入力", default=dict)
