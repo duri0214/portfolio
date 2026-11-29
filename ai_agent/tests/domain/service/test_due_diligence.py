@@ -12,7 +12,7 @@ from ai_agent.models import ExecutionObservation
 
 
 class DueDiligenceTest(TransactionTestCase):
-    """DD の検索制限と観測保存を確認する。"""
+    """取引先調査の検索制限と観測保存を確認する。"""
 
     def test_search_preserves_sources_and_limits_calls(self):
         """入力: 検索参照と引用。処理: 上限を超えて検索。期待値: 出典を区別し上限で停止する。"""
@@ -151,7 +151,7 @@ class DueDiligenceTest(TransactionTestCase):
         self.assertEqual(result["reason"], "応答が出力トークン上限に達しました")
 
     def test_service_saves_sources_without_unverified_judgment(self):
-        """入力: Tool 呼出と検索・引用のモック。処理: DD 実行。期待値: 出典を保存し判断を未確認とする。"""
+        """入力: Tool 呼出と検索・引用のモック。処理: 取引先調査を実行。期待値: 出典を保存し判断を未確認とする。"""
         payload = {
             "topic": "法人実在性",
             "success": True,
@@ -194,8 +194,10 @@ class DueDiligenceTest(TransactionTestCase):
             )
         )
         record = ExecutionObservation.objects.get(pk=run.run_id)
-        self.assertEqual(record.domain, "dd")
-        self.assertEqual(record.dd_findings[0]["text"], "法人番号 1234567890123")
+        self.assertEqual(record.domain, "due_diligence")
+        self.assertEqual(
+            record.due_diligence_findings[0]["text"], "法人番号 1234567890123"
+        )
         self.assertEqual(record.calls[0]["name"], "corporate_identity")
         self.assertEqual(
             {item["kind"] for item in record.evidence},

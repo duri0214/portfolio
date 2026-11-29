@@ -88,7 +88,7 @@ class DueDiligenceTools:
                 timeout=30,
             )
         except Exception as error:
-            logger.warning("DD web search failed: %s", type(error).__name__)
+            logger.warning("Due diligence web search failed: %s", type(error).__name__)
             return {
                 "success": False,
                 "topic": topic,
@@ -235,5 +235,5 @@ class DueDiligenceTools:
             )
         ]
         for tool in tools:
-            tool.agent_domain = "dd"
+            tool.agent_domain = "due_diligence"
         return tools

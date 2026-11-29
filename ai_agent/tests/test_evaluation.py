@@ -1,4 +1,4 @@
-﻿from datetime import datetime, timezone
+from datetime import datetime, timezone
 from types import SimpleNamespace
 
 from django.contrib.auth import get_user_model
@@ -62,7 +62,7 @@ class EvaluationTest(TestCase):
         self.assertIsNone(record.calls[0]["succeeded"])
 
     def test_dd_sources_can_be_traced_to_run(self):
-        """入力: DDの検索参照と引用。処理: 保存・画面表示。期待値: URLと実行に辿れる。"""
+        """入力: 取引先調査の検索参照と引用。処理: 保存・画面表示。期待値: URLと実行に辿れる。"""
         now = datetime.now(timezone.utc)
         run = SimpleNamespace(
             run_id="dd-1",
@@ -75,7 +75,7 @@ class EvaluationTest(TestCase):
         )
         ObservationRepository.finish(
             run,
-            "dd",
+            "due_diligence",
             "model",
             ["search"],
             evidence=[
@@ -98,7 +98,9 @@ class EvaluationTest(TestCase):
             username="admin", password="x"
         )
         self.client.force_login(admin)
-        response = self.client.get(reverse("agt:evaluation"), {"domain": "dd"})
+        response = self.client.get(
+            reverse("agt:evaluation"), {"domain": "due_diligence"}
+        )
         self.assertContains(response, "example.co.jp")
         self.assertContains(response, "https://www.example.co.jp/source")
         self.assertContains(response, 'href="#run-dd-1"')
@@ -124,7 +126,7 @@ class EvaluationTest(TestCase):
         )
         ObservationRepository.finish(
             run,
-            "dd",
+            "due_diligence",
             "model",
             ["search"],
             evidence=[
@@ -149,7 +151,9 @@ class EvaluationTest(TestCase):
             username="query-admin", password="x"
         )
         self.client.force_login(admin)
-        response = self.client.get(reverse("agt:evaluation"), {"domain": "dd"})
+        response = self.client.get(
+            reverse("agt:evaluation"), {"domain": "due_diligence"}
+        )
         self.assertContains(response, "URLは安全性を確認できないため利用不可")
         self.assertContains(response, 'href="#run-dd-query"')
         self.assertNotContains(response, "secretvalue")

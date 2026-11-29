@@ -476,7 +476,7 @@ class DomainRegistrationTests(SimpleTestCase):
         """
         with self.assertRaises(ValueError):
             AgentExecutionService(
-                name="dd",
+                name="due_diligence",
                 instructions="test",
                 tools=GameToolSet().function_tools(),
                 domain="due_diligence",

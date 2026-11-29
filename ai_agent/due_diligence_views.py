@@ -49,7 +49,7 @@ class DueDiligenceView(View):
         if run_id:
             if not request.user.is_superuser:
                 raise PermissionDenied
-            record = ObservationRepository.get_dd(run_id)
+            record = ObservationRepository.get_due_diligence(run_id)
             if record is None:
                 raise Http404
             findings = []
@@ -70,7 +70,7 @@ class DueDiligenceView(View):
                         "topic": topic,
                         "summaries": [
                             item
-                            for item in record.dd_findings
+                            for item in record.due_diligence_findings
                             if item.get("topic") == topic
                         ],
                         "calls": [
@@ -96,17 +96,21 @@ class DueDiligenceView(View):
                 )
             return render(
                 request,
-                "ai_agent/dd_result.html",
+                "ai_agent/due_diligence_result.html",
                 {"record": record, "findings": findings},
             )
-        return render(request, "ai_agent/dd.html", {"form": DueDiligenceForm()})
+        return render(
+            request, "ai_agent/due_diligence.html", {"form": DueDiligenceForm()}
+        )
 
     def post(self, request):
         if not request.user.is_superuser:
             raise PermissionDenied
         form = DueDiligenceForm(request.POST)
         if not form.is_valid():
-            return render(request, "ai_agent/dd.html", {"form": form}, status=400)
+            return render(
+                request, "ai_agent/due_diligence.html", {"form": form}, status=400
+            )
 
         def events():
             loop = asyncio.new_event_loop()

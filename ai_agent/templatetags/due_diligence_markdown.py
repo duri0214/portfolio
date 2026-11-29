@@ -8,8 +8,8 @@ register = template.Library()
 
 
 @register.filter
-def dd_markdown(value):
-    """Render untrusted DD Markdown without HTML, links or images."""
+def due_diligence_markdown(value):
+    """Render untrusted due diligence Markdown without HTML, links or images."""
     text = re.sub(r"\(\[([^\]]+)\]\(\[URL省略\]", r"（出典: \1）", value or "")
     parser = (
         MarkdownIt("commonmark", {"html": False})

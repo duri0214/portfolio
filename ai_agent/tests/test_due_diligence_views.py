@@ -15,18 +15,18 @@ from ai_agent.domain.valueobject.agent_execution import (
     ToolResult,
 )
 from ai_agent.models import ExecutionObservation
-from ai_agent.templatetags.dd_markdown import dd_markdown
+from ai_agent.templatetags.due_diligence_markdown import due_diligence_markdown
 
 
 class DueDiligenceViewTest(TestCase):
     def setUp(self):
         self.admin = get_user_model().objects.create_superuser(
-            username="ddadmin", password="pass"
+            username="investigation-admin", password="pass"
         )
 
     def test_permissions_validation_and_csrf(self):
         """入力: 未認証・管理者の不正入力。処理: 調査を要求。期待値: 権限・CSRF・入力を検証する。"""
-        url = reverse("agt:dd")
+        url = reverse("agt:due_diligence")
         self.assertEqual(self.client.get(url).status_code, 200)
         self.assertEqual(self.client.post(url, {}).status_code, 403)
         self.client.force_login(self.admin)
@@ -36,17 +36,17 @@ class DueDiligenceViewTest(TestCase):
         self.assertEqual(csrf_client.post(url, {}).status_code, 403)
 
     def test_saved_result_requires_admin_and_does_not_execute(self):
-        """入力: 保存済み DD 観測。処理: 結果を再表示。期待値: 権限を検証し Agent を再実行しない。"""
+        """入力: 保存済み取引先調査 観測。処理: 結果を再表示。期待値: 権限を検証し Agent を再実行しない。"""
         ExecutionObservation.objects.create(
             run_id="run1",
-            domain="dd",
+            domain="due_diligence",
             model_name="model",
             started_at=timezone.now(),
             completed_at=timezone.now(),
             status="completed",
             registered_tools=[],
             calls=[],
-            dd_findings=[
+            due_diligence_findings=[
                 {
                     "topic": "法人実在性",
                     "text": "**法人番号 1234567890123**\n\n| 項目 | 結果 |\n|---|---|\n| 法人 | 会社 |\n\n<script>alert(1)</script>",
@@ -63,10 +63,10 @@ class DueDiligenceViewTest(TestCase):
                 }
             ],
         )
-        url = reverse("agt:dd_result", args=["run1"])
+        url = reverse("agt:due_diligence_result", args=["run1"])
         self.assertEqual(self.client.get(url).status_code, 403)
         self.client.force_login(self.admin)
-        with patch("ai_agent.dd_views.DueDiligenceService.stream") as stream:
+        with patch("ai_agent.due_diligence_views.DueDiligenceService.stream") as stream:
             response = self.client.get(url)
         self.assertContains(response, "https://example.com/")
         self.assertContains(
@@ -76,12 +76,41 @@ class DueDiligenceViewTest(TestCase):
         self.assertNotContains(response, "<script>alert(1)</script>")
         stream.assert_not_called()
         self.assertEqual(
-            self.client.get(reverse("agt:dd_result", args=["missing"])).status_code, 404
+            self.client.get(
+                reverse("agt:due_diligence_result", args=["missing"])
+            ).status_code,
+            404,
         )
+
+    def test_legacy_record_and_url_remain_accessible(self):
+        """入力: 旧ドメインの保存済み結果。処理: 新旧URLと評価画面を表示。期待値: 同じ結果へ再実行せず遡れる。"""
+        ExecutionObservation.objects.create(
+            run_id="legacy-run",
+            domain="dd",
+            model_name="model",
+            started_at=timezone.now(),
+            completed_at=timezone.now(),
+            status="completed",
+            registered_tools=[],
+            calls=[],
+            due_diligence_findings=[
+                {"topic": "法人実在性", "text": "保存された調査結果"}
+            ],
+        )
+        self.client.force_login(self.admin)
+        for url in (
+            reverse("agt:due_diligence_result", args=["legacy-run"]),
+            "/ai_agent/dd/legacy-run/",
+        ):
+            self.assertContains(self.client.get(url), "保存された調査結果")
+        for domain in ("dd", "due_diligence"):
+            response = self.client.get(reverse("agt:evaluation"), {"domain": domain})
+            self.assertContains(response, "legacy-run")
+            self.assertContains(response, "取引先の公開情報調査")
 
     def test_markdown_disables_untrusted_html_and_links(self):
         """入力: 外部 HTML と危険なリンク。処理: Markdown 描画。期待値: 実行可能な要素を作らない。"""
-        rendered = dd_markdown(
+        rendered = due_diligence_markdown(
             "**太字** <img src=x onerror=alert(1)> [link](javascript:alert(1)) ![x](https://example.com/x)"
         )
         self.assertIn("<strong>太字</strong>", rendered)
@@ -92,7 +121,7 @@ class DueDiligenceViewTest(TestCase):
         """入力: 失敗理由のない旧記録と出典。処理: 結果表示。期待値: 未確認と理由不明、出典を表示する。"""
         ExecutionObservation.objects.create(
             run_id="old",
-            domain="dd",
+            domain="due_diligence",
             model_name="model",
             started_at=timezone.now(),
             completed_at=timezone.now(),
@@ -110,7 +139,7 @@ class DueDiligenceViewTest(TestCase):
             ],
         )
         self.client.force_login(self.admin)
-        response = self.client.get(reverse("agt:dd_result", args=["old"]))
+        response = self.client.get(reverse("agt:due_diligence_result", args=["old"]))
         self.assertContains(response, "参照を取得・応答未完了")
         self.assertContains(response, "詳細は記録されていません")
         self.assertContains(response, "出典を表示（1件）")
@@ -162,7 +191,7 @@ class DueDiligenceIntegrationTest(TransactionTestCase):
             tool_calls=(call,),
             tool_results=(result,),
             report=report,
-            domain="dd",
+            domain="due_diligence",
             registered_tools=(call.name,),
         )
 
@@ -181,7 +210,7 @@ class DueDiligenceIntegrationTest(TransactionTestCase):
             "ai_agent.domain.service.due_diligence.AgentExecutionService.stream", stream
         ):
             response = self.client.post(
-                reverse("agt:dd"),
+                reverse("agt:due_diligence"),
                 {"company": "会社", "location": "東京", "purpose": "取引"},
             )
             body = b"".join(response.streaming_content).decode()
@@ -189,9 +218,10 @@ class DueDiligenceIntegrationTest(TransactionTestCase):
         self.assertNotIn("secret", body)
         record = ExecutionObservation.objects.get(pk=run.run_id)
         self.assertNotIn("secret", str(record.evidence))
-        page = self.client.get(reverse("agt:dd_result", args=[run.run_id]))
+        page = self.client.get(reverse("agt:due_diligence_result", args=[run.run_id]))
         self.assertContains(page, "https://example.com/good")
         self.assertNotContains(page, "secret")
         self.assertContains(
-            self.client.get(reverse("agt:evaluation") + "?domain=dd"), "integration1"
+            self.client.get(reverse("agt:evaluation") + "?domain=due_diligence"),
+            "integration1",
         )

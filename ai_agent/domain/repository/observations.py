@@ -74,7 +74,7 @@ class ObservationRepository:
         expected_chain=None,
         evidence=None,
         call_reasons=None,
-        dd_findings=None,
+        due_diligence_findings=None,
     ):
         """実行結果を確定し、途中で観測した呼出を失わずに統合する。"""
         evidence = ObservationRepository._evidence(evidence or [])
@@ -117,7 +117,7 @@ class ObservationRepository:
                 ),
                 "usage": getattr(run, "usage", None),
                 "evidence": evidence or [],
-                "dd_findings": dd_findings or [],
+                "due_diligence_findings": due_diligence_findings or [],
             },
         )
         if not created and record.status == "running":
@@ -135,7 +135,7 @@ class ObservationRepository:
             record.completed_at = run.completed_at
             record.usage = getattr(run, "usage", None)
             record.evidence = evidence or []
-            record.dd_findings = dd_findings or []
+            record.due_diligence_findings = due_diligence_findings or []
             record.save(
                 update_fields=[
                     "calls",
@@ -144,7 +144,7 @@ class ObservationRepository:
                     "completed_at",
                     "usage",
                     "evidence",
-                    "dd_findings",
+                    "due_diligence_findings",
                 ]
             )
 
@@ -192,9 +192,11 @@ class ObservationRepository:
         return sanitized
 
     @staticmethod
-    def get_dd(run_id):
-        """DD の観測記録を実行 ID で取得する。"""
-        return ExecutionObservation.objects.filter(run_id=run_id, domain="dd").first()
+    def get_due_diligence(run_id):
+        """取引先調査の観測記録を実行 ID で取得する。"""
+        return ExecutionObservation.objects.filter(
+            run_id=run_id, domain__in=("due_diligence", "dd")
+        ).first()
 
     @staticmethod
     def first_observed_at():
@@ -208,7 +210,8 @@ class ObservationRepository:
     @staticmethod
     def list(domain, start=None, end=None, status=None):
         """評価用の実行記録を扱う。"""
-        records = ExecutionObservation.objects.filter(domain=domain)
+        domains = ("due_diligence", "dd") if domain == "due_diligence" else (domain,)
+        records = ExecutionObservation.objects.filter(domain__in=domains)
         if start:
             records = records.filter(started_at__date__gte=start)
         if end:

@@ -1,10 +1,10 @@
 (() => {
-  const form = document.querySelector('#dd-form');
+  const form = document.querySelector('#due-diligence-form');
   if (!form) return;
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     const button = form.querySelector('button');
-    const progress = document.querySelector('#dd-progress');
+    const progress = document.querySelector('#due-diligence-progress');
     button.disabled = true;
     progress.textContent = '調査を開始しています。';
     try {
