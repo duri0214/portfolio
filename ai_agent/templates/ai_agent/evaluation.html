@@ -1,0 +1,20 @@
+﻿{% extends "ai_agent/base.html" %}
+{% block content %}
+<main class="container py-4">
+<h1>Tool使用率評価</h1>
+<p>観測開始後の実行を表示します。入力・出力本文は保存しません。</p>
+<form method="get" class="row g-2 mb-4">
+<div class="col-auto"><label>ドメイン <select name="domain" class="form-select"><option value="game" {% if domain == 'game' %}selected{% endif %}>Game</option><option value="dd" {% if domain == 'dd' %}selected{% endif %}>DD</option></select></label></div>
+<div class="col-auto"><label>開始日 <input class="form-control" type="date" name="start" value="{{ start }}"></label></div>
+<div class="col-auto"><label>終了日 <input class="form-control" type="date" name="end" value="{{ end }}"></label></div>
+<div class="col-auto"><label>状態 <select name="status" class="form-select"><option value="">すべて</option><option value="completed" {% if status == 'completed' %}selected{% endif %}>完了</option><option value="failed" {% if status == 'failed' %}selected{% endif %}>失敗</option><option value="blocked" {% if status == 'blocked' %}selected{% endif %}>遮断</option><option value="timed_out" {% if status == 'timed_out' %}selected{% endif %}>タイムアウト</option><option value="max_turns_exceeded" {% if status == 'max_turns_exceeded' %}selected{% endif %}>ターン上限</option></select></label></div>
+<div class="col-auto align-self-end"><button class="btn btn-primary">表示</button></div>
+</form>
+{% if domain == 'dd' %}<p>DDの観測は未対応です。</p>{% endif %}
+<p>対象 {{ records|length }} 件。使用率は登録済み実行数、構成比は全呼出数、成功率は結果観測済み呼出数を分母とします。</p>
+<div class="table-responsive"><table class="table"><thead><tr><th>Tool</th><th>使用率（選択/登録）</th><th>呼出構成比</th><th>成功率（成功/観測済み）</th></tr></thead><tbody>
+{% for row in rows %}<tr><td>{{ row.name }}</td><td>{% if row.usage != None %}{{ row.usage }}%{% else %}対象なし{% endif %}（{{ row.selected }}/{{ row.eligible }}）</td><td>{% if row.share != None %}{{ row.share }}%{% else %}対象なし{% endif %}（{{ row.calls }}回）</td><td>{% if row.success != None %}{{ row.success }}%{% else %}対象なし{% endif %}（{{ row.successes }}/{{ row.observed }}）</td></tr>{% empty %}<tr><td colspan="4">観測データはありません。</td></tr>{% endfor %}</tbody></table></div>
+<h2>個別実行</h2>{% for record in records %}<details><summary>{{ record.started_at }} / {{ record.status }} / {{ record.run_id }}</summary><p>モデル: {{ record.model_name }}　登録Tool: {{ record.registered_tools|join:", " }}</p><p>期待Chain: {{ record.expected_chain|join:" → " }}</p><ol>{% for call in record.calls %}<li>{{ call.name }}（{{ call.id }}）: {% if call.succeeded == None %}未観測{% elif call.succeeded %}成功{% else %}失敗{% endif %}</li>{% empty %}<li>呼び出しなし</li>{% endfor %}</ol></details>{% empty %}<p>対象なし</p>{% endfor %}
+<p><a href="{% url 'agt:index' %}">ゲームに戻る</a></p>
+</main>
+{% endblock %}

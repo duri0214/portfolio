@@ -7,9 +7,12 @@ from django.contrib import messages
 from django.core import signing
 from django.core.exceptions import PermissionDenied
 from django.http import JsonResponse, StreamingHttpResponse
+from django.utils.dateparse import parse_date
 from django.shortcuts import redirect
 from django.views.generic import TemplateView
 
+from ai_agent.domain.repository.observations import ObservationRepository
+from ai_agent.domain.service.observation import ObservationService
 from ai_agent.domain.service.game import GameService
 from ai_agent.domain.service.game_agent import GameAgentService
 from ai_agent.domain.service.skill_tools import GameToolSet
@@ -142,6 +145,7 @@ class IndexView(TemplateView):
                         key: value for key, value in event.items() if key != "run"
                     }
                     if event["type"] == "report.completed":
+                        self._save_observation(event["run"], agent, tools.state)
                         final_state = tools.state.with_execution_record(
                             GameAgentService.create_execution_record(
                                 tools.state, event["run"]
@@ -279,7 +283,18 @@ class IndexView(TemplateView):
         tools = GameToolSet(game)
         agent = GameAgentService(tools=tools)
         run = agent.run_selected()
+        IndexView._save_observation(run, agent, game)
         return tools.state, run
+
+    @staticmethod
+    def _save_observation(run, agent, state):
+        """評価用の実行記録を扱う。"""
+        ObservationRepository.save_game(
+            run,
+            str(agent.execution.agent.model),
+            [tool.name for tool in agent.execution.agent.tools],
+            GameAgentService.expected_tool_chain(state),
+        )
 
     @staticmethod
     def _add_agent_message(request, game, run):
@@ -309,3 +324,38 @@ class IndexView(TemplateView):
                 request,
                 f"Agent実行に失敗しました: {record.error or '実行結果を確認できませんでした。'}",
             )
+
+
+class EvaluationView(TemplateView):
+    """管理者にToolの使用状況を表示する。"""
+
+    template_name = "ai_agent/evaluation.html"
+
+    def dispatch(self, request, *args, **kwargs):
+        if not request.user.is_superuser:
+            raise PermissionDenied
+        return super().dispatch(request, *args, **kwargs)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        domain = self.request.GET.get("domain", "game")
+        if domain not in {"game", "dd"}:
+            domain = "game"
+        start_text = self.request.GET.get("start", "")
+        end_text = self.request.GET.get("end", "")
+        try:
+            start = parse_date(start_text) if start_text else None
+            end = parse_date(end_text) if end_text else None
+        except ValueError:
+            start = end = None
+        status = self.request.GET.get("status", "")
+        records = ObservationRepository.list(domain, start, end, status)
+        context.update(
+            domain=domain,
+            start=start_text,
+            end=end_text,
+            status=status,
+            records=records,
+            rows=ObservationService.summarize(records),
+        )
+        return context
