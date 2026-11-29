@@ -1,5 +1,10 @@
 {% extends "ai_agent/base.html" %}
 {% block content %}
+<style>
+  .investigation-tab-content { display: grid; }
+  .investigation-tab-content > .tab-pane { display: block; grid-area: 1 / 1; visibility: hidden; }
+  .investigation-tab-content > .tab-pane.active { visibility: visible; }
+</style>
 <main class="container py-4">
   <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
     <div><h1 class="h2 mb-2">調査結果</h1><p class="text-body-secondary mb-0">取得日時: {{ record.completed_at|default:"未取得" }}　/　実行 ID: {{ record.run_id }}</p></div>
@@ -21,7 +26,7 @@
     <li class="nav-item" role="presentation"><button class="nav-link{% if forloop.first %} active{% endif %}" id="finding-tab-{{ forloop.counter }}" data-bs-toggle="tab" data-bs-target="#finding-panel-{{ forloop.counter }}" type="button" role="tab" aria-controls="finding-panel-{{ forloop.counter }}" aria-selected="{% if forloop.first %}true{% else %}false{% endif %}">{{ finding.topic }}</button></li>
     {% endfor %}
   </ul>
-  <div class="tab-content border border-top-0 rounded-bottom p-3 p-md-4">
+  <div class="tab-content investigation-tab-content border border-top-0 rounded-bottom p-3 p-md-4">
     {% for finding in findings %}
     <section class="tab-pane fade{% if forloop.first %} show active{% endif %}" id="finding-panel-{{ forloop.counter }}" role="tabpanel" aria-labelledby="finding-tab-{{ forloop.counter }}" tabindex="0">
         {% for summary in finding.summaries %}<div class="mb-3"><span class="badge {% if summary.status == 'found' %}text-bg-primary{% else %}text-bg-secondary{% endif %}">{% if summary.status == 'found' %}{% if finding.shared_search == '報道・評判' %}出典候補あり{% else %}情報あり{% endif %}{% else %}情報不足{% endif %}</span>{% if finding.topic == '許認可' and summary.license_summary or finding.topic == '行政処分' and summary.sanction_summary or finding.topic == '報道・企業発表' and summary.news_summary or finding.topic == '口コミ・評判' and summary.reputation_summary %} <span class="badge text-bg-warning">AI要約・出典未照合</span>{% endif %}{% if finding.topic == '報道・企業発表' and summary.news_summary %} <span class="badge text-bg-light border">{% if summary.news_kind == 'press_release' %}企業発表{% else %}報道{% endif %}</span>{% endif %}{% if finding.topic == '法人実在性' %}<p class="small text-body-secondary mt-2"><a href="https://info.gbiz.go.jp/" target="_blank" rel="noopener noreferrer">gBizINFO</a> は経済産業省の法人情報サイトです。法人番号は同サイトの番号付きリンクと一致した場合に表示します。</p>{% endif %}{% if finding.topic == '許認可' %}
