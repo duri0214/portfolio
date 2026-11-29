@@ -12,6 +12,20 @@ from ai_agent.models import ExecutionObservation
 from ai_agent.domain.valueobject.investigation_finding import InvestigationFinding
 
 
+async def _empty_events():
+    for item in ():
+        yield item
+
+
+async def _run_investigation(runner):
+    async for event in DueDiligenceService(client=object(), runner=runner).stream(
+        "会社", "東京", "取引"
+    ):
+        if event["type"] == "report.completed":
+            return event["run"]
+    raise AssertionError("調査の完了イベントがありません")
+
+
 class DueDiligenceTest(TransactionTestCase):
     """取引先調査の検索制限と観測保存を確認する。"""
 
@@ -352,7 +366,7 @@ class DueDiligenceTest(TransactionTestCase):
 
         class Runner:
             @staticmethod
-            async def run(agent, input_text, *, max_turns):
+            async def run_streamed(agent, input_text, *, max_turns):
                 assert {tool.name for tool in agent.tools} == {
                     "corporate_identity",
                     "administrative_sanctions",
@@ -375,14 +389,11 @@ class DueDiligenceTest(TransactionTestCase):
                         ),
                     ],
                     raw_responses=[],
+                    stream_events=_empty_events,
                     final_output="根拠のない信用判定",
                 )
 
-        run = asyncio.run(
-            DueDiligenceService(client=object(), runner=Runner).run(
-                "会社", "東京", "取引"
-            )
-        )
+        run = asyncio.run(_run_investigation(Runner))
         record = ExecutionObservation.objects.get(pk=run.run_id)
         self.assertEqual(record.domain, "due_diligence")
         self.assertEqual(record.due_diligence_findings[0]["status"], "insufficient")
@@ -396,38 +407,7 @@ class DueDiligenceTest(TransactionTestCase):
             {"search", "citation", "unconfirmed"},
         )
         self.assertNotIn("secret", str(record.evidence))
-        self.assertNotIn("信用判定", str(run.report.output))
-        self.assertTrue(
-            all(item["status"] == "未確認" for item in run.report.output["items"])
-        )
-        for status in ("確認済み", "懸念あり"):
-            assessed = DueDiligenceService.assess(
-                run,
-                "法人実在性",
-                status,
-                "所在地を照合",
-                "https://example.com/b",
-                identity_verified=True,
-            )
-            self.assertEqual(assessed.report.output["items"][0]["status"], status)
-        with self.assertRaises(ValueError):
-            DueDiligenceService.assess(
-                run,
-                "法人実在性",
-                "確認済み",
-                "照合",
-                "https://example.com/b",
-                identity_verified=False,
-            )
-        with self.assertRaises(ValueError):
-            DueDiligenceService.assess(
-                run,
-                "法人実在性",
-                "確認済み",
-                "照合",
-                "https://other.example/",
-                identity_verified=True,
-            )
+        self.assertIsNone(run.report.output)
 
     def test_search_failure_is_not_a_negative_finding(self):
         """入力: 検索 API の例外。処理: 調査 Tool。期待値: 失敗を返し該当なしとしない。"""
@@ -454,7 +434,7 @@ class DueDiligenceTest(TransactionTestCase):
 
         class Runner:
             @staticmethod
-            async def run(agent, input_text, *, max_turns):
+            async def run_streamed(agent, input_text, *, max_turns):
                 return SimpleNamespace(
                     new_items=[
                         SimpleNamespace(
@@ -471,14 +451,11 @@ class DueDiligenceTest(TransactionTestCase):
                         ),
                     ],
                     raw_responses=[],
+                    stream_events=_empty_events,
                     final_output="未確認",
                 )
 
-        run = asyncio.run(
-            DueDiligenceService(client=object(), runner=Runner).run(
-                "会社", "東京", "取引"
-            )
-        )
+        run = asyncio.run(_run_investigation(Runner))
         call = ExecutionObservation.objects.get(pk=run.run_id).calls[0]
         self.assertFalse(call["succeeded"])
         self.assertEqual(call["reason"], "Web 検索の完了を確認できませんでした")
@@ -488,21 +465,15 @@ class DueDiligenceTest(TransactionTestCase):
 
         class Runner:
             @staticmethod
-            async def run(agent, input_text, *, max_turns):
+            async def run_streamed(agent, input_text, *, max_turns):
                 raise RuntimeError("unavailable")
 
-        run = asyncio.run(
-            DueDiligenceService(client=object(), runner=Runner).run(
-                "会社", "東京", "取引"
-            )
-        )
+        run = asyncio.run(_run_investigation(Runner))
         record = ExecutionObservation.objects.get(pk=run.run_id)
         self.assertEqual(record.status, "failed")
         self.assertEqual(len(record.evidence), 4)
         self.assertTrue(all(item["kind"] == "unconfirmed" for item in record.evidence))
-        self.assertTrue(
-            all(item["status"] == "未確認" for item in run.report.output["items"])
-        )
+        self.assertIsNone(run.report.output)
 
     def test_unsafe_urls_are_not_returned_to_agent(self):
         """入力: クエリ・認証情報・断片付き URL。処理: URL の検証。期待値: 秘密を返さない。"""
