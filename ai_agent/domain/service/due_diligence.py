@@ -48,7 +48,14 @@ class DueDiligenceService:
         input_text = f"企業名: {company}\n所在地: {location}\n調査目的: {purpose}"
         run = await execution.run(input_text, max_turns=6, timeout_seconds=90)
         findings = {
-            topic: {"topic": topic, "status": "未確認", "sources": [], "citations": []}
+            topic: {
+                "topic": topic,
+                "status": "未確認",
+                "reason": "調査結果または根拠が不足しています",
+                "search_succeeded": False,
+                "sources": [],
+                "citations": [],
+            }
             for topic in self.TOPICS
         }
         evidence = []
@@ -66,6 +73,11 @@ class DueDiligenceService:
                 continue
             topic = payload["topic"]
             finding = findings[topic]
+            if result.succeeded and payload.get("success"):
+                finding["search_succeeded"] = True
+                finding["reason"] = "法人の同一性と根拠の内容を確認してください"
+            else:
+                finding["reason"] = "検索に失敗したか検索上限に到達しました"
             for key, value in payload.get("usage", {}).items():
                 if key in {
                     "input_tokens",
@@ -89,6 +101,7 @@ class DueDiligenceService:
                         safe = ObservationRepository._evidence([source])[0]
                     except ValueError:
                         continue
+                    safe["observed_at"] = run.completed_at.isoformat()
                     finding[key].append(safe)
                     evidence.append(source)
         evidence.extend(
@@ -114,3 +127,47 @@ class DueDiligenceService:
             evidence=evidence,
         )
         return run
+
+    @staticmethod
+    def assess(
+        run,
+        topic: str,
+        status: str,
+        reason: str,
+        citation_url: str,
+        *,
+        identity_verified: bool,
+    ):
+        """担当者が対象法人と引用元を照合した調査項目を確認済みまたは懸念ありにする。"""
+        if status not in {"確認済み", "懸念あり"}:
+            raise ValueError("判定は確認済みまたは懸念ありを指定してください")
+        if identity_verified is not True:
+            raise ValueError("法人名と所在地の一致を確認してください")
+        if not isinstance(reason, str) or not reason.strip() or len(reason) > 500:
+            raise ValueError("確認した根拠を500文字以内で指定してください")
+        if run.status is not AgentRunStatus.COMPLETED:
+            raise ValueError("完了していない調査は判定できません")
+        output = run.report.output
+        if not isinstance(output, dict) or not isinstance(output.get("items"), list):
+            raise ValueError("調査結果が不正です")
+        items = []
+        found = False
+        for item in output["items"]:
+            item = dict(item)
+            if item.get("topic") == topic:
+                if not item.get("search_succeeded"):
+                    raise ValueError("検索に成功していない項目は判定できません")
+                if not any(
+                    source.get("url") == citation_url and citation_url
+                    for source in item.get("citations", [])
+                ):
+                    raise ValueError("調査項目の最終引用を指定してください")
+                item.update(
+                    status=status, reason=reason.strip(), assessed_citation=citation_url
+                )
+                found = True
+            items.append(item)
+        if not found:
+            raise ValueError("調査項目が不正です")
+        updated = {**output, "items": items}
+        return replace(run, report=replace(run.report, output=updated))

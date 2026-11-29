@@ -81,10 +81,10 @@ python manage.py test ai_agent
 
 DDの実行側は `ObservationRepository.finish(run, "dd", model, tools, evidence=...)` へ出典を渡します。各出典は `kind`（`search` または `citation`）、`url`、`topic`、`call_id` を持ち、未確認項目は `kind: unconfirmed` と `topic` を渡します。クエリや認証情報を含むURLは保存できません。調査項目の充足率は、渡された実行・項目のうち最終引用がある割合で、情報源の妥当性や調査の完全性を保証しません。登録可能ドメインは同梱のPublic Suffix Listで判定します。DDの実行機能自体は #1093 の対象です。同期実行でSDKが失敗時の途中履歴を返さない場合、その履歴は未観測です。
 
-## DD 調査の試作
+## DD 調査
 
 `DueDiligenceService.run()` は企業名・所在地・調査目的を受け、Agent が4種類の調査 Tool から選択します。各 Tool は Responses API の hosted web search を最大1回利用し、1実行の検索は最大4回、全体は90秒で打ち切ります。検索結果と最終引用を区別して観測記録へ渡します。認証情報またはクエリ付きの URL は Tool の出力から除外します。
 
-検索で得られた URL は法人の同一性や内容を確認した証拠ではありません。現時点では全項目を未確認として返し、モデルによる信用判定を出力しません。確認済み・懸念ありの判定や根拠内容の提示は未実装です。DD の画面は #1094 の対象です。
+検索で得られた URL は法人の同一性や内容を確認した証拠ではありません。検索結果は未確認として返し、モデルによる信用判定を出力しません。担当者が法人名・所在地と引用先を照合した後、`DueDiligenceService.assess()` に引用 URL と確認内容を指定すると、項目を「確認済み」または「懸念あり」に変更した実行結果を返します。引用のない項目や失敗した検索は判定できません。判定結果は戻り値にのみ含まれ、永続化されません。DD の画面は #1094 の対象です。
 
 法人番号の公式 API はアプリケーション ID が必要なため直接利用していません。国税庁の[法人番号システム Web-API](https://www.houjin-bangou.nta.go.jp/pc/webapi/) と、国土交通省の[建設業者の行政処分情報](https://www.mlit.go.jp/nega-inf/cgi-bin/search.cgi?E=&jigyoubunya=kensetugyousya)を情報源候補としています。後者の掲載範囲は過去5年であり、検索で見つからないことは処分がないことを意味しません。
