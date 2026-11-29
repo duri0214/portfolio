@@ -1,6 +1,7 @@
 import asyncio
 import json
 import re
+from decimal import Decimal
 
 from django import forms
 from django.core.exceptions import PermissionDenied
@@ -10,6 +11,7 @@ from django.views import View
 
 from ai_agent.domain.repository.observations import ObservationRepository
 from ai_agent.domain.service.due_diligence import DueDiligenceService
+from ai_agent.domain.valueobject.investigation_finding import InvestigationFinding
 
 
 class DueDiligenceForm(forms.Form):
@@ -103,6 +105,19 @@ class DueDiligenceView(View):
             summary["status"] = "insufficient"
             if topic == "企業公式情報":
                 summary["conclusion"] = "事業内容を確認できませんでした。"
+        if topic == "報道・評判" and summary.get("reputation_summary"):
+            score, scale = InvestigationFinding._score(summary)
+            if score and Decimal(scale) == 5:
+                value = Decimal(score)
+                full = int(value)
+                summary["reputation_stars"] = [
+                    (
+                        "full"
+                        if index < full
+                        else "half" if index == full and value > full else "empty"
+                    )
+                    for index in range(5)
+                ]
         return summary
 
     def get(self, request, run_id=None):

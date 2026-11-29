@@ -177,6 +177,19 @@ class DueDiligenceViewTest(TestCase):
             review,
         ):
             self.assertContains(response, value)
+        self.assertContains(response, 'class="fas fa-star"', count=4)
+        self.assertContains(response, 'class="fas fa-star-half-alt"', count=1)
+        self.assertContains(response, "5点満点中 4.2 点")
+
+        record = ExecutionObservation.objects.get(run_id="news-result")
+        record.due_diligence_findings[0]["reputation_score"] = "9"
+        record.due_diligence_findings[0]["reputation_scale"] = "10"
+        record.save(update_fields=["due_diligence_findings"])
+        response = self.client.get(
+            reverse("agt:due_diligence_result", args=["news-result"])
+        )
+        self.assertContains(response, "/ 10")
+        self.assertNotContains(response, 'class="fas fa-star"')
 
     def test_license_and_sanction_and_status_are_displayed_separately(self):
         """入力: 許認可だけ出典付きの完了結果。処理: 結果を表示。期待値: 日本語バッジと個別の確認状況を表示する。"""
