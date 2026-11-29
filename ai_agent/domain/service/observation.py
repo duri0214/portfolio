@@ -82,6 +82,7 @@ class ObservationService:
                     {
                         "url": source["url"],
                         "run_id": record.run_id,
+                        "observed_at": record.completed_at,
                         "topic": source["topic"],
                         "call_id": source["call_id"],
                     }

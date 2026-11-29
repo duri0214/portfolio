@@ -1,7 +1,7 @@
 from ai_agent.models import ExecutionObservation
 from django.db import transaction
 from django.utils import timezone
-from urllib.parse import urlsplit
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 
 class ObservationRepository:
@@ -148,12 +148,14 @@ class ObservationRepository:
                 or not parts.hostname
                 or parts.username
                 or parts.password
-                or parts.query
-                or parts.fragment
             ):
                 raise ValueError(
-                    "出典URLは認証情報・クエリを含まないHTTP(S) URLが必要です"
+                    "出典URLは認証情報を含まないHTTP(S) URLが必要です"
                 )
+            sensitive = ("key", "token", "secret", "password", "signature", "credential", "auth")
+            query = urlencode([(key, value) for key, value in parse_qsl(parts.query, keep_blank_values=True)
+                               if not any(word in key.lower() for word in sensitive)])
+            url = urlunsplit((parts.scheme, parts.netloc, parts.path, query, ""))
             kind = item.get("kind")
             if kind not in {"search", "citation"}:
                 raise ValueError("出典種別が不正です")

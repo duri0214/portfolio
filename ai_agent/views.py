@@ -9,11 +9,13 @@ from django.core.exceptions import PermissionDenied
 from django.http import HttpResponseBadRequest, JsonResponse, StreamingHttpResponse
 from django.utils.dateparse import parse_date
 from django.shortcuts import redirect
+from django.urls import reverse
 from django.views.generic import TemplateView
 
 from ai_agent.domain.repository.observations import ObservationRepository
 from ai_agent.domain.service.observation import ObservationService
 from ai_agent.domain.service.game import GameService
+from ai_agent.domain.service.due_diligence import DueDiligenceService
 from ai_agent.domain.service.game_agent import GameAgentService
 from ai_agent.domain.service.skill_tools import GameToolSet
 from ai_agent.domain.valueobject.agent_execution import AgentRunStatus
@@ -399,5 +401,36 @@ class EvaluationView(TemplateView):
             cited_topics=cited_topics,
             topics=topics,
             coverage=round(100 * cited_topics / topics, 1) if topics else None,
+            dd_topics=DueDiligenceService.TOPICS,
         )
         return context
+
+
+class DueDiligenceView(TemplateView):
+    """管理者の調査実行を観測し、評価画面へ戻す。"""
+
+    def post(self, request, *args, **kwargs):
+        if not request.user.is_superuser:
+            raise PermissionDenied
+        try:
+            run, evidence = DueDiligenceService.run(
+                request.POST.get("company", "").strip(),
+                request.POST.get("location", "").strip(),
+                request.POST.get("topic", ""),
+            )
+        except ValueError as error:
+            messages.error(request, str(error))
+            return redirect(f"{reverse('agt:evaluation')}?domain=dd")
+        valid_evidence = []
+        for item in evidence:
+            try:
+                ObservationRepository._evidence([item])
+            except ValueError:
+                continue
+            valid_evidence.append(item)
+        ObservationRepository.finish(run, "dd", DueDiligenceService.MODEL, ["web_search"], evidence=valid_evidence)
+        if run.status is AgentRunStatus.COMPLETED:
+            messages.success(request, "調査の観測記録を保存しました。根拠のない項目は未確認です。")
+        else:
+            messages.error(request, run.report.error or "調査に失敗しました。")
+        return redirect(f"{reverse('agt:evaluation')}?domain=dd")
