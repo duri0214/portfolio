@@ -12,7 +12,7 @@ from django.views.generic import TemplateView
 
 from ai_agent.domain.service.game import GameService
 from ai_agent.domain.service.game_agent import GameAgentService
-from ai_agent.domain.service.skill_tools import GameToolSet
+from ai_agent.domain.tools.skill_chain_game.skill_tools import GameToolSet
 from ai_agent.domain.valueobject.agent_execution import AgentRunStatus
 from ai_agent.domain.valueobject.game import (
     GameState,

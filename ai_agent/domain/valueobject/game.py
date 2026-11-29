@@ -503,3 +503,22 @@ def _json_default(value: Any) -> Any:
     if isinstance(value, datetime):
         return value.isoformat()
     raise TypeError(f"value is not JSON serializable: {type(value).__name__}")
+
+
+@dataclass(frozen=True)
+class ToolChainEvaluation:
+    """プリセットセリフの代表Tool Chainと実行結果を比較した値。
+
+    Attributes:
+        line_id: セリフ識別子。
+        mondai_id: 問題識別子。
+        expected: 代表Toolの順序。
+        actual: 実際のToolの順序。
+        matched: 順序が一致するか。
+    """
+
+    line_id: str
+    mondai_id: str
+    expected: tuple[str, ...]
+    actual: tuple[str, ...]
+    matched: bool

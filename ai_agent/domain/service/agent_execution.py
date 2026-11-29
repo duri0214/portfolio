@@ -47,9 +47,20 @@ class AgentExecutionService:
         model: str = ModelDefaults.AI_AGENT.model,
         runner: Any = Runner,
         safety_policy: SafetyPolicy | None = None,
+        domain: str = "",
     ) -> None:
         self.safety_policy = safety_policy or SafetyPolicy()
         tool_list = list(tools)
+        self.domain = domain
+        if any(getattr(tool, "agent_domain", "") != domain for tool in tool_list):
+            raise ValueError("Tool domain does not match Agent domain")
+        self.registered_tools = tuple(tool.name for tool in tool_list)
+        if len(set(self.registered_tools)) != len(self.registered_tools):
+            raise ValueError("Tool names must be unique")
+        self.tool_types = {
+            tool.name: getattr(tool, "agent_tool_type", "function")
+            for tool in tool_list
+        }
         self._attach_tool_guardrails(tool_list)
         model_settings = ModelSettings()
         if model == ModelDefaults.AI_AGENT.model:
@@ -164,6 +175,8 @@ class AgentExecutionService:
 
         completed_at = datetime.now(timezone.utc)
         report = Report(
+            domain=self.domain,
+            registered_tools=self.registered_tools,
             output=output,
             status=status,
             tool_calls=tool_calls,
@@ -172,6 +185,8 @@ class AgentExecutionService:
             error=error,
         )
         return AgentRun(
+            domain=self.domain,
+            registered_tools=self.registered_tools,
             run_id=str(uuid4()),
             input_text=input_text,
             max_turns=max_turns,
@@ -317,6 +332,8 @@ class AgentExecutionService:
 
         completed_at = datetime.now(timezone.utc)
         report = Report(
+            domain=self.domain,
+            registered_tools=self.registered_tools,
             output=output,
             status=status,
             tool_calls=tool_calls,
@@ -325,6 +342,8 @@ class AgentExecutionService:
             error=error,
         )
         run = AgentRun(
+            domain=self.domain,
+            registered_tools=self.registered_tools,
             run_id=run_id,
             input_text=input_text,
             max_turns=max_turns,
@@ -449,8 +468,8 @@ class AgentExecutionService:
                 output_guardrails.append(self.safety_policy.tool_output_guardrail())
             tool.tool_output_guardrails = output_guardrails
 
-    @staticmethod
     def _build_run(
+        self,
         *,
         run_id: str,
         input_text: str,
@@ -466,6 +485,8 @@ class AgentExecutionService:
         """実行状態とレポートを同じ内容で組み立てます。"""
         completed_at = datetime.now(timezone.utc)
         report = Report(
+            domain=self.domain,
+            registered_tools=self.registered_tools,
             output=output,
             status=status,
             tool_calls=tool_calls,
@@ -474,6 +495,8 @@ class AgentExecutionService:
             error=error,
         )
         return AgentRun(
+            domain=self.domain,
+            registered_tools=self.registered_tools,
             run_id=run_id,
             input_text=input_text,
             max_turns=max_turns,
@@ -492,9 +515,8 @@ class AgentExecutionService:
             return raw_item.get(name, default)
         return getattr(raw_item, name, default)
 
-    @classmethod
     def _extract_tool_trace(
-        cls, result: Any
+        self, result: Any
     ) -> tuple[tuple[ToolCall, ...], tuple[ToolResult, ...]]:
         calls: list[ToolCall] = []
         results: list[ToolResult] = []
@@ -504,34 +526,40 @@ class AgentExecutionService:
             raw_item = getattr(item, "raw_item", None)
             item_type = getattr(item, "type", "")
             if item_type == "tool_call_item":
-                call_id = cls._raw_value(raw_item, "call_id") or cls._raw_value(
+                call_id = self._raw_value(raw_item, "call_id") or self._raw_value(
                     raw_item, "id", ""
                 )
-                name = cls._raw_value(raw_item, "name", "")
+                name = self._raw_value(raw_item, "name", "")
                 names_by_call_id[call_id] = name
                 calls.append(
                     ToolCall(
+                        domain=self.domain,
+                        tool_type=self.tool_types.get(name, "unknown"),
                         call_id=call_id,
                         name=name,
-                        arguments=cls._parse_arguments(
-                            cls._raw_value(raw_item, "arguments", "{}")
+                        arguments=self._parse_arguments(
+                            self._raw_value(raw_item, "arguments", "{}")
                         ),
                         sequence=len(calls) + 1,
                     )
                 )
             elif item_type == "tool_call_output_item":
-                call_id = cls._raw_value(raw_item, "call_id") or cls._raw_value(
+                call_id = self._raw_value(raw_item, "call_id") or self._raw_value(
                     raw_item, "id", ""
                 )
-                tool_error = cls._raw_value(raw_item, "error", None)
+                tool_error = self._raw_value(raw_item, "error", None)
                 output = getattr(item, "output", None)
                 if output is None:
-                    output = cls._raw_value(raw_item, "output", None)
+                    output = self._raw_value(raw_item, "output", None)
                 results.append(
                     ToolResult(
+                        domain=self.domain,
+                        tool_type=self.tool_types.get(
+                            names_by_call_id.get(call_id, ""), "unknown"
+                        ),
                         call_id=call_id,
                         name=names_by_call_id.get(call_id, ""),
-                        output=cls._serialize_output(output),
+                        output=self._serialize_output(output),
                         succeeded=tool_error is None,
                         sequence=len(results) + 1,
                         error=(str(tool_error) if tool_error is not None else None),

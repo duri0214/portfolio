@@ -200,6 +200,7 @@ class GameToolSet:
         tools = []
         for handler in handlers:
             tool = function_tool(handler)
+            tool.agent_domain = "skill_chain_game"
             tool.tool_input_guardrails = [tool_input_guardrail]
             tool.tool_output_guardrails = [tool_output_guardrail]
             tools.append(tool)

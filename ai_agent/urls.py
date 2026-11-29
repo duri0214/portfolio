@@ -1,7 +1,5 @@
-from django.urls import path
-
-from ai_agent.views import IndexView
+from django.urls import include, path
 
 app_name = "agt"
 
-urlpatterns = [path("", IndexView.as_view(), name="index")]
+urlpatterns = [path("", include("ai_agent.game_urls"))]
