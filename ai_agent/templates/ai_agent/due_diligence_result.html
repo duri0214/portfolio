@@ -24,7 +24,7 @@
   <div class="tab-content border border-top-0 rounded-bottom p-3 p-md-4">
     {% for finding in findings %}
     <section class="tab-pane fade{% if forloop.first %} show active{% endif %}" id="finding-panel-{{ forloop.counter }}" role="tabpanel" aria-labelledby="finding-tab-{{ forloop.counter }}" tabindex="0">
-        <div class="d-flex justify-content-between align-items-start gap-2 mb-3"><h2 class="h5 mb-0">{{ finding.topic }}</h2><span class="badge text-bg-warning">照合が必要</span></div>
+        <div class="mb-3"><span class="badge text-bg-warning">照合が必要</span></div>
         {% if finding.topic == '法人実在性' %}<p class="small text-body-secondary">法人番号は gBizINFO の番号付きリンクと一致した場合に表示します。</p>{% endif %}
         {% for summary in finding.summaries %}<div class="mb-3"><span class="badge {% if summary.status == 'found' %}text-bg-primary{% else %}text-bg-secondary{% endif %}">{% if summary.status == 'found' %}{% if finding.topic == '報道・評判' %}出典候補あり{% else %}情報あり{% endif %}{% else %}情報不足{% endif %}</span>{% if finding.topic == '許認可・行政処分' %}
         <div class="mt-3"><strong>許認可</strong>{% if summary.license_summary %}<span class="badge text-bg-warning ms-1">AI要約・出典未照合</span><p class="mb-1">{{ summary.license_summary }}</p><a href="{{ summary.license_url }}" target="_blank" rel="noopener noreferrer">出典を見る</a>{% else %}<p class="text-body-secondary mb-1">出典付きの個別結果はありません。</p>{% endif %}</div>
