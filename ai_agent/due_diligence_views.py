@@ -180,17 +180,24 @@ class DueDiligenceView(View):
                         ],
                     }
                 )
-                if topic == "報道・評判":
-                    combined = findings.pop()
-                    for label, field in (
+                split_topics = {
+                    "許認可・行政処分": (
+                        ("許認可", "license_summary"),
+                        ("行政処分", "sanction_summary"),
+                    ),
+                    "報道・評判": (
                         ("報道・企業発表", "news_summary"),
                         ("口コミ・評判", "reputation_summary"),
-                    ):
+                    ),
+                }
+                if topic in split_topics:
+                    combined = findings.pop()
+                    for label, field in split_topics[topic]:
                         findings.append(
                             {
                                 **combined,
                                 "topic": label,
-                                "shared_search": True,
+                                "shared_search": topic,
                                 "summaries": [
                                     {
                                         **summary,

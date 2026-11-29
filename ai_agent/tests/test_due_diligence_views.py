@@ -91,8 +91,8 @@ class DueDiligenceViewTest(TestCase):
         self.assertContains(response, "1234567890123")
         self.assertContains(response, "出典: gBizINFO（経済産業省）")
         self.assertContains(response, "法人番号とリンク URL の番号が一致しています")
-        self.assertContains(response, 'role="tab"', count=5)
-        self.assertContains(response, 'role="tabpanel"', count=5)
+        self.assertContains(response, 'role="tab"', count=6)
+        self.assertContains(response, 'role="tabpanel"', count=6)
         self.assertContains(response, 'id="finding-tab-1"')
         self.assertContains(response, 'id="finding-panel-1"')
         self.assertNotContains(response, "<script>alert(1)</script>")
@@ -249,6 +249,10 @@ class DueDiligenceViewTest(TestCase):
             response, '<span class="badge text-bg-success">完了</span>', html=True
         )
         self.assertNotContains(response, "行政処分情報は未確認")
+        tabs = response.context["findings"]
+        self.assertEqual([tab["topic"] for tab in tabs[1:3]], ["許認可", "行政処分"])
+        self.assertEqual(tabs[1]["summaries"][0]["status"], "found")
+        self.assertEqual(tabs[2]["summaries"][0]["status"], "insufficient")
 
     def test_saved_identity_details_do_not_repeat_in_other_sections(self):
         """入力: 法人番号が複数項目に混ざった保存結果。処理: 結果を表示。期待値: 法人番号は法人実在性だけに表示し、処分の要点を残す。"""
