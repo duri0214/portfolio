@@ -89,6 +89,8 @@ class DueDiligenceViewTest(TestCase):
         self.assertContains(response, "https://example.com/")
         self.assertContains(response, "該当法人を確認しました。")
         self.assertContains(response, "1234567890123")
+        self.assertContains(response, "出典: gBizINFO（政府の法人情報サイト）")
+        self.assertContains(response, "法人番号とリンク URL の番号が一致しています")
         self.assertNotContains(response, "<script>alert(1)</script>")
         stream.assert_not_called()
         self.assertEqual(
@@ -267,6 +269,7 @@ class DueDiligenceViewTest(TestCase):
         self.assertContains(response, "消費者庁が措置命令を行った。", count=1)
         self.assertContains(response, "事業内容は小売業。")
         self.assertNotContains(response, "所在地も一致")
+        self.assertNotContains(response, "出典: gBizINFO（政府の法人情報サイト）")
 
     def test_historical_failure_and_search_sources_are_distinct(self):
         """入力: 失敗理由のない旧記録と出典。処理: 結果表示。期待値: 未確認と理由不明、出典を表示する。"""

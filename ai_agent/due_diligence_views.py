@@ -2,6 +2,7 @@ import asyncio
 import json
 import re
 from decimal import Decimal
+from urllib.parse import parse_qs, urlsplit
 
 from django import forms
 from django.core.exceptions import PermissionDenied
@@ -78,6 +79,14 @@ class DueDiligenceView(View):
     def _display_summary(item, topic):
         summary = dict(item)
         if topic == "法人実在性":
+            parts = urlsplit(summary.get("corporate_url") or "")
+            number = summary.get("corporate_number")
+            summary["is_gbiz_source"] = bool(
+                number
+                and parts.scheme == "https"
+                and parts.hostname == "info.gbiz.go.jp"
+                and parse_qs(parts.query).get("hojinBango") == [number]
+            )
             return summary
         summary["corporate_number"] = ""
         fields = {
