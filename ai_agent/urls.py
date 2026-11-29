@@ -1,11 +1,10 @@
-from django.urls import path
+from django.urls import include, path
 
-from ai_agent.views import DueDiligenceView, EvaluationView, IndexView
+from ai_agent.evaluation_views import EvaluationView
 
 app_name = "agt"
 
 urlpatterns = [
-    path("", IndexView.as_view(), name="index"),
     path("evaluation/", EvaluationView.as_view(), name="evaluation"),
-    path("evaluation/dd/run/", DueDiligenceView.as_view(), name="dd_run"),
+    path("", include("ai_agent.game_urls")),
 ]

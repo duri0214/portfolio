@@ -6,18 +6,14 @@ from uuid import uuid4
 from django.contrib import messages
 from django.core import signing
 from django.core.exceptions import PermissionDenied
-from django.http import HttpResponseBadRequest, JsonResponse, StreamingHttpResponse
-from django.utils.dateparse import parse_date
+from django.http import JsonResponse, StreamingHttpResponse
 from django.shortcuts import redirect
-from django.urls import reverse
 from django.views.generic import TemplateView
 
 from ai_agent.domain.repository.observations import ObservationRepository
-from ai_agent.domain.service.observation import ObservationService
 from ai_agent.domain.service.game import GameService
-from ai_agent.domain.service.due_diligence import DueDiligenceService
 from ai_agent.domain.service.game_agent import GameAgentService
-from ai_agent.domain.service.skill_tools import GameToolSet
+from ai_agent.domain.tools.skill_chain_game.skill_tools import GameToolSet
 from ai_agent.domain.valueobject.agent_execution import AgentRunStatus
 from ai_agent.domain.valueobject.game import (
     GameState,
@@ -344,93 +340,3 @@ class IndexView(TemplateView):
                 request,
                 f"Agent実行に失敗しました: {record.error or '実行結果を確認できませんでした。'}",
             )
-
-
-class EvaluationView(TemplateView):
-    """管理者にToolの使用状況を表示する。"""
-
-    template_name = "ai_agent/evaluation.html"
-
-    def dispatch(self, request, *args, **kwargs):
-        if not request.user.is_superuser:
-            raise PermissionDenied
-        return super().dispatch(request, *args, **kwargs)
-
-    def get(self, request, *args, **kwargs):
-        """不正な日付を無視して全期間を表示せず、入力エラーを返す。"""
-        try:
-            dates = [
-                parse_date(request.GET[name]) if request.GET.get(name) else None
-                for name in ("start", "end")
-            ]
-            if any(
-                request.GET.get(name) and value is None
-                for name, value in zip(("start", "end"), dates)
-            ):
-                raise ValueError
-            if dates[0] and dates[1] and dates[0] > dates[1]:
-                raise ValueError
-        except ValueError:
-            return HttpResponseBadRequest("日付または期間が不正です。")
-        return super().get(request, *args, **kwargs)
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        domain = self.request.GET.get("domain", "game")
-        if domain not in {"game", "dd"}:
-            domain = "game"
-        start_text = self.request.GET.get("start", "")
-        end_text = self.request.GET.get("end", "")
-        start = parse_date(start_text) if start_text else None
-        end = parse_date(end_text) if end_text else None
-        status = self.request.GET.get("status", "")
-        records = ObservationRepository.list(domain, start, end, status)
-        sources, cited_topics, topics = (
-            ObservationService.sources(records) if domain == "dd" else ([], 0, 0)
-        )
-        context.update(
-            domain=domain,
-            start=start_text,
-            end=end_text,
-            status=status,
-            records=records,
-            rows=ObservationService.summarize(records),
-            first_observed_at=ObservationRepository.first_observed_at(),
-            chains=ObservationService.chains(records),
-            sources=sources,
-            cited_topics=cited_topics,
-            topics=topics,
-            coverage=round(100 * cited_topics / topics, 1) if topics else None,
-            dd_topics=DueDiligenceService.TOPICS,
-        )
-        return context
-
-
-class DueDiligenceView(TemplateView):
-    """管理者の調査実行を観測し、評価画面へ戻す。"""
-
-    def post(self, request, *args, **kwargs):
-        if not request.user.is_superuser:
-            raise PermissionDenied
-        try:
-            run, evidence = DueDiligenceService.run(
-                request.POST.get("company", "").strip(),
-                request.POST.get("location", "").strip(),
-                request.POST.get("topic", ""),
-            )
-        except ValueError as error:
-            messages.error(request, str(error))
-            return redirect(f"{reverse('agt:evaluation')}?domain=dd")
-        valid_evidence = []
-        for item in evidence:
-            try:
-                ObservationRepository._evidence([item])
-            except ValueError:
-                continue
-            valid_evidence.append(item)
-        ObservationRepository.finish(run, "dd", DueDiligenceService.MODEL, ["web_search"], evidence=valid_evidence)
-        if run.status is AgentRunStatus.COMPLETED:
-            messages.success(request, "調査の観測記録を保存しました。根拠のない項目は未確認です。")
-        else:
-            messages.error(request, run.report.error or "調査に失敗しました。")
-        return redirect(f"{reverse('agt:evaluation')}?domain=dd")

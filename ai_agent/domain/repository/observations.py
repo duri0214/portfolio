@@ -149,12 +149,23 @@ class ObservationRepository:
                 or parts.username
                 or parts.password
             ):
-                raise ValueError(
-                    "出典URLは認証情報を含まないHTTP(S) URLが必要です"
-                )
-            sensitive = ("key", "token", "secret", "password", "signature", "credential", "auth")
-            query = urlencode([(key, value) for key, value in parse_qsl(parts.query, keep_blank_values=True)
-                               if not any(word in key.lower() for word in sensitive)])
+                raise ValueError("出典URLは認証情報を含まないHTTP(S) URLが必要です")
+            sensitive = (
+                "key",
+                "token",
+                "secret",
+                "password",
+                "signature",
+                "credential",
+                "auth",
+            )
+            query = urlencode(
+                [
+                    (key, value)
+                    for key, value in parse_qsl(parts.query, keep_blank_values=True)
+                    if not any(word in key.lower() for word in sensitive)
+                ]
+            )
             url = urlunsplit((parts.scheme, parts.netloc, parts.path, query, ""))
             kind = item.get("kind")
             if kind not in {"search", "citation"}:

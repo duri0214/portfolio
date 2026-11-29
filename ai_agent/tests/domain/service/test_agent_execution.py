@@ -6,7 +6,8 @@ from agents.exceptions import MaxTurnsExceeded
 from django.test import SimpleTestCase
 
 from ai_agent.domain.service.agent_execution import AgentExecutionService
-from ai_agent.domain.valueobject.agent_execution import AgentRunStatus
+from ai_agent.domain.tools.skill_chain_game.skill_tools import GameToolSet
+from ai_agent.domain.valueobject.agent_execution import AgentRun, AgentRunStatus
 from lib.llm.valueobject.config import ModelDefaults
 
 
@@ -420,3 +421,63 @@ class AgentExecutionServiceTest(SimpleTestCase):
         self.assertEqual(
             str(invalid_max_turns.exception), "max_turns must be greater than zero"
         )
+
+
+class DomainRegistrationTests(SimpleTestCase):
+    def test_domain_registration_and_run_snapshot(self):
+        """シナリオ:
+        - 入力: ゲームToolと、そのToolを呼ぶ模擬Runner。
+        - 処理: 実行履歴を保存形式に変換して復元する。
+        - 期待値: 登録Tool、ドメインとTool種類が残る。
+        """
+
+        class GameRunner:
+            @staticmethod
+            async def run(agent, input_text, *, max_turns):
+                result = await FakeRunner.run(agent, input_text, max_turns=max_turns)
+                result.new_items[0].raw_item.name = "calculate"
+                return result
+
+        tools = GameToolSet().function_tools()
+        service = AgentExecutionService(
+            name="game",
+            instructions="test",
+            tools=tools,
+            domain="skill_chain_game",
+            runner=GameRunner,
+        )
+        run = service.run_sync("hello")
+        self.assertEqual(run.domain, "skill_chain_game")
+        self.assertEqual(run.registered_tools, tuple(tool.name for tool in tools))
+        self.assertEqual(run.report.registered_tools, run.registered_tools)
+        self.assertEqual(run.tool_calls[0].domain, "skill_chain_game")
+        self.assertEqual(run.tool_calls[0].tool_type, "function")
+        self.assertEqual(run.tool_results[0].tool_type, "function")
+        self.assertEqual(AgentRun.from_dict(run.to_dict()), run)
+        legacy = run.to_dict()
+        for value in [
+            legacy,
+            legacy["report"],
+            *legacy["tool_calls"],
+            *legacy["tool_results"],
+            *legacy["report"]["tool_calls"],
+            *legacy["report"]["tool_results"],
+        ]:
+            value.pop("domain", None)
+            value.pop("registered_tools", None)
+            value.pop("tool_type", None)
+        self.assertEqual(AgentRun.from_dict(legacy).domain, "")
+
+    def test_rejects_tools_from_another_domain(self):
+        """シナリオ:
+        - 入力: ゲームToolと異なるドメイン識別子。
+        - 処理: Agentを構築する。
+        - 期待値: 実行前にValueErrorで拒否する。
+        """
+        with self.assertRaises(ValueError):
+            AgentExecutionService(
+                name="dd",
+                instructions="test",
+                tools=GameToolSet().function_tools(),
+                domain="due_diligence",
+            )
