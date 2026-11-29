@@ -313,6 +313,21 @@ class DueDiligenceTest(TransactionTestCase):
     def test_unsafe_urls_are_not_returned_to_agent(self):
         """入力: クエリ・認証情報・断片付き URL。処理: URL の検証。期待値: 秘密を返さない。"""
         self.assertIsNone(DueDiligenceTools._safe_url("https://example.com/a?q=secret"))
+        self.assertEqual(
+            DueDiligenceTools._safe_url("https://example.com/a?utm_source=chatgpt.com"),
+            "https://example.com/a",
+        )
+        self.assertEqual(
+            DueDiligenceTools._safe_url(
+                "https://info.gbiz.go.jp/hojin/ichiran?hojinBango=1234567890123&utm_source=chatgpt.com"
+            ),
+            "https://info.gbiz.go.jp/hojin/ichiran?hojinBango=1234567890123",
+        )
+        self.assertIsNone(
+            DueDiligenceTools._safe_url(
+                "https://info.gbiz.go.jp/hojin/ichiran?hojinBango=1234567890123&token=secret"
+            )
+        )
         self.assertIsNone(DueDiligenceTools._safe_url("https://user:pass@example.com/"))
         self.assertEqual(
             DueDiligenceTools._safe_url("https://example.com/a#secret"),

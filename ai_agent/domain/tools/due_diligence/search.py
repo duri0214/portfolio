@@ -3,7 +3,7 @@ from __future__ import annotations
 import asyncio
 import logging
 from typing import Any
-from urllib.parse import urlsplit, urlunsplit
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from agents import function_tool
 from openai import AsyncOpenAI
@@ -170,7 +170,7 @@ class DueDiligenceTools:
 
     @staticmethod
     def _safe_url(url: str) -> str | None:
-        """認証情報やクエリを含む URL は Agent にも返さない。"""
+        """追跡情報を除き、公的法人番号以外のクエリや認証情報を拒否する。"""
         try:
             parts = urlsplit(url)
             if (
@@ -178,10 +178,22 @@ class DueDiligenceTools:
                 or not parts.hostname
                 or parts.username
                 or parts.password
-                or parts.query
             ):
                 return None
-            return urlunsplit((parts.scheme, parts.netloc, parts.path, "", ""))
+            pairs = parse_qsl(parts.query, keep_blank_values=True)
+            pairs = [(key, value) for key, value in pairs if key != "utm_source"]
+            if pairs and not (
+                parts.hostname == "info.gbiz.go.jp"
+                and len(pairs) == 1
+                and pairs[0][0] == "hojinBango"
+                and len(pairs[0][1]) == 13
+                and pairs[0][1].isascii()
+                and pairs[0][1].isdigit()
+            ):
+                return None
+            return urlunsplit(
+                (parts.scheme, parts.netloc, parts.path, urlencode(pairs), "")
+            )
         except (TypeError, ValueError):
             return None
 

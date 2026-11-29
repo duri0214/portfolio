@@ -155,6 +155,22 @@ class EvaluationTest(TestCase):
         self.assertNotContains(response, "secretvalue")
         self.assertNotContains(response, "fragmentsecret")
 
+    def test_public_corporate_number_link_is_preserved(self):
+        """入力: 法人番号と追跡クエリ。処理: 出典保存。期待値: 法人番号を保持し追跡情報を除く。"""
+        item = ObservationRepository._evidence(
+            [
+                {
+                    "kind": "citation",
+                    "url": "https://info.gbiz.go.jp/hojin/ichiran?hojinBango=1234567890123&utm_source=other",
+                    "topic": "法人",
+                }
+            ]
+        )[0]
+        self.assertEqual(
+            item["url"],
+            "https://info.gbiz.go.jp/hojin/ichiran?hojinBango=1234567890123",
+        )
+
     def test_invalid_dates_are_rejected(self):
         """入力: 無効な日付や逆転した期間。処理: 評価画面を表示。期待値: 400を返す。"""
         admin = get_user_model().objects.create_superuser(

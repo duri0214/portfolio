@@ -1,4 +1,5 @@
 from ai_agent.models import ExecutionObservation
+from ai_agent.domain.tools.due_diligence.search import DueDiligenceTools
 from django.db import transaction
 from django.utils import timezone
 from urllib.parse import urlsplit, urlunsplit
@@ -167,9 +168,9 @@ class ObservationRepository:
                 or parts.password
             ):
                 raise ValueError("出典URLは認証情報を含まないHTTP(S) URLが必要です")
-            # クエリ値の安全性は名前から判断できず、除去後のURLも元の資料を示すとは限らない。
+            # 公的法人番号を除く任意のクエリ値は保存せず、追跡情報だけを除去する。
             url = (
-                None
+                DueDiligenceTools._safe_url(url)
                 if parts.query
                 else urlunsplit((parts.scheme, parts.netloc, parts.path, "", ""))
             )
