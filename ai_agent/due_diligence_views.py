@@ -72,6 +72,8 @@ class DueDiligenceView(View):
                             item
                             for item in record.due_diligence_findings
                             if item.get("topic") == topic
+                            and item.get("status") in {"found", "insufficient"}
+                            and item.get("conclusion")
                         ],
                         "calls": [
                             {

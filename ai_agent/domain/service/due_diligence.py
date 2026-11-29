@@ -1,13 +1,13 @@
 from __future__ import annotations
 
 import json
-import re
-from dataclasses import replace
+from dataclasses import asdict, replace
 
 from asgiref.sync import sync_to_async
 from ai_agent.domain.repository.observations import ObservationRepository
 from ai_agent.domain.service.agent_execution import AgentExecutionService
 from ai_agent.domain.service.safety import SafetyPolicy
+from ai_agent.domain.valueobject.investigation_finding import InvestigationFinding
 from ai_agent.domain.tools.due_diligence.search import DueDiligenceTools
 from ai_agent.domain.valueobject.agent_execution import AgentRunStatus
 from lib.llm.valueobject.config import ModelDefaults
@@ -19,7 +19,7 @@ class DueDiligenceService:
     Agent は企業名・所在地・調査目的を受け取り、登録された4種類の
     Function Tool から必要なものと呼び出し順を選ぶ。各 Tool の検索条件は
     DueDiligenceTools が組み立て、実際の検索は OpenAI の hosted web search が行う。
-    このサービスは選択結果を集約するが、Agent の文章を信用判定として採用しない。
+    このサービスは出典付きの結果を構造化し、信用判定を行わない。
 
     Attributes:
         client: 検索用 Responses API クライアント。None の場合は既定のクライアント。
@@ -192,11 +192,22 @@ class DueDiligenceService:
                 and isinstance(summary, str)
                 and payload.get("citations")
             ):
-                summary = re.sub(r"https?://\S+", "[URL省略]", summary[:2000])
-                if SafetyPolicy().check_output(summary).allowed:
-                    summaries.append(
-                        {"topic": topic, "call_id": result.call_id, "text": summary}
-                    )
+                try:
+                    structured = json.loads(summary)
+                    urls = [
+                        DueDiligenceTools._safe_url(item.get("url"))
+                        for item in payload["citations"]
+                        if isinstance(item, dict)
+                    ]
+                    urls = [url for url in urls if url]
+                    if urls:
+                        item = InvestigationFinding.from_payload(
+                            topic, result.call_id, structured, urls
+                        )
+                        if SafetyPolicy().check_output(item.conclusion).allowed:
+                            summaries.append(asdict(item))
+                except (ValueError, TypeError):
+                    pass
             for kind, key in (("search", "sources"), ("citation", "citations")):
                 for item in payload.get(key, []):
                     if not isinstance(item, dict) or not isinstance(
@@ -219,7 +230,7 @@ class DueDiligenceService:
         evidence.extend(
             {"kind": "unconfirmed", "topic": topic} for topic in self.TOPICS
         )
-        # モデルの結論は表示せず、照合されていない情報はすべて未確認として返す。
+        # 出典を照合するまで、項目の判定は未確認として扱う。
         output = {
             "items": list(findings.values()),
             "notice": "出典と法人の一致は人による確認が必要です。",

@@ -19,7 +19,6 @@ from ai_agent.domain.valueobject.agent_execution import (
 )
 from ai_agent.models import ExecutionObservation
 from ai_agent.migrations._investigation_domain import migrate_investigation_domain
-from ai_agent.templatetags.due_diligence_markdown import due_diligence_markdown
 
 
 class DueDiligenceViewTest(TestCase):
@@ -53,7 +52,10 @@ class DueDiligenceViewTest(TestCase):
             due_diligence_findings=[
                 {
                     "topic": "法人実在性",
-                    "text": "**法人番号 1234567890123**\n\n| 項目 | 結果 |\n|---|---|\n| 法人 | 会社 |\n\n<script>alert(1)</script>",
+                    "status": "found",
+                    "conclusion": "該当法人を確認しました。",
+                    "corporate_number": "1234567890123",
+                    "corporate_url": "https://info.gbiz.go.jp/hojin/ichiran?hojinBango=1234567890123",
                     "call_id": "c1",
                 }
             ],
@@ -73,10 +75,8 @@ class DueDiligenceViewTest(TestCase):
         with patch("ai_agent.due_diligence_views.DueDiligenceService.stream") as stream:
             response = self.client.get(url)
         self.assertContains(response, "https://example.com/")
-        self.assertContains(
-            response, "<strong>法人番号 1234567890123</strong>", html=True
-        )
-        self.assertContains(response, "<table>")
+        self.assertContains(response, "該当法人を確認しました。")
+        self.assertContains(response, "1234567890123")
         self.assertNotContains(response, "<script>alert(1)</script>")
         stream.assert_not_called()
         self.assertEqual(
@@ -98,13 +98,19 @@ class DueDiligenceViewTest(TestCase):
             registered_tools=[],
             calls=[],
             due_diligence_findings=[
-                {"topic": "法人実在性", "text": "保存された調査結果"}
+                {
+                    "topic": "法人実在性",
+                    "status": "insufficient",
+                    "conclusion": "保存された調査結果",
+                }
             ],
         )
         migrate_investigation_domain(apps, SimpleNamespace(connection=connection))
         record.refresh_from_db()
         self.assertEqual(record.domain, "due_diligence")
-        self.assertEqual(record.due_diligence_findings[0]["text"], "保存された調査結果")
+        self.assertEqual(
+            record.due_diligence_findings[0]["conclusion"], "保存された調査結果"
+        )
         self.client.force_login(self.admin)
         self.assertContains(
             self.client.get(reverse("agt:due_diligence_result", args=[record.run_id])),
@@ -115,15 +121,6 @@ class DueDiligenceViewTest(TestCase):
             self.client.get(reverse("agt:evaluation"), {"domain": "due_diligence"}),
             record.run_id,
         )
-
-    def test_markdown_disables_untrusted_html_and_links(self):
-        """入力: 外部 HTML と危険なリンク。処理: Markdown 描画。期待値: 実行可能な要素を作らない。"""
-        rendered = due_diligence_markdown(
-            "**太字** <img src=x onerror=alert(1)> [link](javascript:alert(1)) ![x](https://example.com/x)"
-        )
-        self.assertIn("<strong>太字</strong>", rendered)
-        self.assertNotIn("<img", rendered)
-        self.assertNotIn("<a ", rendered)
 
     def test_historical_failure_and_search_sources_are_distinct(self):
         """入力: 失敗理由のない旧記録と出典。処理: 結果表示。期待値: 未確認と理由不明、出典を表示する。"""

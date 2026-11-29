@@ -9,10 +9,78 @@ from openai.types.responses import ResponseFunctionWebSearch, ResponseOutputMess
 from ai_agent.domain.service.due_diligence import DueDiligenceService
 from ai_agent.domain.tools.due_diligence.search import DueDiligenceTools
 from ai_agent.models import ExecutionObservation
+from ai_agent.domain.valueobject.investigation_finding import InvestigationFinding
 
 
 class DueDiligenceTest(TransactionTestCase):
     """取引先調査の検索制限と観測保存を確認する。"""
+
+    def test_selected_source_must_match_observed_search_source(self):
+        """入力: 構造化回答の根拠 URL。処理: 検索出典と照合。期待値: 観測済み URL だけ引用として採用する。"""
+
+        async def exercise(selected):
+            url = "https://info.gbiz.go.jp/hojin/ichiran?hojinBango=1234567890123"
+            search = SimpleNamespace(
+                type="web_search_call",
+                id="ws",
+                status="completed",
+                action=SimpleNamespace(sources=[SimpleNamespace(url=url)]),
+            )
+            answer = json.dumps(
+                {
+                    "status": "found",
+                    "conclusion": "法人情報を確認しました。",
+                    "corporate_number": "1234567890123",
+                    "source_url": selected,
+                }
+            )
+            message = SimpleNamespace(
+                type="message",
+                content=[
+                    SimpleNamespace(type="output_text", text=answer, annotations=[])
+                ],
+            )
+            response = SimpleNamespace(
+                output=[search, message], status="completed", incomplete_details=None
+            )
+            client = SimpleNamespace(
+                responses=SimpleNamespace(create=AsyncMock(return_value=response))
+            )
+            return await DueDiligenceTools(
+                "会社", "東京", "取引", client
+            ).corporate_identity()
+
+        found = asyncio.run(
+            exercise("https://info.gbiz.go.jp/hojin/ichiran?hojinBango=1234567890123")
+        )
+        missing = asyncio.run(exercise("https://other.example/"))
+        self.assertEqual(len(found["citations"]), 1)
+        self.assertEqual(missing["citations"], [])
+        self.assertEqual(missing["summary"], "")
+
+    def test_corporate_finding_requires_matching_public_citation(self):
+        """入力: 法人番号と出典。処理: 調査結果を構造化。期待値: 公的出典と番号が一致するときだけリンクを返す。"""
+        payload = {
+            "status": "found",
+            "conclusion": "法人を確認しました。",
+            "corporate_number": "1234567890123",
+        }
+        source = "https://info.gbiz.go.jp/hojin/ichiran?hojinBango=1234567890123"
+        finding = InvestigationFinding.from_payload(
+            "法人実在性", "c1", payload, [source]
+        )
+        self.assertEqual(finding.corporate_number, "1234567890123")
+        self.assertEqual(finding.corporate_url, source)
+        self.assertEqual(finding.conclusion, "公的情報で該当法人を確認しました。")
+        mismatch = InvestigationFinding.from_payload(
+            "法人実在性", "c1", payload, ["https://example.com/"]
+        )
+        self.assertEqual(mismatch.status, "insufficient")
+        self.assertEqual(mismatch.corporate_number, "")
+        with self.assertRaises(ValueError):
+            InvestigationFinding.from_payload(
+                "報道・評判", "c1", {**payload, "conclusion": "<script>"}, [source]
+            )
 
     def test_search_preserves_sources_and_limits_calls(self):
         """入力: 検索参照と引用。処理: 上限を超えて検索。期待値: 出典を区別し上限で停止する。"""
@@ -155,7 +223,13 @@ class DueDiligenceTest(TransactionTestCase):
         payload = {
             "topic": "法人実在性",
             "success": True,
-            "summary": "法人番号 1234567890123",
+            "summary": json.dumps(
+                {
+                    "status": "found",
+                    "conclusion": "法人情報を取得しました。",
+                    "corporate_number": "1234567890123",
+                }
+            ),
             "sources": [{"url": "https://example.com/a?x=secret"}],
             "citations": [{"url": "https://example.com/b"}],
         }
@@ -195,8 +269,10 @@ class DueDiligenceTest(TransactionTestCase):
         )
         record = ExecutionObservation.objects.get(pk=run.run_id)
         self.assertEqual(record.domain, "due_diligence")
+        self.assertEqual(record.due_diligence_findings[0]["status"], "insufficient")
         self.assertEqual(
-            record.due_diligence_findings[0]["text"], "法人番号 1234567890123"
+            record.due_diligence_findings[0]["conclusion"],
+            "法人番号を確認できませんでした。",
         )
         self.assertEqual(record.calls[0]["name"], "corporate_identity")
         self.assertEqual(
