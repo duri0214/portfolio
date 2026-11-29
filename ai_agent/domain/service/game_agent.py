@@ -3,14 +3,17 @@ from __future__ import annotations
 import json
 
 from ai_agent.domain.service.agent_execution import AgentExecutionService
-from ai_agent.domain.service.skill_tools import GameToolSet, SkillToolCatalog
+from ai_agent.domain.tools.skill_chain_game.skill_tools import (
+    GameToolSet,
+    SkillToolCatalog,
+)
 from lib.llm.valueobject.config import ModelDefaults
 from ai_agent.domain.valueobject.agent_execution import (
     AgentRun,
-    ToolChainEvaluation,
 )
 from ai_agent.domain.valueobject.game import (
     AgentExecutionRecord,
+    ToolChainEvaluation,
     GameState,
     ToolExecutionRecord,
 )
@@ -35,6 +38,7 @@ class GameAgentService:
                 "実行後は、選択理由、行った処理、得られた結果を日本語で簡潔に説明する。"
             ),
             tools=self.tools.function_tools(),
+            domain="skill_chain_game",
             model=model,
             safety_policy=self.tools.safety_policy,
         )

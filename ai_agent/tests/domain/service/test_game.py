@@ -1,7 +1,7 @@
 from django.test import SimpleTestCase
 
 from ai_agent.domain.service.game import GameService
-from ai_agent.domain.service.skill_tools import SkillToolCatalog
+from ai_agent.domain.tools.skill_chain_game.skill_tools import SkillToolCatalog
 from ai_agent.domain.valueobject.game import BoardSpaceType, SkillCategory
 
 

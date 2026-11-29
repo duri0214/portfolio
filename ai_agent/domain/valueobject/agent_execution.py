@@ -34,12 +34,16 @@ class ToolCall:
         name: 選択されたFunction Tool名。
         arguments: Toolへ渡された構造化引数。
         sequence: 実行結果内での呼び出し順。
+        domain: Toolを登録したドメイン。旧履歴では空文字。
+        tool_type: Toolの種類。
     """
 
     call_id: str
     name: str
     arguments: dict[str, Any]
     sequence: int
+    domain: str = ""
+    tool_type: str = "function"
 
     @classmethod
     def from_dict(cls, value: dict[str, Any]) -> ToolCall:
@@ -52,6 +56,8 @@ class ToolCall:
             name=str(value.get("name", "")),
             arguments=arguments,
             sequence=int(value.get("sequence", 0)),
+            domain=str(value.get("domain", "")),
+            tool_type=str(value.get("tool_type", "function")),
         )
 
 
@@ -66,6 +72,8 @@ class ToolResult:
         succeeded: Tool実行が成功したかどうか。
         sequence: 実行結果内での結果順。
         error: 失敗時のエラー内容。成功時はNone。
+        domain: Toolを登録したドメイン。
+        tool_type: Toolの種類。
     """
 
     call_id: str
@@ -74,6 +82,8 @@ class ToolResult:
     succeeded: bool
     sequence: int
     error: str | None = None
+    domain: str = ""
+    tool_type: str = "function"
 
     @classmethod
     def from_dict(cls, value: dict[str, Any]) -> ToolResult:
@@ -85,6 +95,8 @@ class ToolResult:
             succeeded=bool(value.get("succeeded", False)),
             sequence=int(value.get("sequence", 0)),
             error=(str(value["error"]) if value.get("error") else None),
+            domain=str(value.get("domain", "")),
+            tool_type=str(value.get("tool_type", "function")),
         )
 
 
@@ -121,6 +133,8 @@ class Report(_AgentRunValueParser):
         tool_results: Toolの実行結果一覧。
         turns: SDKが処理したモデル応答ターン数。
         error: 実行失敗や遮断の理由。正常終了時はNone。
+        domain: 実行ドメイン。
+        registered_tools: 登録Tool名の実行時スナップショット。
     """
 
     output: Any
@@ -129,6 +143,8 @@ class Report(_AgentRunValueParser):
     tool_results: tuple[ToolResult, ...]
     turns: int
     error: str | None = None
+    domain: str = ""
+    registered_tools: tuple[str, ...] = ()
 
     @classmethod
     def from_dict(cls, value: dict[str, Any]) -> Report:
@@ -148,19 +164,10 @@ class Report(_AgentRunValueParser):
                 if isinstance(item, dict)
             ),
             turns=int(value.get("turns", 0)),
+            domain=str(value.get("domain", "")),
+            registered_tools=tuple(value.get("registered_tools", ())),
             error=(str(value["error"]) if value.get("error") else None),
         )
-
-
-@dataclass(frozen=True)
-class ToolChainEvaluation:
-    """プリセットセリフの代表Tool Chainと実行結果を比較した値。"""
-
-    line_id: str
-    mondai_id: str
-    expected: tuple[str, ...]
-    actual: tuple[str, ...]
-    matched: bool
 
 
 @dataclass(frozen=True)
@@ -177,6 +184,8 @@ class AgentRun(_AgentRunValueParser):
         tool_calls: Agentが選択したTool呼び出しの一覧。
         tool_results: Toolの実行結果一覧。
         report: 出力と実行履歴をまとめた最終レポート。
+        domain: 実行ドメイン。
+        registered_tools: 登録Tool名の実行時スナップショット。
     """
 
     run_id: str
@@ -188,6 +197,8 @@ class AgentRun(_AgentRunValueParser):
     tool_calls: tuple[ToolCall, ...]
     tool_results: tuple[ToolResult, ...]
     report: Report
+    domain: str = ""
+    registered_tools: tuple[str, ...] = ()
 
     @classmethod
     def from_dict(cls, value: dict[str, Any]) -> AgentRun:
@@ -217,6 +228,8 @@ class AgentRun(_AgentRunValueParser):
             )
         )
         return cls(
+            domain=str(value.get("domain", "")),
+            registered_tools=tuple(value.get("registered_tools", ())),
             run_id=str(value.get("run_id", "")),
             input_text=str(value.get("input_text", "")),
             max_turns=int(value.get("max_turns", 0)),
