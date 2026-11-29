@@ -64,6 +64,7 @@ class DueDiligenceTest(TransactionTestCase):
             return [await tools.corporate_identity() for _ in range(5)]
 
         results = asyncio.run(exercise())
+        self.assertEqual(results[0]["summary"], "調査結果")
         self.assertEqual(create.await_count, 4)
         self.assertEqual(create.await_args.kwargs["reasoning"], {"effort": "low"})
         self.assertEqual(create.await_args.kwargs["max_output_tokens"], 2400)
@@ -101,6 +102,33 @@ class DueDiligenceTest(TransactionTestCase):
         self.assertFalse(failed["success"])
         self.assertEqual(failed["reason"], "Web 検索が失敗しました")
 
+    def test_completed_response_with_searching_item_and_citation(self):
+        """入力: 全体が完了し、検索状態が searching の出典付き回答。処理: 調査。期待値: 回答を返す。"""
+        search = SimpleNamespace(
+            type="web_search_call",
+            id="ws",
+            status="searching",
+            action=SimpleNamespace(sources=[]),
+        )
+        annotation = SimpleNamespace(
+            type="url_citation", url="https://example.com/company"
+        )
+        part = SimpleNamespace(
+            type="output_text", text="法人番号 1234567890123", annotations=[annotation]
+        )
+        message = SimpleNamespace(type="message", content=[part])
+        response = SimpleNamespace(
+            output=[search, message], status="completed", incomplete_details=None
+        )
+        client = SimpleNamespace(
+            responses=SimpleNamespace(create=AsyncMock(return_value=response))
+        )
+        result = asyncio.run(
+            DueDiligenceTools("会社", "東京", "取引", client).corporate_identity()
+        )
+        self.assertTrue(result["success"])
+        self.assertIn("1234567890123", result["summary"])
+
     def test_incomplete_response_is_not_reported_as_success(self):
         """入力: 検索完了後に出力上限で中断。処理: 調査。期待値: 失敗理由を返す。"""
         search = SimpleNamespace(
@@ -127,6 +155,7 @@ class DueDiligenceTest(TransactionTestCase):
         payload = {
             "topic": "法人実在性",
             "success": True,
+            "summary": "法人番号 1234567890123",
             "sources": [{"url": "https://example.com/a?x=secret"}],
             "citations": [{"url": "https://example.com/b"}],
         }
@@ -166,6 +195,7 @@ class DueDiligenceTest(TransactionTestCase):
         )
         record = ExecutionObservation.objects.get(pk=run.run_id)
         self.assertEqual(record.domain, "dd")
+        self.assertEqual(record.dd_findings[0]["text"], "法人番号 1234567890123")
         self.assertEqual(record.calls[0]["name"], "corporate_identity")
         self.assertEqual(
             {item["kind"] for item in record.evidence},

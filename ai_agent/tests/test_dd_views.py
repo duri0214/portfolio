@@ -45,6 +45,13 @@ class DueDiligenceViewTest(TestCase):
             status="completed",
             registered_tools=[],
             calls=[],
+            dd_findings=[
+                {
+                    "topic": "法人実在性",
+                    "text": "法人番号 1234567890123",
+                    "call_id": "c1",
+                }
+            ],
             evidence=[
                 {
                     "kind": "citation",
@@ -61,6 +68,7 @@ class DueDiligenceViewTest(TestCase):
         with patch("ai_agent.dd_views.DueDiligenceService.stream") as stream:
             response = self.client.get(url)
         self.assertContains(response, "https://example.com/")
+        self.assertContains(response, "法人番号 1234567890123")
         stream.assert_not_called()
         self.assertEqual(
             self.client.get(reverse("agt:dd_result", args=["missing"])).status_code, 404

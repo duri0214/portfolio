@@ -73,6 +73,7 @@ class ObservationRepository:
         expected_chain=None,
         evidence=None,
         call_reasons=None,
+        dd_findings=None,
     ):
         """実行結果を確定し、途中で観測した呼出を失わずに統合する。"""
         evidence = ObservationRepository._evidence(evidence or [])
@@ -115,6 +116,7 @@ class ObservationRepository:
                 ),
                 "usage": getattr(run, "usage", None),
                 "evidence": evidence or [],
+                "dd_findings": dd_findings or [],
             },
         )
         if not created and record.status == "running":
@@ -132,6 +134,7 @@ class ObservationRepository:
             record.completed_at = run.completed_at
             record.usage = getattr(run, "usage", None)
             record.evidence = evidence or []
+            record.dd_findings = dd_findings or []
             record.save(
                 update_fields=[
                     "calls",
@@ -140,6 +143,7 @@ class ObservationRepository:
                     "completed_at",
                     "usage",
                     "evidence",
+                    "dd_findings",
                 ]
             )
 

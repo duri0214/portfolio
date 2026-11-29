@@ -68,6 +68,11 @@ class DueDiligenceView(View):
                 findings.append(
                     {
                         "topic": topic,
+                        "summaries": [
+                            item
+                            for item in record.dd_findings
+                            if item.get("topic") == topic
+                        ],
                         "calls": [
                             {
                                 **call,

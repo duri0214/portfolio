@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import replace
 
 from asgiref.sync import sync_to_async
 from ai_agent.domain.repository.observations import ObservationRepository
 from ai_agent.domain.service.agent_execution import AgentExecutionService
+from ai_agent.domain.service.safety import SafetyPolicy
 from ai_agent.domain.tools.due_diligence.search import DueDiligenceTools
 from ai_agent.domain.valueobject.agent_execution import AgentRunStatus
 from lib.llm.valueobject.config import ModelDefaults
@@ -139,6 +141,7 @@ class DueDiligenceService:
         }
         evidence = []
         call_reasons = {}
+        summaries = []
         usage = dict(run.usage or {})
         for result in run.tool_results:
             try:
@@ -183,6 +186,17 @@ class DueDiligenceService:
                     "total_tokens",
                 } and isinstance(value, int):
                     usage[key] = usage.get(key, 0) + value
+            summary = payload.get("summary")
+            if (
+                result.succeeded
+                and isinstance(summary, str)
+                and payload.get("citations")
+            ):
+                summary = re.sub(r"https?://\S+", "[URL省略]", summary[:2000])
+                if SafetyPolicy().check_output(summary).allowed:
+                    summaries.append(
+                        {"topic": topic, "call_id": result.call_id, "text": summary}
+                    )
             for kind, key in (("search", "sources"), ("citation", "citations")):
                 for item in payload.get(key, []):
                     if not isinstance(item, dict) or not isinstance(
@@ -224,6 +238,7 @@ class DueDiligenceService:
             list(run.registered_tools),
             evidence=evidence,
             call_reasons=call_reasons,
+            dd_findings=summaries if run.status is AgentRunStatus.COMPLETED else [],
         )
         return run
 

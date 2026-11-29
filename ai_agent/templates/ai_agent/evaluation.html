@@ -4,7 +4,7 @@
 <main class="container py-4">
 <h1>Tool使用率評価</h1>
 {% if messages %}{% for message in messages %}<div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %}">{{ message }}</div>{% endfor %}{% endif %}
-<p>保存済みの最古の観測: {{ first_observed_at|default:"まだ観測されていません" }}。入力・出力本文は保存しません。</p>
+<p>保存済みの最古の観測: {{ first_observed_at|default:"まだ観測されていません" }}。入力本文は保存しません。DD の出典付き調査結果は保存します。</p>
 <form method="get" class="row g-2 mb-4">
 <div class="col-auto"><label>ドメイン <select name="domain" class="form-select"><option value="game" {% if domain == 'game' %}selected{% endif %}>Game</option><option value="dd" {% if domain == 'dd' %}selected{% endif %}>DD</option></select></label></div>
 <div class="col-auto"><label>開始日 <input class="form-control" type="date" name="start" value="{{ start }}"></label></div>
