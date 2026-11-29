@@ -9,6 +9,7 @@ from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 from agents import function_tool
 from openai import AsyncOpenAI
 
+from ai_agent.domain.dataprovider.gbiz import GbizCorporateLookup
 from lib.llm.valueobject.config import ModelDefaults
 
 logger = logging.getLogger(__name__)
@@ -74,7 +75,11 @@ class DueDiligenceTools:
         }
         if topic == "法人実在性":
             properties["corporate_number"] = {"type": "string"}
-            prompt += "法人番号が確認できればcorporate_numberに13桁で記す。"
+            prompt += (
+                "企業の正式名称と所在地で法人番号を検索し、候補番号を13桁でcorporate_numberに記す。"
+                "gBizINFO や国税庁のほか官公庁の公開資料も確認する。"
+                "番号を推測せず、見つからなければ空文字にする。"
+            )
         else:
             prompt += "法人番号や所在地など法人照合の経緯を結果の本文に記さない。"
         if topic == "企業公式情報":
@@ -186,6 +191,54 @@ class DueDiligenceTools:
             try:
                 answer = json.loads("\n".join(texts))
                 if isinstance(answer, dict):
+                    if topic == "法人実在性":
+                        candidates = [answer.get("corporate_number")]
+                        for source in sources + citations:
+                            parts = urlsplit(source["url"])
+                            if parts.hostname == "info.gbiz.go.jp":
+                                candidates.extend(
+                                    value
+                                    for key, value in parse_qsl(parts.query)
+                                    if key == "hojinBango"
+                                )
+                        seen = set()
+                        verified_url = None
+                        for number in candidates:
+                            if (
+                                not isinstance(number, str)
+                                or len(number) != 13
+                                or not number.isascii()
+                                or not number.isdigit()
+                                or number in seen
+                            ):
+                                continue
+                            seen.add(number)
+                            if len(seen) > 3:
+                                break
+                            verified_url = await GbizCorporateLookup.verify(
+                                number, self.company, self.location
+                            )
+                            if verified_url:
+                                answer.update(
+                                    status="found",
+                                    conclusion="公的情報で法人番号を確認しました。",
+                                    corporate_number=number,
+                                    source_url=verified_url,
+                                )
+                                texts = [json.dumps(answer, ensure_ascii=False)]
+                                citations = [{"url": verified_url}] + [
+                                    item
+                                    for item in citations
+                                    if item["url"] != verified_url
+                                ]
+                                break
+                        if not verified_url:
+                            answer.update(
+                                status="insufficient",
+                                conclusion="法人番号を確認できませんでした。",
+                                corporate_number="",
+                            )
+                            texts = [json.dumps(answer, ensure_ascii=False)]
                     for key in (
                         "source_url",
                         "news_url",
@@ -291,7 +344,9 @@ class DueDiligenceTools:
 
     async def corporate_identity(self) -> dict[str, Any]:
         """法人番号公表情報などから法人の実在性を調査する。"""
-        return await self._search("法人実在性", "国税庁法人番号公表サイトを優先する。")
+        return await self._search(
+            "法人実在性", "gBizINFO、国税庁や官公庁の法人番号掲載資料を調べる。"
+        )
 
     async def administrative_sanctions(self) -> dict[str, Any]:
         """行政処分の公表情報を調査する。"""

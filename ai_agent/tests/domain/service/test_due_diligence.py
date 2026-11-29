@@ -180,13 +180,116 @@ class DueDiligenceTest(TransactionTestCase):
                 "会社", "東京", "取引", client
             ).corporate_identity()
 
-        found = asyncio.run(
-            exercise("https://info.gbiz.go.jp/hojin/ichiran?hojinBango=1234567890123")
-        )
-        missing = asyncio.run(exercise("https://other.example/"))
+        with patch(
+            "ai_agent.domain.tools.due_diligence.search.GbizCorporateLookup.verify",
+            new_callable=AsyncMock,
+            return_value=None,
+        ):
+            found = asyncio.run(
+                exercise(
+                    "https://info.gbiz.go.jp/hojin/ichiran?hojinBango=1234567890123"
+                )
+            )
+            missing = asyncio.run(exercise("https://other.example/"))
         self.assertEqual(len(found["citations"]), 1)
         self.assertEqual(missing["citations"], [])
         self.assertEqual(missing["summary"], "")
+
+    def test_candidate_number_is_adopted_after_official_identity_verification(self):
+        """入力: 他の公的資料で見つけた候補番号。処理: gBizINFO で照合。期待値: 一致時だけ番号と出典を採用する。"""
+        source = "https://www.caa.go.jp/notice/example.pdf"
+        official = "https://info.gbiz.go.jp/hojin/ichiran?hojinBango=1010001125315"
+        answer = json.dumps(
+            {
+                "status": "found",
+                "conclusion": "法人を確認。",
+                "corporate_number": "1010001125315",
+                "source_url": source,
+            }
+        )
+        response = SimpleNamespace(
+            output=[
+                SimpleNamespace(
+                    type="web_search_call",
+                    id="w1",
+                    status="completed",
+                    action=SimpleNamespace(sources=[SimpleNamespace(url=source)]),
+                ),
+                SimpleNamespace(
+                    type="message",
+                    content=[
+                        SimpleNamespace(type="output_text", text=answer, annotations=[])
+                    ],
+                ),
+            ],
+            status="completed",
+            incomplete_details=None,
+        )
+        client = SimpleNamespace(
+            responses=SimpleNamespace(create=AsyncMock(return_value=response))
+        )
+        with patch(
+            "ai_agent.domain.tools.due_diligence.search.GbizCorporateLookup.verify",
+            new_callable=AsyncMock,
+            return_value=official,
+        ) as verify:
+            result = asyncio.run(
+                DueDiligenceTools(
+                    "株式会社ツルハグループマーチャンダイジング",
+                    "東京都港区",
+                    "取引",
+                    client,
+                ).corporate_identity()
+            )
+        verify.assert_awaited_once_with(
+            "1010001125315", "株式会社ツルハグループマーチャンダイジング", "東京都港区"
+        )
+        self.assertIn({"url": official}, result["citations"])
+        finding = InvestigationFinding.from_payload(
+            "法人実在性",
+            "c1",
+            json.loads(result["summary"]),
+            [item["url"] for item in result["citations"]],
+        )
+        self.assertEqual(finding.corporate_number, "1010001125315")
+        self.assertEqual(finding.corporate_url, official)
+        with patch(
+            "ai_agent.domain.tools.due_diligence.search.GbizCorporateLookup.verify",
+            new_callable=AsyncMock,
+            return_value=None,
+        ):
+            unverified = asyncio.run(
+                DueDiligenceTools(
+                    "株式会社別会社", "東京都港区", "取引", client
+                ).corporate_identity()
+            )
+        self.assertEqual(json.loads(unverified["summary"])["status"], "insufficient")
+        self.assertEqual(json.loads(unverified["summary"])["corporate_number"], "")
+        response.output[0].action.sources = [SimpleNamespace(url=official)]
+        response.output[1].content[0].text = json.dumps(
+            {
+                "status": "insufficient",
+                "conclusion": "未確認。",
+                "corporate_number": "",
+                "source_url": official,
+            }
+        )
+        with patch(
+            "ai_agent.domain.tools.due_diligence.search.GbizCorporateLookup.verify",
+            new_callable=AsyncMock,
+            return_value=official,
+        ):
+            from_source = asyncio.run(
+                DueDiligenceTools(
+                    "株式会社ツルハグループマーチャンダイジング",
+                    "東京都港区",
+                    "取引",
+                    client,
+                ).corporate_identity()
+            )
+        self.assertEqual(
+            json.loads(from_source["summary"])["corporate_number"], "1010001125315"
+        )
 
     def test_corporate_finding_requires_matching_public_citation(self):
         """入力: 法人番号と出典。処理: 調査結果を構造化。期待値: 公的出典と番号が一致するときだけリンクを返す。"""
