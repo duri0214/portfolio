@@ -351,7 +351,11 @@ class DueDiligenceViewTest(TestCase):
         self.assertNotContains(response, "所在地も一致")
         self.assertNotContains(response, "出典: gBizINFO（経済産業省）")
         self.assertNotContains(response, "companyNumber=1234567890123")
-        self.assertContains(response, "https://www.tdb.co.jp/service/u/1000.jsp")
+        self.assertNotContains(response, "https://www.tdb.co.jp/service/u/1000.jsp")
+        self.assertContains(
+            response,
+            "法人番号を確認できなかったため、帝国データバンクの検索リンクを作成できませんでした。",
+        )
 
     def test_historical_failure_and_search_sources_are_distinct(self):
         """入力: 失敗理由のない旧記録と出典。処理: 結果表示。期待値: 未確認と理由不明、出典を表示する。"""
