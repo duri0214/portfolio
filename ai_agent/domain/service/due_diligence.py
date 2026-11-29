@@ -197,7 +197,12 @@ class DueDiligenceService:
                 try:
                     structured = json.loads(summary)
                     if isinstance(structured, dict):
-                        for key in ("news_url", "reputation_url"):
+                        for key in (
+                            "news_url",
+                            "reputation_url",
+                            "license_url",
+                            "sanction_url",
+                        ):
                             structured[key] = (
                                 DueDiligenceTools._safe_url(structured.get(key)) or ""
                             )

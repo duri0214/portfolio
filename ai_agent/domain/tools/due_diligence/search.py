@@ -82,7 +82,22 @@ class DueDiligenceTools:
             "corporate_number": {"type": "string"},
             "source_url": {"type": "string"},
         }
+        if topic == "許認可・行政処分":
+            for key in (
+                "license_summary",
+                "license_url",
+                "sanction_summary",
+                "sanction_url",
+            ):
+                properties[key] = {"type": "string"}
+            prompt += (
+                "許認可と行政処分を分けて調べ、それぞれ一つの出典URLと要点を記す。"
+                "情報を確認できない方は要点とURLを空欄にし、確認済みの方の情報は残す。"
+                "対象法人、処分機関、処分日を照合し、推測で断定しない。"
+            )
         if topic == "報道・評判":
+            properties["reputation_score"] = {"type": "string"}
+            properties["reputation_scale"] = {"type": "string"}
             properties["news_kind"] = {
                 "type": "string",
                 "enum": ["news", "press_release", "none"],
@@ -103,6 +118,8 @@ class DueDiligenceTools:
                 "reputation_summaryもreputation_urlの一つの出典に限定する。"
                 "出典ページ本文で対象企業名と該当する口コミ・評価を確認できない場合は推測せず空欄にする。"
                 "口コミは同一企業・サービスを確認できた具体的な情報のみを記す。"
+                "数値評価が出典に明記されていればreputation_scoreに数値、reputation_scaleに満点を数値で記す。"
+                "不明な場合は両方を空文字にし、数値を推測しない。"
                 "見つからない項目の要点とURLは空文字にする。"
             )
         try:
@@ -174,7 +191,13 @@ class DueDiligenceTools:
             try:
                 answer = json.loads("\n".join(texts))
                 if isinstance(answer, dict):
-                    for key in ("source_url", "news_url", "reputation_url"):
+                    for key in (
+                        "source_url",
+                        "news_url",
+                        "reputation_url",
+                        "license_url",
+                        "sanction_url",
+                    ):
                         selected = self._safe_url(answer.get(key))
                         if selected and any(
                             source["url"] == selected for source in sources

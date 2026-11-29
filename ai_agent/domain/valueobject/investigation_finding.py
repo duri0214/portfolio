@@ -1,4 +1,5 @@
 import re
+from decimal import Decimal
 from dataclasses import dataclass
 from urllib.parse import parse_qs, urlsplit
 
@@ -19,6 +20,12 @@ class InvestigationFinding:
         news_url: 報道・企業発表の出典 URL、または空文字。
         reputation_summary: 口コミ・評判の要点、または空文字。
         reputation_url: 口コミ・評判の出典 URL、または空文字。
+        reputation_score: 出典に記載された評価値、または空文字。
+        reputation_scale: 評価値の満点、または空文字。
+        license_summary: 許認可の要点、または空文字。
+        license_url: 許認可の出典 URL、または空文字。
+        sanction_summary: 行政処分の要点、または空文字。
+        sanction_url: 行政処分の出典 URL、または空文字。
     """
 
     topic: str
@@ -32,6 +39,12 @@ class InvestigationFinding:
     news_url: str = ""
     reputation_summary: str = ""
     reputation_url: str = ""
+    reputation_score: str = ""
+    reputation_scale: str = ""
+    license_summary: str = ""
+    license_url: str = ""
+    sanction_summary: str = ""
+    sanction_url: str = ""
 
     @classmethod
     def from_payload(cls, topic, call_id, payload, citations):
@@ -82,6 +95,18 @@ class InvestigationFinding:
         news_kind = "none"
         news_summary, news_url = "", ""
         reputation_summary, reputation_url = "", ""
+        reputation_score, reputation_scale = "", ""
+        license_summary, license_url = "", ""
+        sanction_summary, sanction_url = "", ""
+        if topic == "許認可・行政処分":
+            license_summary, license_url = cls._sourced_summary(
+                payload, "license", citations
+            )
+            sanction_summary, sanction_url = cls._sourced_summary(
+                payload, "sanction", citations
+            )
+            if not license_summary and not sanction_summary:
+                status = "insufficient"
         if topic == "報道・評判":
             news_summary, news_url = cls._sourced_summary(payload, "news", citations)
             if news_summary and payload.get("news_kind") in {"news", "press_release"}:
@@ -93,6 +118,8 @@ class InvestigationFinding:
             reputation_summary, reputation_url = cls._sourced_summary(
                 payload, "reputation", citations
             )
+            if reputation_summary:
+                reputation_score, reputation_scale = cls._score(payload)
             if not news_summary and not reputation_summary:
                 status = "insufficient"
         return cls(
@@ -107,6 +134,12 @@ class InvestigationFinding:
             news_url,
             reputation_summary,
             reputation_url,
+            reputation_score,
+            reputation_scale,
+            license_summary,
+            license_url,
+            sanction_summary,
+            sanction_url,
         )
 
     @staticmethod
@@ -126,3 +159,19 @@ class InvestigationFinding:
         if not url or url not in citations:
             return "", ""
         return text, url
+
+    @staticmethod
+    def _score(payload):
+        """出典付き評判の数値と満点を、範囲が妥当な場合のみ返す。"""
+        score, scale = payload.get("reputation_score"), payload.get("reputation_scale")
+        if not all(
+            isinstance(v, str) and re.fullmatch(r"[0-9]{1,3}(?:\.[0-9]{1,2})?", v)
+            for v in (score, scale)
+        ):
+            return "", ""
+        if not (
+            Decimal("0") <= Decimal(score) <= Decimal(scale) <= Decimal("100")
+            and Decimal(scale) > 0
+        ):
+            return "", ""
+        return score, scale

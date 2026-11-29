@@ -1,4 +1,5 @@
 import json
+import os
 from datetime import datetime, timezone as utc_timezone
 from unittest.mock import patch
 
@@ -146,6 +147,8 @@ class DueDiligenceViewTest(TestCase):
                     "news_url": press,
                     "reputation_summary": "利用者が施工を評価。",
                     "reputation_url": review,
+                    "reputation_score": "4.2",
+                    "reputation_scale": "5",
                 }
             ],
         )
@@ -158,10 +161,45 @@ class DueDiligenceViewTest(TestCase):
             "AI要約・出典未照合",
             "2025年に新サービスを発表。",
             "利用者が施工を評価。",
+            "4.2",
             press,
             review,
         ):
             self.assertContains(response, value)
+
+    def test_license_and_sanction_and_status_are_displayed_separately(self):
+        """入力: 許認可だけ出典付きの完了結果。処理: 結果を表示。期待値: 日本語バッジと個別の確認状況を表示する。"""
+        ExecutionObservation.objects.create(
+            run_id="license-result",
+            domain="due_diligence",
+            model_name="model",
+            started_at=timezone.now(),
+            completed_at=timezone.now(),
+            status="completed",
+            registered_tools=[],
+            calls=[],
+            evidence=[],
+            due_diligence_findings=[
+                {
+                    "topic": "許認可・行政処分",
+                    "status": "found",
+                    "conclusion": "許可情報あり",
+                    "license_summary": "建設業の許可を取得。",
+                    "license_url": "https://example.com/license",
+                    "sanction_summary": "",
+                    "sanction_url": "",
+                }
+            ],
+        )
+        self.client.force_login(self.admin)
+        response = self.client.get(
+            reverse("agt:due_diligence_result", args=["license-result"])
+        )
+        self.assertContains(response, "建設業の許可を取得。")
+        self.assertContains(
+            response, '<span class="badge text-bg-success">完了</span>', html=True
+        )
+        self.assertNotContains(response, "行政処分情報は未確認")
 
     def test_historical_failure_and_search_sources_are_distinct(self):
         """入力: 失敗理由のない旧記録と出典。処理: 結果表示。期待値: 未確認と理由不明、出典を表示する。"""
@@ -193,6 +231,7 @@ class DueDiligenceViewTest(TestCase):
 
 
 class DueDiligenceIntegrationTest(TransactionTestCase):
+    @patch.dict(os.environ, {"OPENAI_API_KEY": ""})
     def test_stream_saves_safe_sources_and_reopens_result(self):
         """入力: 検索結果と危険 URL。処理: 画面から調査して再表示。期待値: 安全な出典だけ保存し再実行しない。"""
 
@@ -252,7 +291,7 @@ class DueDiligenceIntegrationTest(TransactionTestCase):
             yield {"type": "tool.completed", "call_id": "c1", "tool_name": call.name}
             yield {"type": "report.completed", "run_id": run.run_id, "run": run}
 
-        with patch(
+        with patch("ai_agent.domain.tools.due_diligence.search.AsyncOpenAI"), patch(
             "ai_agent.domain.service.due_diligence.AgentExecutionService.stream", stream
         ):
             response = self.client.post(

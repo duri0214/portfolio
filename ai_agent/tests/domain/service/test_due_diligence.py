@@ -89,6 +89,53 @@ class DueDiligenceTest(TransactionTestCase):
         )
         self.assertEqual(finding.reputation_url, review)
 
+    def test_license_and_sanction_are_independent(self):
+        """入力: 許認可のみ出典あり。処理: 結果を構造化。期待値: 処分の情報不足で許認可を消さない。"""
+        source = "https://example.com/license"
+        payload = {
+            "status": "found",
+            "conclusion": "許認可を確認。",
+            "corporate_number": "",
+            "license_summary": "建設業の許可を取得。",
+            "license_url": source,
+            "sanction_summary": "処分がある",
+            "sanction_url": "https://example.com/other",
+        }
+        result = InvestigationFinding.from_payload(
+            "許認可・行政処分", "c1", payload, [source]
+        )
+        self.assertEqual(result.license_summary, "建設業の許可を取得。")
+        self.assertEqual(result.license_url, source)
+        self.assertEqual(result.sanction_summary, "")
+        self.assertEqual(result.status, "found")
+
+    def test_reputation_score_requires_valid_scale_and_source(self):
+        """入力: 出典付き評価値と不正値。処理: 結果を構造化。期待値: 有効な数値だけ出典とともに表示する。"""
+        source = "https://example.com/review"
+        payload = {
+            "status": "found",
+            "conclusion": "口コミあり。",
+            "corporate_number": "",
+            "reputation_summary": "利用者の評価",
+            "reputation_url": source,
+            "reputation_score": "4.2",
+            "reputation_scale": "5",
+        }
+        finding = InvestigationFinding.from_payload(
+            "報道・評判", "c1", payload, [source]
+        )
+        self.assertEqual(
+            (finding.reputation_score, finding.reputation_scale), ("4.2", "5")
+        )
+        invalid = InvestigationFinding.from_payload(
+            "報道・評判", "c1", {**payload, "reputation_score": "8"}, [source]
+        )
+        self.assertEqual((invalid.reputation_score, invalid.reputation_scale), ("", ""))
+        no_source = InvestigationFinding.from_payload("報道・評判", "c1", payload, [])
+        self.assertEqual(
+            (no_source.reputation_score, no_source.reputation_scale), ("", "")
+        )
+
     def test_selected_source_must_match_observed_search_source(self):
         """入力: 構造化回答の根拠 URL。処理: 検索出典と照合。期待値: 観測済み URL だけ引用として採用する。"""
 
