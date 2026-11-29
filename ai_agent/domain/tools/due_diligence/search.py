@@ -81,7 +81,8 @@ class DueDiligenceTools:
                 tools=[{"type": "web_search_preview", "search_context_size": "low"}],
                 tool_choice="required",
                 max_tool_calls=1,
-                max_output_tokens=1200,
+                max_output_tokens=2400,
+                reasoning={"effort": ModelDefaults.AI_AGENT.reasoning_effort},
                 include=["web_search_call.action.sources"],
                 timeout=30,
             )
@@ -111,17 +112,31 @@ class DueDiligenceTools:
                                 if url:
                                     citations.append({"url": url})
         statuses = [call["status"] for call in calls]
+        incomplete = getattr(
+            getattr(response, "incomplete_details", None), "reason", None
+        )
         if not calls:
             reason = "Web 検索の実行を確認できませんでした"
         elif "failed" in statuses:
             reason = "Web 検索が失敗しました"
+        elif incomplete == "max_output_tokens":
+            reason = "応答が出力トークン上限に達しました"
+        elif incomplete == "content_filter":
+            reason = "応答がコンテンツフィルターで中断されました"
+        elif "incomplete" in statuses:
+            reason = "Web 検索が未完了で終了しました"
+        elif "searching" in statuses:
+            reason = "Web 検索が検索中のまま返されました"
+        elif "in_progress" in statuses:
+            reason = "Web 検索が処理中のまま返されました"
         elif any(status != "completed" for status in statuses):
             reason = "Web 検索の完了を確認できませんでした"
         else:
             reason = "同名法人の照合と根拠の内容確認が必要です"
         return {
             "success": bool(calls)
-            and all(status == "completed" for status in statuses),
+            and all(status == "completed" for status in statuses)
+            and incomplete is None,
             "topic": topic,
             "calls": calls,
             "sources": sources,

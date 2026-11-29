@@ -65,6 +65,8 @@ class DueDiligenceTest(TransactionTestCase):
 
         results = asyncio.run(exercise())
         self.assertEqual(create.await_count, 4)
+        self.assertEqual(create.await_args.kwargs["reasoning"], {"effort": "low"})
+        self.assertEqual(create.await_args.kwargs["max_output_tokens"], 2400)
         self.assertEqual(results[0]["sources"][0]["call_id"], "ws-1")
         self.assertEqual(
             results[0]["citations"][0]["url"], "https://example.com/source"
@@ -95,9 +97,30 @@ class DueDiligenceTest(TransactionTestCase):
         failed = asyncio.run(exercise("failed"))
         self.assertTrue(completed["success"])
         self.assertFalse(pending["success"])
-        self.assertEqual(pending["reason"], "Web 検索の完了を確認できませんでした")
+        self.assertEqual(pending["reason"], "Web 検索が検索中のまま返されました")
         self.assertFalse(failed["success"])
         self.assertEqual(failed["reason"], "Web 検索が失敗しました")
+
+    def test_incomplete_response_is_not_reported_as_success(self):
+        """入力: 検索完了後に出力上限で中断。処理: 調査。期待値: 失敗理由を返す。"""
+        search = SimpleNamespace(
+            type="web_search_call",
+            id="ws",
+            status="completed",
+            action=SimpleNamespace(sources=[]),
+        )
+        response = SimpleNamespace(
+            output=[search],
+            incomplete_details=SimpleNamespace(reason="max_output_tokens"),
+        )
+        client = SimpleNamespace(
+            responses=SimpleNamespace(create=AsyncMock(return_value=response))
+        )
+        result = asyncio.run(
+            DueDiligenceTools("会社", "東京", "取引", client).corporate_identity()
+        )
+        self.assertFalse(result["success"])
+        self.assertEqual(result["reason"], "応答が出力トークン上限に達しました")
 
     def test_service_saves_sources_without_unverified_judgment(self):
         """入力: Tool 呼出と検索・引用のモック。処理: DD 実行。期待値: 出典を保存し判断を未確認とする。"""
