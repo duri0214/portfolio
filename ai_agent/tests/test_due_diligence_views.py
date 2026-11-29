@@ -212,6 +212,49 @@ class DueDiligenceViewTest(TestCase):
         )
         self.assertNotContains(response, "行政処分情報は未確認")
 
+    def test_saved_identity_details_do_not_repeat_in_other_sections(self):
+        """入力: 法人番号が複数項目に混ざった保存結果。処理: 結果を表示。期待値: 法人番号は法人実在性だけに表示し、処分の要点を残す。"""
+        ExecutionObservation.objects.create(
+            run_id="overlapping-result",
+            domain="due_diligence",
+            model_name="model",
+            started_at=timezone.now(),
+            completed_at=timezone.now(),
+            status="completed",
+            registered_tools=[],
+            calls=[],
+            evidence=[],
+            due_diligence_findings=[
+                {
+                    "topic": "法人実在性",
+                    "status": "found",
+                    "conclusion": "該当法人を確認。",
+                    "corporate_number": "1234567890123",
+                    "corporate_url": "https://example.com/",
+                },
+                {
+                    "topic": "許認可・行政処分",
+                    "status": "found",
+                    "conclusion": "処分あり。",
+                    "sanction_summary": "法人番号1234567890123と一致。消費者庁が措置命令を行った。",
+                    "sanction_url": "https://example.com/order",
+                },
+                {
+                    "topic": "企業公式情報",
+                    "status": "found",
+                    "conclusion": "法人番号1234567890123で一致。公式サイトの所在地も一致する。消費者庁が措置命令を行った。事業内容は小売業。",
+                },
+            ],
+        )
+        self.client.force_login(self.admin)
+        response = self.client.get(
+            reverse("agt:due_diligence_result", args=["overlapping-result"])
+        )
+        self.assertEqual(response.content.decode().count("1234567890123"), 1)
+        self.assertContains(response, "消費者庁が措置命令を行った。", count=1)
+        self.assertContains(response, "事業内容は小売業。")
+        self.assertNotContains(response, "所在地も一致")
+
     def test_historical_failure_and_search_sources_are_distinct(self):
         """入力: 失敗理由のない旧記録と出典。処理: 結果表示。期待値: 未確認と理由不明、出典を表示する。"""
         ExecutionObservation.objects.create(

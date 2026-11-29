@@ -1,5 +1,6 @@
 import asyncio
 import json
+import re
 
 from django import forms
 from django.core.exceptions import PermissionDenied
@@ -71,6 +72,39 @@ class DueDiligenceForm(forms.Form):
 
 
 class DueDiligenceView(View):
+    @staticmethod
+    def _display_summary(item, topic):
+        summary = dict(item)
+        if topic == "法人実在性":
+            return summary
+        summary["corporate_number"] = ""
+        fields = {
+            "許認可・行政処分": ("license_summary", "sanction_summary"),
+            "企業公式情報": ("conclusion",),
+            "報道・評判": ("news_summary", "reputation_summary"),
+        }.get(topic, ())
+        for field in fields:
+            value = summary.get(field, "")
+            if not isinstance(value, str):
+                summary[field] = ""
+                continue
+            sentences = re.findall(r"[^。！？!?]+[。！？!?]?", value)
+            summary[field] = "".join(
+                sentence
+                for sentence in sentences
+                if not re.search(r"法人番号|[0-9０-９]{13}", sentence)
+                and not re.search(r"所在地.*(?:一致|照合)", sentence)
+                and not (
+                    topic == "企業公式情報"
+                    and re.search(r"行政処分|措置命令|業務停止命令", sentence)
+                )
+            ).strip()
+        if fields and not any(summary.get(field) for field in fields):
+            summary["status"] = "insufficient"
+            if topic == "企業公式情報":
+                summary["conclusion"] = "事業内容を確認できませんでした。"
+        return summary
+
     def get(self, request, run_id=None):
         if run_id:
             if not request.user.is_superuser:
@@ -95,7 +129,7 @@ class DueDiligenceView(View):
                     {
                         "topic": topic,
                         "summaries": [
-                            item
+                            self._display_summary(item, topic)
                             for item in record.due_diligence_findings
                             if item.get("topic") == topic
                             and item.get("status") in {"found", "insufficient"}
