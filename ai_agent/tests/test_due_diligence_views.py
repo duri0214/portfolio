@@ -91,6 +91,10 @@ class DueDiligenceViewTest(TestCase):
         self.assertContains(response, "1234567890123")
         self.assertContains(response, "出典: gBizINFO（政府の法人情報サイト）")
         self.assertContains(response, "法人番号とリンク URL の番号が一致しています")
+        self.assertContains(response, 'role="tab"', count=4)
+        self.assertContains(response, 'role="tabpanel"', count=4)
+        self.assertContains(response, 'id="finding-tab-1"')
+        self.assertContains(response, 'id="finding-panel-1"')
         self.assertNotContains(response, "<script>alert(1)</script>")
         stream.assert_not_called()
         self.assertEqual(

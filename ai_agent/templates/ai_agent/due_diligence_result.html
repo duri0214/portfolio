@@ -16,10 +16,14 @@
     {% elif record.status == 'max_turns_exceeded' %}<span class="badge text-bg-warning">上限到達</span>
     {% else %}<span class="badge text-bg-secondary">{{ record.status }}</span>{% endif %}
   </p>
-  <div class="row g-3">
+  <ul class="nav nav-tabs" role="tablist" aria-label="調査項目">
     {% for finding in findings %}
-    <div class="col-12 col-lg-6"><section class="card">
-      <div class="card-body">
+    <li class="nav-item" role="presentation"><button class="nav-link{% if forloop.first %} active{% endif %}" id="finding-tab-{{ forloop.counter }}" data-bs-toggle="tab" data-bs-target="#finding-panel-{{ forloop.counter }}" type="button" role="tab" aria-controls="finding-panel-{{ forloop.counter }}" aria-selected="{% if forloop.first %}true{% else %}false{% endif %}">{{ finding.topic }}</button></li>
+    {% endfor %}
+  </ul>
+  <div class="tab-content border border-top-0 rounded-bottom p-3 p-md-4">
+    {% for finding in findings %}
+    <section class="tab-pane fade{% if forloop.first %} show active{% endif %}" id="finding-panel-{{ forloop.counter }}" role="tabpanel" aria-labelledby="finding-tab-{{ forloop.counter }}" tabindex="0">
         <div class="d-flex justify-content-between align-items-start gap-2 mb-3"><h2 class="h5 mb-0">{{ finding.topic }}</h2><span class="badge text-bg-warning">照合が必要</span></div>
         {% if finding.topic == '法人実在性' %}<p class="small text-body-secondary">法人番号は gBizINFO の番号付きリンクと一致した場合に表示します。</p>{% endif %}
         {% for summary in finding.summaries %}<div class="mb-3"><span class="badge {% if summary.status == 'found' %}text-bg-primary{% else %}text-bg-secondary{% endif %}">{% if summary.status == 'found' %}{% if finding.topic == '報道・評判' %}出典候補あり{% else %}情報あり{% endif %}{% else %}情報不足{% endif %}</span>{% if finding.topic == '許認可・行政処分' %}
@@ -33,8 +37,7 @@
             <li class="list-group-item px-0"><span class="badge text-bg-light border me-1">{% if source.kind == 'citation' %}最終引用{% else %}検索参照{% endif %}</span> {% if source.url %}<a href="{{ source.url }}" target="_blank" rel="noopener noreferrer" class="text-break">{{ source.url|truncatechars:85 }}</a>{% else %}{{ source.host }}（URLは利用不可）{% endif %}</li>
           {% empty %}<li class="list-group-item px-0 text-body-secondary">出典は観測されていません。</li>{% endfor %}</ul>
         </details>
-      </div>
-    </section></div>{% endfor %}
+    </section>{% endfor %}
   </div>
   <p class="mt-4"><a href="{% url 'agt:evaluation' %}?domain=due_diligence#run-{{ record.run_id }}">評価画面の実行記録を見る</a></p>
 </main>
