@@ -111,6 +111,50 @@ class EvaluationTest(TestCase):
                 [{"kind": "citation", "url": "javascript:alert(1)"}]
             )
 
+    def test_query_values_are_never_stored_or_displayed(self):
+        """名前に関係なくクエリ値を保存せず、参照不能なURLを明示する。"""
+        now = datetime.now(timezone.utc)
+        run = SimpleNamespace(
+            run_id="dd-query",
+            started_at=now,
+            completed_at=now,
+            status=AgentRunStatus.COMPLETED,
+            tool_calls=[],
+            tool_results=[],
+        )
+        ObservationRepository.finish(
+            run,
+            "dd",
+            "model",
+            ["search"],
+            evidence=[
+                {
+                    "kind": "search",
+                    "url": "https://example.com/a?ordinary=secretvalue",
+                    "topic": "法人",
+                },
+                {
+                    "kind": "citation",
+                    "url": "https://example.com/b#fragmentsecret",
+                    "topic": "法人",
+                },
+                {"kind": "unconfirmed", "topic": "許認可"},
+            ],
+        )
+        record = ExecutionObservation.objects.get(pk="dd-query")
+        self.assertIsNone(record.evidence[0]["url"])
+        self.assertEqual(record.evidence[1]["url"], "https://example.com/b")
+        self.assertNotIn("secretvalue", str(record.evidence))
+        admin = get_user_model().objects.create_superuser(
+            username="query-admin", password="x"
+        )
+        self.client.force_login(admin)
+        response = self.client.get(reverse("agt:evaluation"), {"domain": "dd"})
+        self.assertContains(response, "URLは安全性を確認できないため利用不可")
+        self.assertContains(response, 'href="#run-dd-query"')
+        self.assertNotContains(response, "secretvalue")
+        self.assertNotContains(response, "fragmentsecret")
+
     def test_invalid_dates_are_rejected(self):
         """入力: 無効な日付や逆転した期間。処理: 評価画面を表示。期待値: 400を返す。"""
         admin = get_user_model().objects.create_superuser(
