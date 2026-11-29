@@ -8,6 +8,7 @@
                 <p class="text-muted text-center">2025年、ターンベースのAIエージェントシミュレーションを作成</p>
                 <div class="d-flex justify-content-center gap-2 my-4">
                     <a href="{% url 'home:index' %}" class="btn btn-outline-secondary">一覧に戻る</a>
+                    <a href="{% url 'agt:dd' %}" class="btn btn-outline-primary">取引先の公開情報調査</a>
                     <a href="{{ catalog.app_url }}" class="btn btn-primary">{{ catalog.app_label }}を開く</a>
                 </div>
             </header>
@@ -22,6 +23,7 @@
 
             <section class="py-3">
                 <h2>概要</h2>
+                <p>ゲームに加え、企業名と所在地を使う取引先の公開情報調査を提供します。調査は管理者が実行し、出典の内容と法人の一致は人が確認します。</p>
                 <p>
                     このプロジェクトは会話型AIエージェントシステムです。複数のAIエージェント（エンティティ）による対話型のコミュニケーションを実現し、ユーザー入力の安全性を確保しながら、様々な情報源に基づいた応答生成を行います。
                 </p>

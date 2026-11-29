@@ -174,6 +174,11 @@ class ObservationRepository:
         return sanitized
 
     @staticmethod
+    def get_dd(run_id):
+        """DD の観測記録を実行 ID で取得する。"""
+        return ExecutionObservation.objects.filter(run_id=run_id, domain="dd").first()
+
+    @staticmethod
     def first_observed_at():
         """絞り込みに依存しない最初の観測開始日時を返す。"""
         return (

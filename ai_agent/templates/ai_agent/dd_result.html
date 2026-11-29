@@ -1,0 +1,9 @@
+{% extends "ai_agent/base.html" %}
+{% block content %}
+<main class="container py-4">
+<h1>調査結果</h1><p>実行 ID: {{ record.run_id }} / 状態: {{ record.status }} / 取得日時: {{ record.completed_at }}</p>
+<p>出典の更新日・対象期間は未取得です。出典と法人の一致を人が確認してください。検索結果がないことは該当なしを意味しません。</p>
+{% for finding in findings %}<section class="mb-4"><h2 class="h4">{{ finding.topic }} — 未確認</h2><p>追加確認: 法人名・所在地と出典内容を照合してください。</p><ul>{% for source in finding.sources %}<li>{% if source.kind == 'citation' %}最終引用{% else %}検索参照{% endif %}: {% if source.url %}<a href="{{ source.url }}" target="_blank" rel="noopener noreferrer">{{ source.url }}</a>{% else %}URLは安全性を確認できないため利用不可{% endif %}</li>{% empty %}<li>情報不足: 出典が観測されていません。</li>{% endfor %}</ul></section>{% endfor %}
+<h2 class="h4">Tool の実行</h2><ol>{% for call in record.calls %}<li>{{ call.name }}: {% if call.succeeded == None %}未観測{% elif call.succeeded %}成功{% else %}失敗{% endif %}</li>{% empty %}<li>呼び出しなし</li>{% endfor %}</ol>
+<p><a href="{% url 'agt:dd' %}">新しい調査</a> / <a href="{% url 'agt:evaluation' %}?domain=dd#run-{{ record.run_id }}">評価画面の実行記録</a> / <a href="{% url 'agt:index' %}">ゲームへ</a></p>
+</main>{% endblock %}

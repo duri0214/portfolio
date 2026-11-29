@@ -1,0 +1,17 @@
+{% extends "ai_agent/base.html" %}
+{% load static %}
+{% block content %}
+<main class="container py-4">
+<h1>取引先の公開情報調査</h1>
+<p>企業名と所在地をもとに、法人実在性、許認可・行政処分、企業公式情報、報道・評判を調べます。検索結果は人による照合が必要です。</p>
+<p>Agent と Web 検索は有料 API を使用します。検索は最大4回です。実行は管理者に限られます。</p>
+<form method="post" id="dd-form">{% csrf_token %}
+{% for field in form %}<div class="mb-3"><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label> {{ field }} {{ field.errors }}</div>{% endfor %}
+<button class="btn btn-primary" {% if not user.is_superuser %}disabled{% endif %}>調査を開始</button>
+{% if not user.is_superuser %}<p>管理者権限が必要なため、調査を開始できません。</p>{% endif %}
+</form>
+<div id="dd-progress" role="status" aria-live="polite"></div>
+<p class="mt-4"><a href="{% url 'agt:index' %}">ゲームへ</a> {% if user.is_superuser %} / <a href="{% url 'agt:evaluation' %}?domain=dd">Tool使用率評価</a>{% endif %}</p>
+</main>
+<script src="{% static 'ai_agent/dd.js' %}" defer></script>
+{% endblock %}

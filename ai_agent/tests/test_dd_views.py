@@ -1,0 +1,147 @@
+import json
+from datetime import datetime, timezone as utc_timezone
+from unittest.mock import patch
+
+from django.contrib.auth import get_user_model
+from django.test import TestCase, Client, TransactionTestCase
+from django.urls import reverse
+from django.utils import timezone
+
+from ai_agent.domain.valueobject.agent_execution import (
+    AgentRun,
+    AgentRunStatus,
+    Report,
+    ToolCall,
+    ToolResult,
+)
+from ai_agent.models import ExecutionObservation
+
+
+class DueDiligenceViewTest(TestCase):
+    def setUp(self):
+        self.admin = get_user_model().objects.create_superuser(
+            username="ddadmin", password="pass"
+        )
+
+    def test_permissions_validation_and_csrf(self):
+        """入力: 未認証・管理者の不正入力。処理: 調査を要求。期待値: 権限・CSRF・入力を検証する。"""
+        url = reverse("agt:dd")
+        self.assertEqual(self.client.get(url).status_code, 200)
+        self.assertEqual(self.client.post(url, {}).status_code, 403)
+        self.client.force_login(self.admin)
+        self.assertEqual(self.client.post(url, {}).status_code, 400)
+        csrf_client = Client(enforce_csrf_checks=True)
+        csrf_client.force_login(self.admin)
+        self.assertEqual(csrf_client.post(url, {}).status_code, 403)
+
+    def test_saved_result_requires_admin_and_does_not_execute(self):
+        """入力: 保存済み DD 観測。処理: 結果を再表示。期待値: 権限を検証し Agent を再実行しない。"""
+        ExecutionObservation.objects.create(
+            run_id="run1",
+            domain="dd",
+            model_name="model",
+            started_at=timezone.now(),
+            completed_at=timezone.now(),
+            status="completed",
+            registered_tools=[],
+            calls=[],
+            evidence=[
+                {
+                    "kind": "citation",
+                    "topic": "法人実在性",
+                    "url": "https://example.com/",
+                    "host": "example.com",
+                    "call_id": "c1",
+                }
+            ],
+        )
+        url = reverse("agt:dd_result", args=["run1"])
+        self.assertEqual(self.client.get(url).status_code, 403)
+        self.client.force_login(self.admin)
+        with patch("ai_agent.dd_views.DueDiligenceService.stream") as stream:
+            response = self.client.get(url)
+        self.assertContains(response, "https://example.com/")
+        stream.assert_not_called()
+        self.assertEqual(
+            self.client.get(reverse("agt:dd_result", args=["missing"])).status_code, 404
+        )
+
+
+class DueDiligenceIntegrationTest(TransactionTestCase):
+    def test_stream_saves_safe_sources_and_reopens_result(self):
+        """入力: 検索結果と危険 URL。処理: 画面から調査して再表示。期待値: 安全な出典だけ保存し再実行しない。"""
+
+        admin = get_user_model().objects.create_superuser(
+            username="integration", password="pass"
+        )
+        self.client.force_login(admin)
+        now = datetime.now(utc_timezone.utc)
+        payload = {
+            "topic": "法人実在性",
+            "success": True,
+            "sources": [{"url": "https://example.com/path?token=secret"}],
+            "citations": [
+                {"url": "https://example.com/good"},
+                {"url": "https://user:secret@example.com/"},
+            ],
+        }
+        call = ToolCall(
+            call_id="c1", name="corporate_identity", arguments={}, sequence=1
+        )
+        result = ToolResult(
+            call_id="c1",
+            name=call.name,
+            output=json.dumps(payload),
+            succeeded=True,
+            sequence=1,
+        )
+        report = Report(
+            output=None,
+            status=AgentRunStatus.COMPLETED,
+            tool_calls=(call,),
+            tool_results=(result,),
+            turns=1,
+        )
+        run = AgentRun(
+            run_id="integration1",
+            input_text="input",
+            max_turns=6,
+            status=AgentRunStatus.COMPLETED,
+            started_at=now,
+            completed_at=now,
+            tool_calls=(call,),
+            tool_results=(result,),
+            report=report,
+            domain="dd",
+            registered_tools=(call.name,),
+        )
+
+        async def stream(*args, **kwargs):
+            yield {"type": "run.started", "run_id": run.run_id}
+            yield {
+                "type": "tool.selected",
+                "call_id": "c1",
+                "tool_name": call.name,
+                "sequence": 1,
+            }
+            yield {"type": "tool.completed", "call_id": "c1", "tool_name": call.name}
+            yield {"type": "report.completed", "run_id": run.run_id, "run": run}
+
+        with patch(
+            "ai_agent.domain.service.due_diligence.AgentExecutionService.stream", stream
+        ):
+            response = self.client.post(
+                reverse("agt:dd"),
+                {"company": "会社", "location": "東京", "purpose": "取引"},
+            )
+            body = b"".join(response.streaming_content).decode()
+        self.assertIn("report.completed", body)
+        self.assertNotIn("secret", body)
+        record = ExecutionObservation.objects.get(pk=run.run_id)
+        self.assertNotIn("secret", str(record.evidence))
+        page = self.client.get(reverse("agt:dd_result", args=[run.run_id]))
+        self.assertContains(page, "https://example.com/good")
+        self.assertNotContains(page, "secret")
+        self.assertContains(
+            self.client.get(reverse("agt:evaluation") + "?domain=dd"), "integration1"
+        )
