@@ -3,10 +3,10 @@
 {% block content %}
 <main class="container py-4">
 <h1>取引先の公開情報調査</h1>
-<p>企業名と所在地をもとに、法人実在性、許認可・行政処分、企業公式情報、報道・評判を調べます。検索結果は人による照合が必要です。</p>
+<p>OpenAI Agents が入力内容に応じて調査ツールを選び、法人実在性、許認可・行政処分、企業公式情報、報道・評判を検索します。検索結果は人による照合が必要です。</p>
 <p>Agent と Web 検索は有料 API を使用します。検索は最大4回です。実行は管理者に限られます。</p>
-<form method="post" id="dd-form">{% csrf_token %}
-{% for field in form %}<div class="mb-3"><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label> {{ field }} {{ field.errors }}</div>{% endfor %}
+<form method="post" id="dd-form" class="col-12 col-lg-8">{% csrf_token %}
+{% for field in form %}<div class="mb-3"><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}{% for error in field.errors %}<div class="text-danger">{{ error }}</div>{% endfor %}</div>{% endfor %}
 <button class="btn btn-primary" {% if not user.is_superuser %}disabled{% endif %}>調査を開始</button>
 {% if not user.is_superuser %}<p>管理者権限が必要なため、調査を開始できません。</p>{% endif %}
 </form>

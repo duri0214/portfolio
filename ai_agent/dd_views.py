@@ -12,9 +12,36 @@ from ai_agent.domain.service.due_diligence import DueDiligenceService
 
 
 class DueDiligenceForm(forms.Form):
-    company = forms.CharField(label="企業名", max_length=100, strip=True)
-    location = forms.CharField(label="所在地", max_length=100, strip=True)
-    purpose = forms.CharField(label="調査目的・調査項目", max_length=100, strip=True)
+    company = forms.CharField(
+        label="企業名",
+        max_length=100,
+        strip=True,
+        widget=forms.TextInput(
+            attrs={"class": "form-control", "placeholder": "例：株式会社カインズ"}
+        ),
+        help_text="調査する法人の正式名称を入力してください。",
+    )
+    location = forms.CharField(
+        label="所在地",
+        max_length=100,
+        strip=True,
+        widget=forms.TextInput(
+            attrs={"class": "form-control", "placeholder": "例：埼玉県本庄市"}
+        ),
+        help_text="同名の別会社と区別するため、本社などの所在地を入力してください。都道府県・市区町村までで構いません。",
+    )
+    purpose = forms.CharField(
+        label="調査目的・確認したいこと",
+        max_length=100,
+        strip=True,
+        widget=forms.TextInput(
+            attrs={
+                "class": "form-control",
+                "placeholder": "例：リフォームの依頼前に事業内容や行政処分を確認したい",
+            }
+        ),
+        help_text="調査する理由や気になる項目を具体的に入力してください。信用できるかの最終判断は人が行います。",
+    )
 
 
 class DueDiligenceView(View):
