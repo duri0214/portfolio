@@ -110,7 +110,7 @@ pydantic_core==2.41.5
 Pygments==2.19.2
 PyJWT==2.10.1
 pyparsing==3.2.5
-pypdf==6.4.2
+pypdf==6.21.4
 PyPika==0.48.9
 pyproject_hooks==1.2.0
 pyreadline3==3.5.4
