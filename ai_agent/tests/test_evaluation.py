@@ -1,4 +1,4 @@
-﻿from datetime import datetime, timezone
+from datetime import datetime, timezone
 from types import SimpleNamespace
 
 from django.contrib.auth import get_user_model
@@ -62,7 +62,7 @@ class EvaluationTest(TestCase):
         self.assertIsNone(record.calls[0]["succeeded"])
 
     def test_dd_sources_can_be_traced_to_run(self):
-        """入力: DDの検索参照と引用。処理: 保存・画面表示。期待値: URLと実行に辿れる。"""
+        """入力: 取引先調査の検索参照と引用。処理: 保存・画面表示。期待値: URLと実行に辿れる。"""
         now = datetime.now(timezone.utc)
         run = SimpleNamespace(
             run_id="dd-1",
@@ -75,7 +75,7 @@ class EvaluationTest(TestCase):
         )
         ObservationRepository.finish(
             run,
-            "dd",
+            "due_diligence",
             "model",
             ["search"],
             evidence=[
@@ -91,14 +91,16 @@ class EvaluationTest(TestCase):
                     "topic": "法人",
                     "call_id": "c",
                 },
-                {"kind": "unconfirmed", "topic": "許認可"},
+                {"kind": "unconfirmed", "topic": "行政処分"},
             ],
         )
         admin = get_user_model().objects.create_superuser(
             username="admin", password="x"
         )
         self.client.force_login(admin)
-        response = self.client.get(reverse("agt:evaluation"), {"domain": "dd"})
+        response = self.client.get(
+            reverse("agt:evaluation"), {"domain": "due_diligence"}
+        )
         self.assertContains(response, "example.co.jp")
         self.assertContains(response, "https://www.example.co.jp/source")
         self.assertContains(response, 'href="#run-dd-1"')
@@ -124,7 +126,7 @@ class EvaluationTest(TestCase):
         )
         ObservationRepository.finish(
             run,
-            "dd",
+            "due_diligence",
             "model",
             ["search"],
             evidence=[
@@ -138,7 +140,7 @@ class EvaluationTest(TestCase):
                     "url": "https://example.com/b#fragmentsecret",
                     "topic": "法人",
                 },
-                {"kind": "unconfirmed", "topic": "許認可"},
+                {"kind": "unconfirmed", "topic": "行政処分"},
             ],
         )
         record = ExecutionObservation.objects.get(pk="dd-query")
@@ -149,11 +151,29 @@ class EvaluationTest(TestCase):
             username="query-admin", password="x"
         )
         self.client.force_login(admin)
-        response = self.client.get(reverse("agt:evaluation"), {"domain": "dd"})
+        response = self.client.get(
+            reverse("agt:evaluation"), {"domain": "due_diligence"}
+        )
         self.assertContains(response, "URLは安全性を確認できないため利用不可")
         self.assertContains(response, 'href="#run-dd-query"')
         self.assertNotContains(response, "secretvalue")
         self.assertNotContains(response, "fragmentsecret")
+
+    def test_public_corporate_number_link_is_preserved(self):
+        """入力: 法人番号と追跡クエリ。処理: 出典保存。期待値: 法人番号を保持し追跡情報を除く。"""
+        item = ObservationRepository._evidence(
+            [
+                {
+                    "kind": "citation",
+                    "url": "https://info.gbiz.go.jp/hojin/ichiran?hojinBango=1234567890123&utm_source=other",
+                    "topic": "法人",
+                }
+            ]
+        )[0]
+        self.assertEqual(
+            item["url"],
+            "https://info.gbiz.go.jp/hojin/ichiran?hojinBango=1234567890123",
+        )
 
     def test_invalid_dates_are_rejected(self):
         """入力: 無効な日付や逆転した期間。処理: 評価画面を表示。期待値: 400を返す。"""

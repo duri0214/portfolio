@@ -2,7 +2,7 @@ from django.db import models
 
 
 class ExecutionObservation(models.Model):
-    """Agent実行の評価用記録。入出力本文は保存しない。
+    """Agent実行の評価用記録。取引先調査の出典付き調査結果を保存する。
 
     Attributes:
         run_id: 実行ID。
@@ -15,7 +15,9 @@ class ExecutionObservation(models.Model):
         calls: Tool呼び出しと結果状態。
         expected_chain: 期待Chain。
         usage: 利用量（取得できた場合のみ）。
-        evidence: DDの根拠と出典。
+        evidence: 取引先調査の根拠と出典。
+        due_diligence_findings: 取引先調査の出典付き調査結果。
+        investigation_input: 再調査に使う企業名・所在地・目的。
     """
 
     run_id = models.CharField("実行ID", max_length=64, primary_key=True)
@@ -29,3 +31,5 @@ class ExecutionObservation(models.Model):
     expected_chain = models.JSONField("期待Chain", null=True)
     usage = models.JSONField("利用量", null=True)
     evidence = models.JSONField("出典と根拠", default=list)
+    due_diligence_findings = models.JSONField("取引先調査結果", default=list)
+    investigation_input = models.JSONField("取引先調査の入力", default=dict)

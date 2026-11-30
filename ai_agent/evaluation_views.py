@@ -38,7 +38,7 @@ class EvaluationView(TemplateView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         domain = self.request.GET.get("domain", "game")
-        if domain not in {"game", "dd"}:
+        if domain not in {"game", "due_diligence"}:
             domain = "game"
         start_text = self.request.GET.get("start", "")
         end_text = self.request.GET.get("end", "")
@@ -47,7 +47,9 @@ class EvaluationView(TemplateView):
         status = self.request.GET.get("status", "")
         records = ObservationRepository.list(domain, start, end, status)
         sources, cited_topics, topics = (
-            ObservationService.sources(records) if domain == "dd" else ([], 0, 0)
+            ObservationService.sources(records)
+            if domain == "due_diligence"
+            else ([], 0, 0)
         )
         context.update(
             domain=domain,

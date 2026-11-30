@@ -1,0 +1,62 @@
+{% extends "ai_agent/base.html" %}
+{% load static %}
+{% block content %}
+<style>
+  .investigation-tab-content { display: grid; }
+  .investigation-tab-content > .tab-pane { display: block; grid-area: 1 / 1; visibility: hidden; }
+  .investigation-tab-content > .tab-pane.active { visibility: visible; }
+</style>
+<main class="container py-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+    <div><h1 class="h2 mb-2">調査結果</h1><p class="text-body-secondary mb-0">初回取得日時: {{ record.completed_at|default:"未取得" }}　/　実行 ID: {{ record.run_id }}</p></div>
+    <a class="btn btn-outline-primary" href="{% url 'agt:due_diligence' %}">新しい調査</a>
+  </div>
+  <div class="alert alert-info" role="note"><strong>確認が必要です</strong><br>検索参照は候補であり、最終引用や調査結果の確認とは異なります。出典と法人の一致は人が確認してください。検索結果がないことは該当なしを意味しません。出典の更新日・対象期間は未取得です。</div>
+  <p>初回 Agent の実行状態:
+    {% if record.status == 'completed' %}<span class="badge text-bg-success">完了</span>
+    {% elif record.status == 'running' %}<span class="badge text-bg-primary">実行中</span>
+    {% elif record.status == 'blocked' %}<span class="badge text-bg-warning">遮断</span>
+    {% elif record.status == 'timed_out' %}<span class="badge text-bg-danger">タイムアウト</span>
+    {% elif record.status == 'failed' %}<span class="badge text-bg-danger">失敗</span>
+    {% elif record.status == 'interrupted' %}<span class="badge text-bg-warning">中断</span>
+    {% elif record.status == 'max_turns_exceeded' %}<span class="badge text-bg-warning">上限到達</span>
+    {% else %}<span class="badge text-bg-secondary">{{ record.status }}</span>{% endif %}
+  </p>
+  <ul class="nav nav-tabs" role="tablist" aria-label="調査項目">
+    {% for finding in findings %}
+    <li class="nav-item" role="presentation"><button class="nav-link{% if forloop.first %} active{% endif %}" id="finding-tab-{{ forloop.counter }}" data-bs-toggle="tab" data-bs-target="#finding-panel-{{ forloop.counter }}" type="button" role="tab" aria-controls="finding-panel-{{ forloop.counter }}" aria-selected="{% if forloop.first %}true{% else %}false{% endif %}">{{ finding.topic }}</button></li>
+    {% endfor %}
+  </ul>
+  <div class="tab-content investigation-tab-content border border-top-0 rounded-bottom p-3 p-md-4">
+    {% for finding in findings %}
+    <section class="tab-pane fade{% if forloop.first %} show active{% endif %}" id="finding-panel-{{ forloop.counter }}" role="tabpanel" aria-labelledby="finding-tab-{{ forloop.counter }}" tabindex="0">
+        {% for summary in finding.summaries %}<div class="mb-3"><span class="badge {% if summary.status == 'found' %}text-bg-primary{% else %}text-bg-secondary{% endif %}">{% if summary.status == 'found' %}{% if finding.shared_search == '報道・評判' %}出典候補あり{% else %}情報あり{% endif %}{% else %}情報不足{% endif %}</span>{% if finding.topic == '行政処分' and summary.sanction_summary or finding.topic == '報道・企業発表' and summary.news_summary or finding.topic == '口コミ・評判' and summary.reputation_summary %} <span class="badge text-bg-warning">AI要約・出典未照合</span>{% endif %}{% if finding.topic == '報道・企業発表' and summary.news_summary %} <span class="badge text-bg-light border">{% if summary.news_kind == 'press_release' %}企業発表{% else %}報道{% endif %}</span>{% endif %}{% if finding.topic == '行政処分' %}<div class="mt-2">{% if summary.sanction_summary %}<p class="mb-1">{{ summary.sanction_summary }}</p><a href="{{ summary.sanction_url }}" target="_blank" rel="noopener noreferrer">出典を見る</a>{% else %}<p class="text-body-secondary mb-1">出典付きの個別結果はありません。</p>{% endif %}</div>
+        {% elif finding.topic == '報道・企業発表' %}<div class="mt-2">{% if summary.news_summary %}<p class="mb-1">{{ summary.news_summary }}</p><a href="{{ summary.news_url }}" target="_blank" rel="noopener noreferrer">出典を見る</a>{% else %}<p class="text-body-secondary mb-1">出典付きの個別結果はありません。</p>{% endif %}</div>{% elif finding.topic == '口コミ・評判' %}<div class="mt-2">{% if summary.reputation_summary %}{% if summary.reputation_score %}<p class="mt-0 mb-2"><strong class="fs-4 text-primary">{{ summary.reputation_score }} <span class="fs-6">/ {{ summary.reputation_scale }}</span></strong> {% if summary.reputation_stars %}<span class="text-warning" role="img" aria-label="5点満点中 {{ summary.reputation_score }} 点。星の小数部分は半星で表示">{% for star in summary.reputation_stars %}<i class="{% if star == 'full' %}fas fa-star{% elif star == 'half' %}fas fa-star-half-alt{% else %}far fa-star{% endif %}" aria-hidden="true"></i>{% endfor %}</span>{% endif %} <span class="small text-body-secondary">出典に記載された尺度・AI抽出</span></p>{% endif %}<p class="mb-1">{{ summary.reputation_summary }}</p><a href="{{ summary.reputation_url }}" target="_blank" rel="noopener noreferrer">出典を見る</a>{% else %}<p class="text-body-secondary mb-1">同一企業・サービスについての出典付き個別結果はありません。</p>{% endif %}</div>{% else %}<p class="mt-2 mb-1">{{ summary.conclusion }}</p>{% endif %}{% if summary.corporate_number %}<p class="mb-0">法人番号: <a href="{{ summary.corporate_url }}" target="_blank" rel="noopener noreferrer">{{ summary.corporate_number }}</a>{% if summary.is_gbiz_source %} <a class="badge text-bg-light border" href="{{ summary.corporate_url }}" target="_blank" rel="noopener noreferrer">出典: gBizINFO（経済産業省）</a>{% endif %}</p>{% if summary.is_gbiz_source %}<p class="form-text mb-0">法人番号とリンク URL の番号が一致しています。法人名・所在地はリンク先で照合してください。</p>{% endif %}{% endif %}{% if finding.topic == '法人実在性' %}<div class="mt-3">{% if summary.tdb_url %}<a href="{{ summary.tdb_url }}" target="_blank" rel="noopener noreferrer">帝国データバンクで企業情報を検索</a><p class="form-text mb-0">掲載の有無や会社情報の購入はリンク先でご確認ください。会社情報は有料の場合があります。</p>{% else %}<p class="form-text mb-0">法人番号を確認できなかったため、帝国データバンクの検索リンクを作成できませんでした。</p>{% endif %}</div>{% endif %}</div>{% empty %}<p class="text-body-secondary">構造化された調査結果はありません。</p>{% endfor %}
+        <p class="small text-body-secondary">法人名・所在地と出典内容を照合してください。</p>
+        {% for call in finding.calls %}<p class="mb-2 small">{% if call.origin == 'retry' %}再調査{% else %}検索{% endif %}: {% if call.succeeded == None %}<strong>結果未観測</strong>{% elif call.succeeded %}<strong class="text-success">完了</strong>{% elif call.has_sources %}<strong class="text-warning-emphasis">参照を取得・応答未完了</strong> — {{ call.reason|default:"詳細は記録されていません" }}{% else %}<strong class="text-danger">失敗・未完了</strong> — {{ call.reason|default:"詳細は記録されていません" }}{% endif %}</p>{% empty %}<p class="small">検索: 未実行</p>{% endfor %}
+        <details><summary class="text-primary">{% if finding.shared_search %}{{ finding.shared_search }}共通の{% endif %}出典を表示（{{ finding.sources|length }}件）</summary>
+          <ul class="list-group list-group-flush mt-2">{% for source in finding.sources %}
+            <li class="list-group-item px-0"><span class="badge text-bg-light border me-1">{% if source.kind == 'citation' %}最終引用{% else %}検索参照{% endif %}</span> {% if source.url %}<a href="{{ source.url }}" target="_blank" rel="noopener noreferrer" class="text-break">{{ source.url|truncatechars:85 }}</a>{% else %}{{ source.host }}（URLは利用不可）{% endif %}</li>
+          {% empty %}<li class="list-group-item px-0 text-body-secondary">出典は観測されていません。</li>{% endfor %}</ul>
+        </details>
+        {% if finding.can_retry and record.status != 'running' %}
+        <form class="investigation-retry mt-4" action="{% url 'agt:due_diligence_retry' record.run_id %}" method="post">
+          {% csrf_token %}<input type="hidden" name="target" value="{{ finding.retry_key }}">
+          {% if not record.investigation_input.company %}
+          <p class="small text-body-secondary mb-2">この調査には対象情報が保存されていません。元の調査と同じ企業名・所在地を入力してください。</p>
+          <div class="row g-2 mb-2">
+            <div class="col-md-6"><label class="form-label" for="retry-company-{{ forloop.counter }}">企業名</label><input class="form-control" id="retry-company-{{ forloop.counter }}" name="company" maxlength="100" required></div>
+            <div class="col-md-6"><label class="form-label" for="retry-location-{{ forloop.counter }}">所在地</label><input class="form-control" id="retry-location-{{ forloop.counter }}" name="location" maxlength="100" required></div>
+          </div>
+          {% endif %}
+          <button class="btn btn-outline-primary" type="submit"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i><span class="spinner-border spinner-border-sm d-none" aria-hidden="true"></span> <span class="retry-label">もう一度調べる</span></button>
+          <span class="small text-body-secondary ms-2">再調査には API 費用がかかります。</span>
+          <p class="small mt-2 mb-0" role="status" aria-live="polite"></p>
+        </form>
+        {% endif %}
+    </section>{% endfor %}
+  </div>
+  <p class="mt-4"><a href="{% url 'agt:evaluation' %}?domain=due_diligence#run-{{ record.run_id }}">評価画面の実行記録を見る</a></p>
+</main>
+<script src="{% static 'ai_agent/investigation_retry.js' %}" defer></script>
+{% endblock %}
