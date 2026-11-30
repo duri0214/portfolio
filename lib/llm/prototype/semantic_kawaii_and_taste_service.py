@@ -20,7 +20,7 @@ import logging
 from datetime import datetime
 import numpy as np
 import pandas as pd
-import tweepy
+import requests
 from dotenv import load_dotenv
 from sentence_transformers import SentenceTransformer
 from sklearn.metrics.pairwise import cosine_similarity
@@ -48,7 +48,7 @@ class SemanticKawaiiAndTasteService:
         if not bearer_token:
             logger.warning("TWITTER_BEARER_TOKEN is not set.")
 
-        self.twitter_client = tweepy.Client(bearer_token=bearer_token)
+        self.bearer_token = bearer_token
         # 文埋め込みモデルのロード
         self.embedding_model = SentenceTransformer(
             "sentence-transformers/all-MiniLM-L6-v2"
@@ -61,19 +61,22 @@ class SemanticKawaiiAndTasteService:
         tweets = []
         try:
             # Free tier 制限対策: max_results は 10 固定
-            max_results = 10
-            resp = self.twitter_client.search_recent_tweets(
-                query=query,
-                tweet_fields=["text", "lang"],
-                max_results=max_results,
+            resp = requests.get(
+                "https://api.twitter.com/2/tweets/search/recent",
+                headers={"Authorization": f"Bearer {self.bearer_token}"},
+                params={"query": query, "tweet.fields": "text,lang", "max_results": 10},
+                timeout=30,
             )
+            resp.raise_for_status()
 
-            if resp.data:
-                for t in resp.data:
-                    if t.lang == "ja":
-                        cleaned = self._clean_text(t.text)
-                        tweets.append(TweetText(text=cleaned))
-        except tweepy.TooManyRequests as tmr_error:
+            for tweet in resp.json().get("data", []):
+                if tweet.get("lang") == "ja":
+                    cleaned = self._clean_text(tweet["text"])
+                    tweets.append(TweetText(text=cleaned))
+        except requests.HTTPError as tmr_error:
+            if tmr_error.response is None or tmr_error.response.status_code != 429:
+                logger.error(f"Error fetching tweets for {category}: {tmr_error}")
+                raise
             reset_time_str = "Unknown"
             remaining_seconds = "Unknown"
 
