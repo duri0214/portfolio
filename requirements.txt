@@ -79,7 +79,7 @@ multidict==6.9.1
 mypy_extensions==1.1.0
 mysqlclient==2.2.7
 numpy==2.3.5
-oauthlib==3.3.1
+oauthlib==4.0.1
 onnxruntime==1.23.2
 openai==2.14.0
 openai-agents==0.6.4
@@ -151,7 +151,6 @@ sympy==1.14.0
 tenacity==9.1.2
 tokenizers==0.22.1
 tqdm==4.67.1
-tweepy==4.16.0
 truststore==0.10.4
 typer==0.20.1
 typer-slim==0.20.1
