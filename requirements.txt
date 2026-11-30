@@ -166,7 +166,7 @@ watchfiles==1.1.1
 websocket-client==1.9.0
 websockets==15.0.1
 wrapt==2.0.1
-yarl==1.22.0
+yarl==1.25.1
 yfinance==1.0
 zipp==3.23.0
 zstandard==0.25.0
