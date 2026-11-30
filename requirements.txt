@@ -108,7 +108,7 @@ pydantic==2.12.5
 pydantic-settings==2.14.2
 pydantic_core==2.41.5
 Pygments==2.19.2
-PyJWT==2.10.1
+PyJWT==2.15.0
 pyparsing==3.2.5
 pypdf==6.21.4
 PyPika==0.48.9
