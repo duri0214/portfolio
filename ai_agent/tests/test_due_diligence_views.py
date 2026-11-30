@@ -93,6 +93,12 @@ class DueDiligenceViewTest(TestCase):
         self.assertContains(response, "出典: gBizINFO（経済産業省）")
         self.assertContains(
             response,
+            '<a class="badge text-bg-light border" href="https://info.gbiz.go.jp/hojin/ichiran?hojinBango=1234567890123" target="_blank" rel="noopener noreferrer">出典: gBizINFO（経済産業省）</a>',
+            html=True,
+        )
+        self.assertNotContains(response, "gBizINFO は経済産業省の法人情報サイトです")
+        self.assertContains(
+            response,
             "https://www.tdb.co.jp/service/u/1005.jsp?companyNumber=1234567890123",
         )
         self.assertContains(
