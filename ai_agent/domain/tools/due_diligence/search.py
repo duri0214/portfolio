@@ -6,16 +6,16 @@ import logging
 from typing import Any
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
-from agents import function_tool
 from openai import AsyncOpenAI
 
 from ai_agent.domain.dataprovider.gbiz import GbizCorporateLookup
+from ai_agent.domain.tools.function_tools import FunctionToolSet
 from lib.llm.valueobject.config import ModelDefaults
 
 logger = logging.getLogger(__name__)
 
 
-class DueDiligenceTools:
+class DueDiligenceTools(FunctionToolSet):
     """一回の調査で実行する公開情報検索と検索回数を管理する。
 
     Agent は function_tools() で登録された4種類の Tool のうち、依頼に必要な
@@ -385,15 +385,12 @@ class DueDiligenceTools:
 
         一覧の順序は実行順を指定しない。Agent が必要な Tool を選んで呼び出す。
         """
-        tools = [
-            function_tool(handler)
-            for handler in (
+        return self._function_tools(
+            (
                 self.corporate_identity,
                 self.administrative_sanctions,
                 self.official_information,
                 self.news_and_reputation,
-            )
-        ]
-        for tool in tools:
-            tool.agent_domain = "due_diligence"
-        return tools
+            ),
+            "due_diligence",
+        )

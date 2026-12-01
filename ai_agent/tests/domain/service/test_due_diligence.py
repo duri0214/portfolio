@@ -29,6 +29,23 @@ async def _run_investigation(runner):
 class DueDiligenceTest(TransactionTestCase):
     """取引先調査の検索制限と観測保存を確認する。"""
 
+    def test_registered_tools_have_expected_names_and_domain(self):
+        """入力: 調査用Tool群。処理: Toolを生成。期待値: 4種類の名前とドメインが維持される。"""
+        tools = DueDiligenceTools(
+            "会社", "東京", "取引", client=object()
+        ).function_tools()
+
+        self.assertEqual(
+            [tool.name for tool in tools],
+            [
+                "corporate_identity",
+                "administrative_sanctions",
+                "official_information",
+                "news_and_reputation",
+            ],
+        )
+        self.assertTrue(all(tool.agent_domain == "due_diligence" for tool in tools))
+
     def test_pending_response_is_retrieved_until_completion(self):
         """入力: 進行中の応答と完了応答。処理: 調査。期待値: 同じ応答を取得して完了まで待つ。"""
         pending = SimpleNamespace(status="in_progress", id="response-1")

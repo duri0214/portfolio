@@ -3,11 +3,11 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from agents import function_tool
 from agents.tool_guardrails import ToolGuardrailFunctionOutput, ToolInputGuardrail
 
 from ai_agent.domain.service.game import GameService
 from ai_agent.domain.service.safety import SafetyPolicy
+from ai_agent.domain.tools.function_tools import FunctionToolSet
 from ai_agent.domain.valueobject.game import GameState
 from ai_agent.domain.valueobject.safety import GuardrailResult, GuardrailStage
 from ai_agent.domain.valueobject.skill_tool import (
@@ -121,7 +121,7 @@ class SkillToolCatalog:
             ) from error
 
 
-class GameToolSet:
+class GameToolSet(FunctionToolSet):
     """GameServiceをSDK Function Toolへ変換するアダプター。
 
     Attributes:
@@ -197,13 +197,10 @@ class GameToolSet:
             name="game_tool_input",
         )
         tool_output_guardrail = self.safety_policy.tool_output_guardrail()
-        tools = []
-        for handler in handlers:
-            tool = function_tool(handler)
-            tool.agent_domain = "skill_chain_game"
+        tools = self._function_tools(handlers, "skill_chain_game")
+        for tool in tools:
             tool.tool_input_guardrails = [tool_input_guardrail]
             tool.tool_output_guardrails = [tool_output_guardrail]
-            tools.append(tool)
         return tools
 
     def _validate_tool_arguments(
