@@ -17,7 +17,7 @@
 <section class="card mb-4" aria-labelledby="usage-chart-title">
 <div class="card-body"><h2 id="usage-chart-title" class="h4">Tool 使用率チャート</h2>
 <p class="text-body-secondary">各 Tool が登録されていた実行のうち、選択された実行の割合です。0〜100% の共通目盛りで、値が大きいほど優れているという意味ではありません。利用者による再調査は集計に含めません。</p>
-<div class="row align-items-center g-3"><div class="col-md-7"><div id="usage-chart" role="img" aria-label="Tool ごとの使用率。詳細な数値は下の表を参照してください。"></div></div><div class="col-md-5"><ol id="usage-chart-legend" class="ps-4 mb-0"></ol></div></div>
+<div class="row align-items-center g-3"><div class="col-md-7"><div id="usage-chart" role="img" aria-label="Tool ごとの使用率。詳細な数値は下の表を参照してください。"></div></div><div class="col-md-5"><ol id="usage-chart-legend" class="list-unstyled mb-0"></ol></div></div>
 <p id="usage-chart-message" class="text-body-secondary mb-0" hidden></p>
 </div></section>
 {{ rows|json_script:"usage-chart-data" }}
