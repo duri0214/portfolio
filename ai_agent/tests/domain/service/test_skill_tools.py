@@ -1,5 +1,6 @@
 import asyncio
 from datetime import datetime, timezone
+from types import SimpleNamespace
 
 from django.test import SimpleTestCase
 
@@ -85,6 +86,30 @@ class SkillToolCatalogTest(SimpleTestCase):
             {definition.name for definition in SkillToolCatalog.definitions()},
         )
         self.assertEqual(len(tools), 6)
+        self.assertTrue(all(tool.agent_domain == "skill_chain_game" for tool in tools))
+
+    def test_registered_tools_apply_input_and_output_guardrails(self):
+        """入力: 登録済みToolへの不正な引数と危険な出力。
+
+        処理: 各Toolに付いたガードレールを実行する。
+        期待値: 入力と出力の両方を拒否する。
+        """
+        for tool in GameToolSet().function_tools():
+            with self.subTest(tool=tool.name):
+                context = SimpleNamespace(
+                    tool_name=tool.name,
+                    tool_arguments='{"target_mondai_id": "unknown"}',
+                )
+                input_data = SimpleNamespace(context=context)
+                output_data = SimpleNamespace(context=context, output="rm -rf /")
+                input_result = asyncio.run(
+                    tool.tool_input_guardrails[0].run(input_data)
+                )
+                output_result = asyncio.run(
+                    tool.tool_output_guardrails[0].run(output_data)
+                )
+                self.assertEqual(input_result.behavior["type"], "raise_exception")
+                self.assertEqual(output_result.behavior["type"], "raise_exception")
 
     def test_game_agent_registers_all_skill_tools(self):
         """
