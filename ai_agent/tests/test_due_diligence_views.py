@@ -52,6 +52,37 @@ class DueDiligenceViewTest(TestCase):
         self.assertEqual(response.status_code, 400)
         self.assertContains(response, "確認したい項目を選ぶか", status_code=400)
 
+    def test_unconfirmed_company_shows_formal_name_suggestion(self):
+        """入力: 略称と正式名称の未確認結果。処理: 結果を表示。期待値: 正式名称の確認と適切な入力例を案内する。"""
+        record = ExecutionObservation.objects.create(
+            run_id="unconfirmed-name",
+            domain="due_diligence",
+            model_name="model",
+            started_at=timezone.now(),
+            completed_at=timezone.now(),
+            status="completed",
+            registered_tools=[],
+            calls=[],
+            investigation_input={"company": "カインズ"},
+            due_diligence_findings=[
+                {
+                    "topic": "法人実在性",
+                    "status": "insufficient",
+                    "conclusion": "法人番号を確認できませんでした。",
+                }
+            ],
+        )
+        self.client.force_login(self.admin)
+        url = reverse("agt:due_diligence_result", args=[record.run_id])
+        response = self.client.get(url)
+        self.assertContains(response, "株式会社カインズ")
+        self.assertContains(response, "法人格を含む正式名称を確認して")
+        record.investigation_input = {"company": "株式会社カインズ"}
+        record.save(update_fields=["investigation_input"])
+        response = self.client.get(url)
+        self.assertContains(response, "法人格を含む正式名称を確認して")
+        self.assertNotContains(response, "株式会社株式会社カインズ")
+
     def test_saved_result_requires_admin_and_does_not_execute(self):
         """入力: 保存済み取引先調査 観測。処理: 結果を再表示。期待値: 権限を検証し Agent を再実行しない。"""
         ExecutionObservation.objects.create(
