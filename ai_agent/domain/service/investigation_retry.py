@@ -18,7 +18,17 @@ class InvestigationRetry:
     }
 
     @classmethod
-    async def search(cls, target, company, location, purpose, call_id, *, client=None):
+    async def search(
+        cls,
+        target,
+        company,
+        location,
+        purpose,
+        call_id,
+        *,
+        client=None,
+        corporate_number="",
+    ):
         """指定項目を検索し、結果と検証済みの構造化結果を返す。"""
         topic, tool_name = cls.TARGETS[target]
         policy = SafetyPolicy()
@@ -26,7 +36,9 @@ class InvestigationRetry:
             f"企業名: {company}\n所在地: {location}\n調査目的: {purpose}"
         ).allowed:
             return {"success": False, "reason": "入力を確認してください"}, None
-        tools = DueDiligenceTools(company, location, purpose, client)
+        tools = DueDiligenceTools(
+            company, location, purpose, client, corporate_number=corporate_number
+        )
         if target in {"news", "reputation"}:
             result = await tools._search(
                 topic, "対象法人の公開情報と出典を確認する。", focus=target

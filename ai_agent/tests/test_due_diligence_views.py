@@ -5,6 +5,7 @@ from datetime import datetime, timezone as utc_timezone
 from unittest.mock import patch
 
 from django.apps import apps
+from django.core import signing
 from django.contrib.auth import get_user_model
 from django.db import connection
 from types import SimpleNamespace
@@ -462,8 +463,14 @@ class DueDiligenceIntegrationTest(TransactionTestCase):
             response = self.client.post(
                 reverse("agt:due_diligence"),
                 {
-                    "company": "会社",
-                    "location": "東京",
+                    "candidate": signing.dumps(
+                        {
+                            "company": "会社",
+                            "location": "東京",
+                            "corporate_number": "1234567890123",
+                        },
+                        salt="due-diligence-candidate",
+                    ),
                     "topics": ["行政処分", "口コミ・評判"],
                     "purpose": "施工の評判",
                 },
@@ -478,6 +485,7 @@ class DueDiligenceIntegrationTest(TransactionTestCase):
             {
                 "company": "会社",
                 "location": "東京",
+                "corporate_number": "1234567890123",
                 "purpose": "行政処分、口コミ・評判。施工の評判",
             },
         )

@@ -32,7 +32,9 @@ class DueDiligenceService:
         self.client = client
         self.runner = runner
 
-    async def stream(self, company: str, location: str, purpose: str):
+    async def stream(
+        self, company: str, location: str, purpose: str, corporate_number: str = ""
+    ):
         """調査イベントを配信し、結果を保存する。"""
         values = (company, location, purpose)
         if any(
@@ -43,7 +45,11 @@ class DueDiligenceService:
                 "企業名・所在地・調査目的を各100文字以内で指定してください"
             )
         tools = DueDiligenceTools(
-            company.strip(), location.strip(), purpose.strip(), self.client
+            company.strip(),
+            location.strip(),
+            purpose.strip(),
+            self.client,
+            corporate_number=corporate_number,
         )
         options = {"runner": self.runner} if self.runner is not None else {}
         execution = AgentExecutionService(
@@ -57,7 +63,7 @@ class DueDiligenceService:
             domain="due_diligence",
             **options,
         )
-        input_text = f"企業名: {company}\n所在地: {location}\n調査目的: {purpose}"
+        input_text = f"企業名: {company}\n所在地: {location}\n法人番号: {corporate_number}\n調査目的: {purpose}"
         async for event in execution.stream(
             input_text, max_turns=6, timeout_seconds=90
         ):
@@ -69,6 +75,7 @@ class DueDiligenceService:
                     list(execution.registered_tools),
                     investigation_input={
                         "company": company.strip(),
+                        "corporate_number": corporate_number,
                         "location": location.strip(),
                         "purpose": purpose.strip(),
                     },
