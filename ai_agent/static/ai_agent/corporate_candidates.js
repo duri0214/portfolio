@@ -23,7 +23,7 @@
       line.className = 'mb-1';
       line.append(document.createTextNode(`${label}：`));
       const fieldValue = document.createElement('span');
-      fieldValue.textContent = value || '情報を取得できませんでした';
+      fieldValue.textContent = value || '情報未取得';
       if (!value) fieldValue.className = 'text-body-secondary';
       line.append(fieldValue);
       details.append(line);
