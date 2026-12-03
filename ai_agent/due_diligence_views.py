@@ -7,11 +7,18 @@ from urllib.parse import parse_qs, urlsplit
 from uuid import uuid4
 
 from django import forms
+from django.core import signing
 from django.core.exceptions import PermissionDenied
-from django.http import Http404, JsonResponse, StreamingHttpResponse
+from django.http import (
+    Http404,
+    HttpResponseBadRequest,
+    JsonResponse,
+    StreamingHttpResponse,
+)
 from django.shortcuts import render
 from django.views import View
 
+from ai_agent.domain.dataprovider.gbiz import GbizCorporateLookup
 from ai_agent.domain.repository.observations import ObservationRepository
 from ai_agent.domain.service.due_diligence import DueDiligenceService
 from ai_agent.domain.service.investigation_retry import InvestigationRetry
@@ -30,6 +37,7 @@ class DueDiligenceForm(forms.Form):
         ),
         help_text="調査する法人の正式名称を入力してください。",
     )
+    candidate = forms.CharField(required=False, widget=forms.HiddenInput())
     topics = forms.MultipleChoiceField(
         label="確認したいこと",
         choices=(
@@ -59,6 +67,17 @@ class DueDiligenceForm(forms.Form):
 
     def clean(self):
         cleaned = super().clean()
+        token = cleaned.get("candidate")
+        if token:
+            try:
+                candidate = signing.loads(
+                    token, salt="due-diligence-candidate", max_age=3600
+                )
+                if candidate["company"] != cleaned.get("company"):
+                    raise ValueError
+                cleaned["selected_candidate"] = candidate
+            except (signing.BadSignature, KeyError, TypeError, ValueError):
+                self.add_error("candidate", "選択した法人を再度選んでください。")
         topics = cleaned.get("topics", [])
         detail = cleaned.get("purpose", "")
         if not topics and not detail:
@@ -244,8 +263,13 @@ class DueDiligenceView(View):
                 purpose = (
                     f"{purpose}。{data['purpose']}" if purpose else data["purpose"]
                 )
+            candidate = data.get("selected_candidate", {})
+            options = {"corporate_number": candidate["number"]} if candidate else {}
             iterator = DueDiligenceService().stream(
-                company=data["company"], location="", purpose=purpose
+                company=data["company"],
+                location=candidate.get("location", ""),
+                purpose=purpose,
+                **options,
             )
             run_id = None
             try:
@@ -277,6 +301,81 @@ class DueDiligenceView(View):
         response["Cache-Control"] = "no-store"
         response["X-Accel-Buffering"] = "no"
         return response
+
+
+class CorporateCandidateView(View):
+    def get(self, request, run_id):
+        if not request.user.is_superuser:
+            raise PermissionDenied
+        record = ObservationRepository.get_due_diligence(run_id)
+        if record is None:
+            raise Http404
+        numbers = []
+        for source in record.evidence:
+            if source.get("topic") != "法人実在性" or source.get("kind") not in {
+                "search",
+                "citation",
+            }:
+                continue
+            parts = urlsplit(source.get("url", ""))
+            values = parse_qs(parts.query).get("hojinBango", [])
+            if (
+                parts.scheme == "https"
+                and parts.hostname == "info.gbiz.go.jp"
+                and len(values) == 1
+                and re.fullmatch(r"[0-9]{13}", values[0])
+                and values[0] not in numbers
+            ):
+                numbers.append(values[0])
+
+        async def fetch():
+            return await asyncio.gather(
+                *(GbizCorporateLookup.get_candidate(number) for number in numbers[:10])
+            )
+
+        candidates = asyncio.run(fetch())
+        result = []
+        for candidate in candidates:
+            if candidate and candidate.get("company") and candidate.get("location"):
+                candidate["token"] = signing.dumps(
+                    candidate, salt="due-diligence-candidate"
+                )
+                result.append(candidate)
+        return JsonResponse(
+            {
+                "candidates": result,
+                "incomplete": len(numbers) > 10 or len(result) != len(numbers),
+            }
+        )
+
+    def post(self, request, run_id):
+        if not request.user.is_superuser:
+            raise PermissionDenied
+        record = ObservationRepository.get_due_diligence(run_id)
+        if record is None:
+            raise Http404
+        token = request.POST.get("candidate", "")
+        try:
+            candidate = signing.loads(
+                token, salt="due-diligence-candidate", max_age=3600
+            )
+            url = candidate["url"]
+            if not any(
+                source.get("url") == url and source.get("topic") == "法人実在性"
+                for source in record.evidence
+            ):
+                raise ValueError
+        except (signing.BadSignature, KeyError, TypeError, ValueError):
+            return HttpResponseBadRequest("法人候補を再度選択してください。")
+        form = DueDiligenceForm(
+            initial={"company": candidate["company"], "candidate": token}
+        )
+        form.fields["company"].widget.attrs["readonly"] = True
+        return render(
+            request,
+            "ai_agent/due_diligence.html",
+            {"form": form, "selected_candidate": candidate},
+        )
 
 
 class InvestigationRetryView(View):
@@ -319,6 +418,11 @@ class InvestigationRetryView(View):
                         inputs.get("location", ""),
                         inputs["purpose"],
                         call_id,
+                        **(
+                            {"corporate_number": inputs["corporate_number"]}
+                            if inputs.get("corporate_number")
+                            else {}
+                        ),
                     ),
                     timeout=90,
                 )

@@ -6,10 +6,13 @@
 <p>OpenAI Agents が入力内容に応じて調査ツールを選び、法人実在性、行政処分、企業公式情報、報道・評判を検索します。検索結果は人による照合が必要です。</p>
 <p>Agent と Web 検索は有料 API を使用します。調査 Tool は最大4回（各 Tool の検索は最大2回）です。実行は管理者に限られます。</p>
 <p class="small text-body-secondary">企業名・調査目的は、後から再調査できるよう保存します。</p>
-<form method="post" id="due-diligence-form" class="col-12 col-lg-8">{% csrf_token %}
+{% if selected_candidate %}<p class="alert alert-info">選択した法人：{{ selected_candidate.company }} / {{ selected_candidate.location }} / 法人番号 {{ selected_candidate.number }}</p>{% endif %}
+<form action="{% url 'agt:due_diligence' %}" method="post" id="due-diligence-form" class="col-12 col-lg-8">{% csrf_token %}
 {% for field in form %}
 <div class="mb-3">
-  {% if field.name == 'topics' %}
+  {% if field.name == 'candidate' %}
+  {{ field }}
+  {% elif field.name == 'topics' %}
   <fieldset aria-describedby="topics-help">
     <legend class="fs-6 fw-semibold">{{ field.label }}</legend>
     <div class="row row-cols-1 row-cols-sm-2 g-2">

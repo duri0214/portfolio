@@ -37,6 +37,18 @@
 {% else %}
 <p class="form-text mb-0">法人格を含む正式名称を確認して、<a href="{% url 'agt:due_diligence' %}">新しい調査</a>をお試しください。</p>
 {% endif %}{% endif %}</div>{% endif %}</div>{% empty %}<p class="text-body-secondary">構造化された調査結果はありません。</p>{% endfor %}
+        {% if finding.topic == '法人実在性' and finding.can_retry %}
+        <div class="border rounded p-3 mb-3" id="corporate-candidates" data-url="{% url 'agt:corporate_candidates' record.run_id %}">
+          <button type="button" class="btn btn-outline-secondary" id="load-corporate-candidates">出典から法人候補を表示</button>
+          <p class="form-text">検索で見つかった gBizINFO の法人情報を確認します。</p>
+          <p role="status" id="corporate-candidate-status"></p>
+          <form method="post" action="{% url 'agt:corporate_candidates' record.run_id %}" id="corporate-candidate-form" hidden>{% csrf_token %}
+            <label class="form-label" for="corporate-candidate-select">調査対象の法人</label>
+            <select class="form-select mb-2" name="candidate" id="corporate-candidate-select" required><option value="">法人を選択してください</option></select>
+            <button class="btn btn-primary" type="submit">この法人を調査</button>
+          </form>
+        </div>
+        {% endif %}
         <p class="small text-body-secondary">法人名・所在地と出典内容を照合してください。</p>
         {% for call in finding.calls %}<p class="mb-2 small">{% if call.origin == 'retry' %}再調査{% else %}検索{% endif %}: {% if call.succeeded == None %}<strong>結果未観測</strong>{% elif call.succeeded %}<strong class="text-success">完了</strong>{% elif call.has_sources %}<strong class="text-warning-emphasis">参照を取得・応答未完了</strong> — {{ call.reason|default:"詳細は記録されていません" }}{% else %}<strong class="text-danger">失敗・未完了</strong> — {{ call.reason|default:"詳細は記録されていません" }}{% endif %}</p>{% empty %}<p class="small">検索: 未実行</p>{% endfor %}
         <details><summary class="text-primary">{% if finding.shared_search %}{{ finding.shared_search }}共通の{% endif %}出典を表示（{{ finding.sources|length }}件）</summary>
@@ -63,4 +75,5 @@
   <p class="mt-4"><a href="{% url 'agt:evaluation' %}?domain=due_diligence#run-{{ record.run_id }}">評価画面の実行記録を見る</a></p>
 </main>
 <script src="{% static 'ai_agent/investigation_retry.js' %}" defer></script>
+<script src="{% static 'ai_agent/corporate_candidates.js' %}" defer></script>
 {% endblock %}

@@ -473,6 +473,64 @@ class DueDiligenceTest(TransactionTestCase):
             json.loads(result["summary"])["corporate_number"], "3070001006474"
         )
 
+    def test_selected_corporate_number_takes_precedence(self):
+        """入力: 選択済み法人と同名の別法人の出典。処理: 照合。期待値: 選択した法人番号だけを照合する。"""
+        first = "https://info.gbiz.go.jp/hojin/ichiran?hojinBango=3070001006474"
+        second = "https://info.gbiz.go.jp/hojin/ichiran?hojinBango=1010701022299"
+        response = SimpleNamespace(
+            output=[
+                SimpleNamespace(
+                    type="web_search_call",
+                    id="w",
+                    status="completed",
+                    action=SimpleNamespace(sources=[SimpleNamespace(url=second)]),
+                ),
+                SimpleNamespace(
+                    type="message",
+                    content=[
+                        SimpleNamespace(
+                            type="output_text",
+                            text=json.dumps(
+                                {
+                                    "status": "insufficient",
+                                    "conclusion": "未確認",
+                                    "corporate_number": "",
+                                    "corporate_location": "",
+                                    "source_url": second,
+                                }
+                            ),
+                            annotations=[],
+                        )
+                    ],
+                ),
+            ],
+            status="completed",
+            incomplete_details=None,
+        )
+        client = SimpleNamespace(
+            responses=SimpleNamespace(create=AsyncMock(return_value=response))
+        )
+        with patch(
+            "ai_agent.domain.tools.due_diligence.search.GbizCorporateLookup.verify",
+            new_callable=AsyncMock,
+            return_value=first,
+        ) as verify:
+            result = asyncio.run(
+                DueDiligenceTools(
+                    "株式会社カインズ",
+                    "埼玉県本庄市",
+                    "法人情報",
+                    client,
+                    corporate_number="3070001006474",
+                ).corporate_identity()
+            )
+        verify.assert_awaited_once_with(
+            "3070001006474", "株式会社カインズ", "埼玉県本庄市"
+        )
+        self.assertEqual(
+            json.loads(result["summary"])["corporate_number"], "3070001006474"
+        )
+
     def test_corporate_finding_requires_matching_public_citation(self):
         """入力: 法人番号と出典。処理: 調査結果を構造化。期待値: 公的出典と番号が一致するときだけリンクを返す。"""
         payload = {
