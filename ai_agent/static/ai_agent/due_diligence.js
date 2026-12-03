@@ -1,4 +1,5 @@
 (() => {
+  window.addEventListener('pageshow', (event) => { if (event.persisted) window.location.reload(); });
   const form = document.querySelector('#due-diligence-form');
   if (!form) return;
   form.addEventListener('submit', async (event) => {

@@ -1,4 +1,5 @@
 import json
+from datetime import datetime, timezone
 from dataclasses import asdict
 
 from ai_agent.domain.dataprovider.gbiz import GbizCorporateLookup
@@ -70,6 +71,19 @@ class InvestigationRetry:
                             candidate.corporate_number
                         )
                         if corporate and corporate["url"] == candidate.corporate_url:
+                            finding["corporate_details"] = {
+                                key: corporate.get(key, "")
+                                for key in (
+                                    "business",
+                                    "industry",
+                                    "employees",
+                                    "capital",
+                                    "website",
+                                )
+                            }
+                            finding["corporate_details_retrieved_at"] = datetime.now(
+                                timezone.utc
+                            ).isoformat()
                             finding["corporate_name"] = corporate["company"]
                             finding["corporate_location"] = corporate["location"]
             except (TypeError, ValueError, KeyError):

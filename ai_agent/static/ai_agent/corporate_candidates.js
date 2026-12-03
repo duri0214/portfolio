@@ -1,4 +1,5 @@
 (() => {
+  window.addEventListener('pageshow', (event) => { if (event.persisted) window.location.reload(); });
   const container = document.querySelector('#corporate-candidates');
   if (!container) return;
   const button = container.querySelector('#load-corporate-candidates');

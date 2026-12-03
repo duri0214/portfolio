@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from datetime import datetime, timezone
 from dataclasses import asdict, replace
 
 from asgiref.sync import sync_to_async
@@ -180,6 +181,19 @@ class DueDiligenceService:
                                     item.corporate_number
                                 )
                                 if candidate and candidate["url"] == item.corporate_url:
+                                    finding["corporate_details"] = {
+                                        key: candidate.get(key, "")
+                                        for key in (
+                                            "business",
+                                            "industry",
+                                            "employees",
+                                            "capital",
+                                            "website",
+                                        )
+                                    }
+                                    finding["corporate_details_retrieved_at"] = (
+                                        datetime.now(timezone.utc).isoformat()
+                                    )
                                     finding["corporate_name"] = candidate["company"]
                                     finding["corporate_location"] = candidate[
                                         "location"

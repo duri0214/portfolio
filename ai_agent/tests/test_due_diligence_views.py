@@ -204,6 +204,11 @@ class DueDiligenceViewTest(TestCase):
                     "corporate_url": "https://info.gbiz.go.jp/hojin/ichiran?hojinBango=1234567890123",
                     "corporate_name": "株式会社カインズ",
                     "corporate_location": "埼玉県本庄市",
+                    "corporate_details": {
+                        "business": "ホームセンター経営",
+                        "employees": "10,130人",
+                    },
+                    "corporate_details_retrieved_at": "2026-12-03T12:00:00+00:00",
                     "call_id": "c1",
                 }
             ],
@@ -229,6 +234,9 @@ class DueDiligenceViewTest(TestCase):
         self.assertContains(response, "確認した法人情報")
         self.assertContains(response, "株式会社カインズ")
         self.assertContains(response, "本店所在地：埼玉県本庄市")
+        self.assertContains(response, "ホームセンター経営")
+        self.assertContains(response, "10,130人")
+        self.assertContains(response, "情報未取得")
         self.assertContains(response, "出典: gBizINFO（経済産業省）")
         self.assertContains(
             response,
