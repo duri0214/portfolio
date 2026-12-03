@@ -145,17 +145,19 @@ class DueDiligenceViewTest(TestCase):
         self.assertEqual(candidates[0]["matched_terms"], ["ホームセンター"])
         self.assertEqual(candidates[1]["employees"], "")
         self.assertIn("retrieved_at", response.json())
-        selected = self.client.post(url, {"candidate": candidates[0]["token"]})
-        self.assertContains(selected, "法人番号：3070001006474")
-        self.assertContains(selected, 'value="株式会社カインズ"')
-        self.assertContains(selected, "readonly")
-        self.assertContains(selected, "bg-body-secondary")
-        self.assertContains(selected, "法人候補の画面に戻って選び直してください。")
-        self.assertContains(
-            selected,
-            reverse("agt:due_diligence_result", args=[record.run_id])
-            + "#finding-tab-1",
-        )
+        received = []
+
+        async def stream(*args, **kwargs):
+            received.append(kwargs)
+            yield {"type": "report.completed", "run_id": "selected-run"}
+
+        with patch("ai_agent.due_diligence_views.DueDiligenceService.stream", stream):
+            selected = self.client.post(url, {"candidate": candidates[0]["token"]})
+            self.assertEqual(selected.status_code, 200)
+            self.assertIn(b"report.completed", b"".join(selected.streaming_content))
+        self.assertEqual(received[0]["corporate_number"], "3070001006474")
+        self.assertEqual(received[0]["location"], "埼玉県本庄市")
+        self.assertEqual(received[0]["purpose"], "法人情報、ホームセンター")
         self.assertEqual(
             self.client.post(
                 url, {"candidate": candidates[0]["token"] + "x"}

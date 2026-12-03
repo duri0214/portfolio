@@ -83,6 +83,49 @@
       button.disabled = false;
     }
   }
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const submit = form.querySelector('button[type=submit]');
+    const spinner = submit.querySelector('.spinner-border');
+    const label = submit.querySelector('.candidate-submit-label');
+    submit.disabled = true;
+    select.disabled = true;
+    spinner.classList.remove('d-none');
+    label.textContent = '調査中';
+    status.textContent = '選択した法人を調査しています。';
+    try {
+      const body = new FormData(form);
+      body.set('candidate', select.value);
+      const response = await fetch(form.action, {method: 'POST', body});
+      if (!response.ok || !response.body) throw new Error('調査を開始できませんでした。');
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+      while (true) {
+        const {value, done} = await reader.read();
+        buffer += decoder.decode(value || new Uint8Array(), {stream: !done});
+        let index;
+        while ((index = buffer.indexOf('\n\n')) >= 0) {
+          const chunk = buffer.slice(0, index); buffer = buffer.slice(index + 2);
+          if (!chunk.startsWith('data: ')) continue;
+          const data = JSON.parse(chunk.slice(6));
+          if (data.type === 'tool.selected') status.textContent = `${data.tool_name} を選択しました。`;
+          if (data.type === 'report.completed') {
+            window.location.assign(`${container.dataset.resultBase}${encodeURIComponent(data.run_id)}/`);
+            return;
+          }
+        }
+        if (done) break;
+      }
+      throw new Error('通信が中断されました。評価画面で実行状況を確認してください。');
+    } catch (error) {
+      status.textContent = error.message;
+      submit.disabled = false;
+      select.disabled = false;
+      spinner.classList.add('d-none');
+      label.textContent = 'この法人に決定';
+    }
+  });
   button.addEventListener('click', loadCandidates);
   loadCandidates();
 })();

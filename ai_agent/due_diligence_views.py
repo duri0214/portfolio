@@ -240,14 +240,20 @@ class DueDiligenceView(View):
                 request, "ai_agent/due_diligence.html", {"form": form}, status=400
             )
 
+        data = form.cleaned_data
+        return self.stream_investigation(
+            data["company"],
+            data["purpose"] or "取引先の公開情報調査",
+            data.get("selected_candidate", {}),
+        )
+
+    @staticmethod
+    def stream_investigation(company, purpose, candidate):
         def events():
             loop = asyncio.new_event_loop()
-            data = form.cleaned_data
-            purpose = data["purpose"] or "取引先の公開情報調査"
-            candidate = data.get("selected_candidate", {})
             options = {"corporate_number": candidate["number"]} if candidate else {}
             iterator = DueDiligenceService().stream(
-                company=data["company"],
+                company=company,
                 location=candidate.get("location", ""),
                 purpose=purpose,
                 **options,
@@ -353,23 +359,11 @@ class CorporateCandidateView(View):
                 raise ValueError
         except (signing.BadSignature, KeyError, TypeError, ValueError):
             return HttpResponseBadRequest("法人候補を再度選択してください。")
-        form = DueDiligenceForm(
-            initial={"company": candidate["company"], "candidate": token}
-        )
-        form.fields["company"].widget.attrs.update(
-            {"readonly": True, "class": "form-control bg-body-secondary"}
-        )
-        form.fields["company"].help_text = (
-            "選択した法人の名称です。変更する場合は、法人候補の画面に戻って選び直してください。"
-        )
-        return render(
-            request,
-            "ai_agent/due_diligence.html",
-            {
-                "form": form,
-                "selected_candidate": candidate,
-                "candidate_origin_run_id": run_id,
-            },
+        purpose = (record.investigation_input or {}).get(
+            "purpose"
+        ) or "取引先の公開情報調査"
+        return DueDiligenceView.stream_investigation(
+            candidate["company"], purpose, candidate
         )
 
 

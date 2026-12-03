@@ -11,6 +11,14 @@
     <div><h1 class="h2 mb-2">調査結果</h1><p class="text-body-secondary mb-0">初回取得日時: {{ record.completed_at|default:"未取得" }}　/　実行 ID: {{ record.run_id }}</p></div>
     <a class="btn btn-outline-primary" href="{% url 'agt:due_diligence' %}">新しい調査</a>
   </div>
+  {% if record.investigation_input.corporate_number %}
+  <div class="mb-3 d-flex flex-wrap align-items-center gap-2" aria-label="選択した調査対象">
+    <span class="fw-semibold">選択した調査対象</span>
+    <span class="badge text-bg-primary text-wrap text-break">{{ record.investigation_input.company }}</span>
+    <span class="badge text-bg-light border text-dark text-wrap text-break">本店所在地：{{ record.investigation_input.location }}</span>
+    <span class="badge text-bg-light border text-dark text-wrap text-break">法人番号：{{ record.investigation_input.corporate_number }}</span>
+  </div>
+  {% endif %}
   <div class="alert alert-info" role="note"><strong>確認が必要です</strong><br>検索参照は候補であり、最終引用や調査結果の確認とは異なります。出典と法人の一致は人が確認してください。検索結果がないことは該当なしを意味しません。出典の更新日・対象期間は未取得です。</div>
   <p>初回 Agent の実行状態:
     {% if record.status == 'completed' %}<span class="badge text-bg-success">完了</span>
@@ -38,7 +46,7 @@
 <p class="form-text mb-0">法人格を含む正式名称を確認して、<a href="{% url 'agt:due_diligence' %}">新しい調査</a>をお試しください。</p>
 {% endif %}{% endif %}</div>{% endif %}</div>{% empty %}<p class="text-body-secondary">構造化された調査結果はありません。</p>{% endfor %}
         {% if finding.topic == '法人実在性' and finding.can_retry %}
-        <div class="border rounded p-3 mb-3" id="corporate-candidates" data-url="{% url 'agt:corporate_candidates' record.run_id %}">
+        <div class="border rounded p-3 mb-3" id="corporate-candidates" data-result-base="{% url 'agt:due_diligence' %}" data-url="{% url 'agt:corporate_candidates' record.run_id %}">
           <button type="button" class="btn btn-outline-secondary" id="load-corporate-candidates" hidden>候補を再取得</button>
           <p class="form-text">検索で見つかった gBizINFO の法人候補です。検索結果に含まれない法人は表示されません。</p>
           <p role="status" id="corporate-candidate-status"></p>
@@ -46,7 +54,7 @@
             <label class="form-label" for="corporate-candidate-select">調査対象の法人</label>
             <select class="form-select mb-2" name="candidate" id="corporate-candidate-select" required><option value="">法人を選択してください</option></select>
             <div id="corporate-candidate-details" class="small border rounded p-2 mb-2" hidden></div>
-            <button class="btn btn-primary" type="submit">この法人に決定</button>
+            <button class="btn btn-primary" type="submit"><span class="spinner-border spinner-border-sm me-2 d-none" aria-hidden="true"></span><span class="candidate-submit-label">この法人に決定</span></button><p class="form-text">決定すると、この法人を対象に新しい調査を開始します（有料）。</p>
           </form>
         </div>
         {% endif %}
