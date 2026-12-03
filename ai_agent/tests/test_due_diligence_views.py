@@ -84,6 +84,7 @@ class DueDiligenceViewTest(TestCase):
         self.client.force_login(self.admin)
         url = reverse("agt:due_diligence_result", args=[record.run_id])
         response = self.client.get(url)
+        self.assertContains(response, 'id="corporate-candidates"')
         self.assertContains(response, "入力された企業名：カインズ")
         self.assertContains(response, "株式会社カインズ")
         self.assertContains(response, "法人格を含む正式名称を確認して")
@@ -253,6 +254,7 @@ class DueDiligenceViewTest(TestCase):
             response = self.client.get(url)
         self.assertContains(response, "https://example.com/")
         self.assertContains(response, "該当法人を確認しました。")
+        self.assertNotContains(response, 'id="corporate-candidates"')
         self.assertContains(response, "1234567890123")
         self.assertContains(response, "出典: gBizINFO（経済産業省）")
         self.assertContains(
