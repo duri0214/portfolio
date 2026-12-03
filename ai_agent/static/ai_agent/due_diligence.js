@@ -5,10 +5,6 @@
     event.preventDefault();
     const button = form.querySelector('button');
     const progress = document.querySelector('#due-diligence-progress');
-    if (!form.querySelector('input[name="topics"]:checked') && !form.elements.purpose.value.trim()) {
-      progress.textContent = '確認したい項目を選ぶか、詳しく確認したいことを入力してください。';
-      return;
-    }
     button.disabled = true;
     progress.textContent = '調査を開始しています。';
     try {

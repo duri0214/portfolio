@@ -12,14 +12,6 @@
 <div class="mb-3">
   {% if field.name == 'candidate' %}
   {{ field }}
-  {% elif field.name == 'topics' %}
-  <fieldset aria-describedby="topics-help">
-    <legend class="fs-6 fw-semibold">{{ field.label }}</legend>
-    <div class="row row-cols-1 row-cols-sm-2 g-2">
-      {% for choice in field %}<div class="col"><div class="form-check">{{ choice.tag }} <label class="form-check-label" for="{{ choice.id_for_label }}">{{ choice.choice_label }}</label></div></div>{% endfor %}
-    </div>
-    <div class="form-text" id="topics-help">{{ field.help_text }}</div>
-  </fieldset>
   {% else %}
   <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}
   {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}

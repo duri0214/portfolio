@@ -41,17 +41,25 @@ class DueDiligenceViewTest(TestCase):
         csrf_client.force_login(self.admin)
         self.assertEqual(csrf_client.post(url, {}).status_code, 403)
 
-    def test_topics_allow_multiple_selection_and_require_a_purpose(self):
-        """入力: 複数選択と空の調査目的。処理: フォームを表示・検証。期待値: 候補を表示し空の入力を拒否する。"""
+    def test_company_only_starts_investigation(self):
+        """入力: 企業名のみ。処理: 画面表示と調査開始。期待値: チェック欄なしで既定の目的を渡す。"""
         url = reverse("agt:due_diligence")
         self.client.force_login(self.admin)
         page = self.client.get(url)
-        self.assertContains(page, "法人情報・法人番号")
-        self.assertContains(page, "口コミ・評判")
+        self.assertNotContains(page, 'name="topics"')
         self.assertNotContains(page, 'name="location"')
-        response = self.client.post(url, {"company": "会社", "location": "東京"})
-        self.assertEqual(response.status_code, 400)
-        self.assertContains(response, "確認したい項目を選ぶか", status_code=400)
+        self.assertContains(page, 'name="purpose"')
+        received = []
+
+        async def stream(*args, **kwargs):
+            received.append(kwargs)
+            yield {"type": "report.completed", "run_id": "company-only"}
+
+        with patch("ai_agent.due_diligence_views.DueDiligenceService.stream", stream):
+            response = self.client.post(url, {"company": "会社"})
+            self.assertEqual(response.status_code, 200)
+            b"".join(response.streaming_content)
+        self.assertEqual(received[0]["purpose"], "取引先の公開情報調査")
 
     def test_unconfirmed_company_shows_formal_name_suggestion(self):
         """入力: 略称と正式名称の未確認結果。処理: 結果を表示。期待値: 正式名称の確認と適切な入力例を案内する。"""
@@ -168,7 +176,6 @@ class DueDiligenceViewTest(TestCase):
                 {
                     "candidate": token,
                     "company": "株式会社カインズ",
-                    "topics": ["法人情報"],
                 },
             )
             b"".join(response.streaming_content)
@@ -176,7 +183,7 @@ class DueDiligenceViewTest(TestCase):
         self.assertEqual(received[0]["location"], "埼玉県本庄市")
         response = self.client.post(
             reverse("agt:due_diligence"),
-            {"candidate": token, "company": "株式会社別会社", "topics": ["法人情報"]},
+            {"candidate": token, "company": "株式会社別会社"},
         )
         self.assertEqual(response.status_code, 400)
 
@@ -612,13 +619,12 @@ class DueDiligenceIntegrationTest(TransactionTestCase):
                 reverse("agt:due_diligence"),
                 {
                     "company": "会社",
-                    "topics": ["行政処分", "口コミ・評判"],
                     "purpose": "施工の評判",
                 },
             )
             body = b"".join(response.streaming_content).decode()
         self.assertIn("report.completed", body)
-        self.assertIn("行政処分、口コミ・評判。施工の評判", received[0])
+        self.assertIn("施工の評判", received[0])
         self.assertNotIn("secret", body)
         record = ExecutionObservation.objects.get(pk=run.run_id)
         self.assertEqual(
@@ -626,7 +632,7 @@ class DueDiligenceIntegrationTest(TransactionTestCase):
             {
                 "company": "会社",
                 "location": "",
-                "purpose": "行政処分、口コミ・評判。施工の評判",
+                "purpose": "施工の評判",
             },
         )
         self.assertNotIn("secret", str(record.evidence))

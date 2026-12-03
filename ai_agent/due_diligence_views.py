@@ -40,19 +40,6 @@ class DueDiligenceForm(forms.Form):
         help_text="調査する法人の正式名称を入力してください。",
     )
     candidate = forms.CharField(required=False, widget=forms.HiddenInput())
-    topics = forms.MultipleChoiceField(
-        label="確認したいこと",
-        choices=(
-            ("法人情報", "法人情報・法人番号"),
-            ("行政処分", "行政処分の情報"),
-            ("事業内容", "事業内容・会社概要"),
-            ("報道", "報道・企業発表"),
-            ("口コミ・評判", "口コミ・評判"),
-        ),
-        required=False,
-        widget=forms.CheckboxSelectMultiple(attrs={"class": "form-check-input"}),
-        help_text="気になる項目を複数選べます。調査結果と出典の照合は人が行います。",
-    )
     purpose = forms.CharField(
         label="詳しく確認したいこと（任意）",
         max_length=50,
@@ -80,13 +67,6 @@ class DueDiligenceForm(forms.Form):
                 cleaned["selected_candidate"] = candidate
             except (signing.BadSignature, KeyError, TypeError, ValueError):
                 self.add_error("candidate", "選択した法人を再度選んでください。")
-        topics = cleaned.get("topics", [])
-        detail = cleaned.get("purpose", "")
-        if not topics and not detail:
-            self.add_error(
-                "topics",
-                "確認したい項目を選ぶか、詳しく確認したいことを入力してください。",
-            )
         return cleaned
 
 
@@ -260,11 +240,7 @@ class DueDiligenceView(View):
         def events():
             loop = asyncio.new_event_loop()
             data = form.cleaned_data
-            purpose = "、".join(data["topics"])
-            if data["purpose"]:
-                purpose = (
-                    f"{purpose}。{data['purpose']}" if purpose else data["purpose"]
-                )
+            purpose = data["purpose"] or "取引先の公開情報調査"
             candidate = data.get("selected_candidate", {})
             options = {"corporate_number": candidate["number"]} if candidate else {}
             iterator = DueDiligenceService().stream(
