@@ -6,24 +6,11 @@
 <p>OpenAI Agents が入力内容に応じて調査ツールを選び、法人実在性、行政処分、企業公式情報、報道・評判を検索します。検索結果は人による照合が必要です。</p>
 <p>Agent と Web 検索は有料 API を使用します。調査 Tool は最大4回（各 Tool の検索は最大2回）です。実行は管理者に限られます。</p>
 <p class="small text-body-secondary">企業名・調査目的は、後から再調査できるよう保存します。</p>
-{% if selected_candidate %}
-<div class="mb-3 d-flex flex-wrap align-items-center gap-2" aria-label="選択した調査対象">
-  <span class="fw-semibold">選択した調査対象</span>
-  <span class="badge text-bg-primary text-wrap text-break">{{ selected_candidate.company }}</span>
-  <span class="badge text-bg-light border text-dark text-wrap text-break">本店所在地：{{ selected_candidate.location }}</span>
-  <span class="badge text-bg-light border text-dark text-wrap text-break">法人番号：{{ selected_candidate.number }}</span>
-  <a href="{% url 'agt:due_diligence_result' candidate_origin_run_id %}#finding-tab-1">法人候補に戻る</a>
-</div>
-{% endif %}
 <form action="{% url 'agt:due_diligence' %}" method="post" id="due-diligence-form" class="col-12 col-lg-8">{% csrf_token %}
 {% for field in form %}
 <div class="mb-3">
-  {% if field.name == 'candidate' %}
-  {{ field }}
-  {% else %}
   <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}
   {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
-  {% endif %}
   {% for error in field.errors %}<div class="text-danger">{{ error }}</div>{% endfor %}
 </div>
 {% endfor %}

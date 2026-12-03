@@ -5,7 +5,6 @@ from datetime import datetime, timezone as utc_timezone
 from unittest.mock import AsyncMock, patch
 
 from django.apps import apps
-from django.core import signing
 from django.contrib.auth import get_user_model
 from django.db import connection
 from types import SimpleNamespace
@@ -164,39 +163,6 @@ class DueDiligenceViewTest(TestCase):
             ).status_code,
             400,
         )
-
-    def test_selected_corporate_identity_is_passed_to_investigation(self):
-        """入力: 署名された法人候補。処理: 調査を開始。期待値: 法人番号と所在地を選択された値で渡す。"""
-        candidate = {
-            "number": "3070001006474",
-            "company": "株式会社カインズ",
-            "location": "埼玉県本庄市",
-            "url": "https://info.gbiz.go.jp/hojin/ichiran?hojinBango=3070001006474",
-        }
-        token = signing.dumps(candidate, salt="due-diligence-candidate")
-        received = []
-
-        async def stream(*args, **kwargs):
-            received.append(kwargs)
-            yield {"type": "report.completed", "run_id": "selected-run"}
-
-        self.client.force_login(self.admin)
-        with patch("ai_agent.due_diligence_views.DueDiligenceService.stream", stream):
-            response = self.client.post(
-                reverse("agt:due_diligence"),
-                {
-                    "candidate": token,
-                    "company": "株式会社カインズ",
-                },
-            )
-            b"".join(response.streaming_content)
-        self.assertEqual(received[0]["corporate_number"], "3070001006474")
-        self.assertEqual(received[0]["location"], "埼玉県本庄市")
-        response = self.client.post(
-            reverse("agt:due_diligence"),
-            {"candidate": token, "company": "株式会社別会社"},
-        )
-        self.assertEqual(response.status_code, 400)
 
     def test_candidate_requires_admin_and_known_sources(self):
         """入力: 権限のない利用者と不正な選択。処理: 候補APIへアクセス。期待値: 権限や署名を検証する。"""

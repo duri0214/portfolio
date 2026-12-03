@@ -62,11 +62,13 @@ class GbizCorporateLookup:
         }
 
     @staticmethod
-    async def verify(number: str, company: str, location: str) -> str | None:
+    async def verify(number: str, company: str, location: str) -> str | bool | None:
         """番号・法人名と、指定があれば所在地を公的ページで照合する。"""
+        if not isinstance(number, str) or not re.fullmatch(r"[0-9]{13}", number):
+            return None
         candidate = await GbizCorporateLookup.get_candidate(number)
         if not candidate:
-            return None
+            return False
 
         def normalize(value):
             return "".join(unicodedata.normalize("NFKC", value).split())

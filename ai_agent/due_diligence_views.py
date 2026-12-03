@@ -39,7 +39,6 @@ class DueDiligenceForm(forms.Form):
         ),
         help_text="調査する法人の正式名称を入力してください。",
     )
-    candidate = forms.CharField(required=False, widget=forms.HiddenInput())
     purpose = forms.CharField(
         label="詳しく確認したいこと（任意）",
         max_length=50,
@@ -56,21 +55,6 @@ class DueDiligenceForm(forms.Form):
             "業種・事業内容など、対象を見分ける情報を入力すると絞り込みの手掛かりになります。"
         ),
     )
-
-    def clean(self):
-        cleaned = super().clean()
-        token = cleaned.get("candidate")
-        if token:
-            try:
-                candidate = signing.loads(
-                    token, salt="due-diligence-candidate", max_age=3600
-                )
-                if candidate["company"] != cleaned.get("company"):
-                    raise ValueError
-                cleaned["selected_candidate"] = candidate
-            except (signing.BadSignature, KeyError, TypeError, ValueError):
-                self.add_error("candidate", "選択した法人を再度選んでください。")
-        return cleaned
 
 
 class DueDiligenceView(View):
@@ -244,7 +228,7 @@ class DueDiligenceView(View):
         return self.stream_investigation(
             data["company"],
             data["purpose"] or "取引先の公開情報調査",
-            data.get("selected_candidate", {}),
+            {},
         )
 
     @staticmethod

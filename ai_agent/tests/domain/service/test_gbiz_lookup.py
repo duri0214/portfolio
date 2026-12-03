@@ -58,12 +58,13 @@ class GbizCorporateLookupTest(SimpleTestCase):
                     )
                 )
             )
-            self.assertIsNone(
+            self.assertIs(
                 asyncio.run(
                     GbizCorporateLookup.verify(
                         "1010001125316", "株式会社ツルハ", "東京都港区"
                     )
-                )
+                ),
+                False,
             )
             self.assertIsNone(
                 asyncio.run(
@@ -82,10 +83,11 @@ class GbizCorporateLookupTest(SimpleTestCase):
         with patch(
             "ai_agent.domain.dataprovider.gbiz.httpx.AsyncClient", return_value=client
         ):
-            self.assertIsNone(
+            self.assertIs(
                 asyncio.run(
                     GbizCorporateLookup.verify(
                         "1010001125315", "株式会社ツルハ", "東京都港区"
                     )
-                )
+                ),
+                False,
             )

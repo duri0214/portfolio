@@ -245,6 +245,7 @@ class DueDiligenceTools(FunctionToolSet):
                             )
                         )
                         matches = []
+                        lookup_failed = False
                         if self.corporate_number:
                             candidates = [self.corporate_number]
                         if len(candidates) <= 5:
@@ -252,10 +253,12 @@ class DueDiligenceTools(FunctionToolSet):
                                 url = await GbizCorporateLookup.verify(
                                     number, self.company, candidate_location
                                 )
-                                if url:
+                                if url is False:
+                                    lookup_failed = True
+                                elif url:
                                     matches.append((number, url))
                         verified_url = None
-                        if len(matches) == 1:
+                        if len(matches) == 1 and not lookup_failed:
                             number, verified_url = matches[0]
                             self.location = candidate_location
                             answer.update(

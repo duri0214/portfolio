@@ -412,6 +412,18 @@ class DueDiligenceTest(TransactionTestCase):
             )
         self.assertEqual(json.loads(result["summary"])["status"], "insufficient")
         self.assertEqual(json.loads(result["summary"])["corporate_number"], "")
+        with patch(
+            "ai_agent.domain.tools.due_diligence.search.GbizCorporateLookup.verify",
+            new_callable=AsyncMock,
+            side_effect=[first, False],
+        ):
+            result = asyncio.run(
+                DueDiligenceTools(
+                    "株式会社カインズ", "", "法人情報", client
+                ).corporate_identity()
+            )
+        self.assertEqual(json.loads(result["summary"])["status"], "insufficient")
+        self.assertEqual(json.loads(result["summary"])["corporate_number"], "")
 
     def test_same_name_candidates_use_discovered_location(self):
         """入力: 同名法人2件と本店所在地。処理: それぞれ照合。期待値: 所在地も一致した番号だけ採用する。"""
