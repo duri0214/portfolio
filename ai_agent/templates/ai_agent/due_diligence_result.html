@@ -43,10 +43,9 @@
         <form class="investigation-retry mt-4" action="{% url 'agt:due_diligence_retry' record.run_id %}" method="post">
           {% csrf_token %}<input type="hidden" name="target" value="{{ finding.retry_key }}">
           {% if not record.investigation_input.company %}
-          <p class="small text-body-secondary mb-2">この調査には対象情報が保存されていません。元の調査と同じ企業名・所在地を入力してください。</p>
+          <p class="small text-body-secondary mb-2">この調査には対象情報が保存されていません。元の調査と同じ企業名を入力してください。</p>
           <div class="row g-2 mb-2">
             <div class="col-md-6"><label class="form-label" for="retry-company-{{ forloop.counter }}">企業名</label><input class="form-control" id="retry-company-{{ forloop.counter }}" name="company" maxlength="100" required></div>
-            <div class="col-md-6"><label class="form-label" for="retry-location-{{ forloop.counter }}">所在地</label><input class="form-control" id="retry-location-{{ forloop.counter }}" name="location" maxlength="100" required></div>
           </div>
           {% endif %}
           <button class="btn btn-outline-primary" type="submit"><i class="bi bi-arrow-clockwise" aria-hidden="true"></i><span class="spinner-border spinner-border-sm d-none" aria-hidden="true"></span> <span class="retry-label">もう一度調べる</span></button>

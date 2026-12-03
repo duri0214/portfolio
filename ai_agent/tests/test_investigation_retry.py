@@ -170,7 +170,7 @@ class InvestigationRetryTest(TestCase):
         search.assert_not_awaited()
 
     def test_retry_older_record_with_entered_identity(self):
-        """入力: 対象情報が未保存の調査と企業名・所在地。処理: 法人実在性を再調査。期待値: 指定企業で検索し結果を保存する。"""
+        """入力: 対象情報が未保存の調査と企業名。処理: 法人実在性を再調査。期待値: 指定企業で検索し結果を保存する。"""
         self.client.force_login(self.admin)
         self.record.investigation_input = {}
         self.record.save(update_fields=["investigation_input"])
@@ -191,13 +191,12 @@ class InvestigationRetryTest(TestCase):
                 {
                     "target": "identity",
                     "company": "株式会社例",
-                    "location": "東京都港区",
                 },
             )
         self.assertTrue(response.json()["updated"])
         self.assertEqual(
             search.await_args.args[:4],
-            ("identity", "株式会社例", "東京都港区", "法人実在性"),
+            ("identity", "株式会社例", "", "法人実在性"),
         )
         self.record.refresh_from_db()
         self.assertEqual(self.record.investigation_input["company"], "株式会社例")

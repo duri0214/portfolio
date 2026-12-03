@@ -304,9 +304,55 @@ class DueDiligenceTest(TransactionTestCase):
                     client,
                 ).corporate_identity()
             )
-        self.assertEqual(
-            json.loads(from_source["summary"])["corporate_number"], "1010001125315"
+        self.assertEqual(json.loads(from_source["summary"])["corporate_number"], "")
+
+    def test_identity_without_input_location_checks_discovered_address(self):
+        """入力: 住所未入力と検索で得た法人番号・所在地。処理: gBizINFOで照合。期待値: 一致時だけ採用し不明なら未確認。"""
+        official = "https://info.gbiz.go.jp/hojin/ichiran?hojinBango=1010001125315"
+        answer = {
+            "status": "found",
+            "conclusion": "法人",
+            "corporate_number": "1010001125315",
+            "corporate_location": "東京都港区",
+            "source_url": official,
+        }
+        message = SimpleNamespace(
+            type="message",
+            content=[
+                SimpleNamespace(
+                    type="output_text", text=json.dumps(answer), annotations=[]
+                )
+            ],
         )
+        response = SimpleNamespace(
+            output=[message], status="completed", incomplete_details=None
+        )
+        client = SimpleNamespace(
+            responses=SimpleNamespace(create=AsyncMock(return_value=response))
+        )
+        tools = DueDiligenceTools("株式会社例", "", "取引", client)
+        with patch(
+            "ai_agent.domain.tools.due_diligence.search.GbizCorporateLookup.verify",
+            new_callable=AsyncMock,
+            return_value=official,
+        ) as verify:
+            result = asyncio.run(tools.corporate_identity())
+        verify.assert_awaited_once_with("1010001125315", "株式会社例", "東京都港区")
+        self.assertEqual(
+            json.loads(result["summary"])["corporate_number"], "1010001125315"
+        )
+        self.assertEqual(tools.location, "東京都港区")
+        answer["status"] = "insufficient"
+        message.content[0].text = json.dumps(answer)
+        tools = DueDiligenceTools("株式会社例", "", "取引", client)
+        with patch(
+            "ai_agent.domain.tools.due_diligence.search.GbizCorporateLookup.verify",
+            new_callable=AsyncMock,
+        ) as verify:
+            result = asyncio.run(tools.corporate_identity())
+        verify.assert_not_awaited()
+        self.assertFalse(result["summary"])
+        self.assertEqual(tools.location, "")
 
     def test_corporate_finding_requires_matching_public_citation(self):
         """入力: 法人番号と出典。処理: 調査結果を構造化。期待値: 公的出典と番号が一致するときだけリンクを返す。"""

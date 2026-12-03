@@ -5,7 +5,6 @@ from datetime import datetime, timezone as utc_timezone
 from unittest.mock import patch
 
 from django.apps import apps
-from django.core import signing
 from django.contrib.auth import get_user_model
 from django.db import connection
 from types import SimpleNamespace
@@ -48,6 +47,7 @@ class DueDiligenceViewTest(TestCase):
         page = self.client.get(url)
         self.assertContains(page, "法人情報・法人番号")
         self.assertContains(page, "口コミ・評判")
+        self.assertNotContains(page, 'name="location"')
         response = self.client.post(url, {"company": "会社", "location": "東京"})
         self.assertEqual(response.status_code, 400)
         self.assertContains(response, "確認したい項目を選ぶか", status_code=400)
@@ -463,14 +463,7 @@ class DueDiligenceIntegrationTest(TransactionTestCase):
             response = self.client.post(
                 reverse("agt:due_diligence"),
                 {
-                    "candidate": signing.dumps(
-                        {
-                            "company": "会社",
-                            "location": "東京",
-                            "corporate_number": "1234567890123",
-                        },
-                        salt="due-diligence-candidate",
-                    ),
+                    "company": "会社",
                     "topics": ["行政処分", "口コミ・評判"],
                     "purpose": "施工の評判",
                 },
@@ -484,8 +477,7 @@ class DueDiligenceIntegrationTest(TransactionTestCase):
             record.investigation_input,
             {
                 "company": "会社",
-                "location": "東京",
-                "corporate_number": "1234567890123",
+                "location": "",
                 "purpose": "行政処分、口コミ・評判。施工の評判",
             },
         )

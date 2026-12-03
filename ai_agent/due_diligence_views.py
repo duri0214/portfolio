@@ -8,15 +8,10 @@ from uuid import uuid4
 
 from django import forms
 from django.core.exceptions import PermissionDenied
-from django.core import signing
 from django.http import Http404, JsonResponse, StreamingHttpResponse
 from django.shortcuts import render
 from django.views import View
 
-from ai_agent.domain.dataprovider.corporate_search import (
-    CorporateSearch,
-    CorporateSearchError,
-)
 from ai_agent.domain.repository.observations import ObservationRepository
 from ai_agent.domain.service.due_diligence import DueDiligenceService
 from ai_agent.domain.service.investigation_retry import InvestigationRetry
@@ -26,7 +21,15 @@ logger = logging.getLogger(__name__)
 
 
 class DueDiligenceForm(forms.Form):
-    candidate = forms.CharField(widget=forms.HiddenInput())
+    company = forms.CharField(
+        label="企業名",
+        max_length=100,
+        strip=True,
+        widget=forms.TextInput(
+            attrs={"class": "form-control", "placeholder": "例：株式会社カインズ"}
+        ),
+        help_text="調査する法人の正式名称を入力してください。",
+    )
     topics = forms.MultipleChoiceField(
         label="確認したいこと",
         choices=(
@@ -56,20 +59,6 @@ class DueDiligenceForm(forms.Form):
 
     def clean(self):
         cleaned = super().clean()
-        try:
-            candidate = signing.loads(
-                cleaned.get("candidate", ""),
-                salt="due-diligence-candidate",
-                max_age=3600,
-            )
-            if not all(
-                candidate.get(key)
-                for key in ("company", "location", "corporate_number")
-            ):
-                raise ValueError
-            cleaned.update(candidate)
-        except (signing.BadSignature, ValueError, TypeError, AttributeError):
-            self.add_error("candidate", "法人を検索して選択してください。")
         topics = cleaned.get("topics", [])
         detail = cleaned.get("purpose", "")
         if not topics and not detail:
@@ -78,26 +67,6 @@ class DueDiligenceForm(forms.Form):
                 "確認したい項目を選ぶか、詳しく確認したいことを入力してください。",
             )
         return cleaned
-
-
-class CorporateSearchView(View):
-    def get(self, request):
-        if not request.user.is_superuser:
-            raise PermissionDenied
-        name = request.GET.get("name", "").strip()
-        if not name or len(name) > 100:
-            return JsonResponse(
-                {"error": "企業名を100文字以内で入力してください。"}, status=400
-            )
-        try:
-            candidates, divided = CorporateSearch.search(name)
-        except CorporateSearchError as error:
-            return JsonResponse({"error": str(error)}, status=502)
-        for candidate in candidates:
-            candidate["token"] = signing.dumps(
-                candidate, salt="due-diligence-candidate"
-            )
-        return JsonResponse({"candidates": candidates, "divided": divided})
 
 
 class DueDiligenceView(View):
@@ -276,10 +245,7 @@ class DueDiligenceView(View):
                     f"{purpose}。{data['purpose']}" if purpose else data["purpose"]
                 )
             iterator = DueDiligenceService().stream(
-                company=data["company"],
-                location=data["location"],
-                purpose=purpose,
-                corporate_number=data["corporate_number"],
+                company=data["company"], location="", purpose=purpose
             )
             run_id = None
             try:
@@ -329,7 +295,7 @@ class InvestigationRetryView(View):
             )
         inputs = record.investigation_input or {
             "company": request.POST.get("company", "").strip(),
-            "location": request.POST.get("location", "").strip(),
+            "location": "",
             "purpose": request.POST.get("purpose", "").strip(),
         }
         if not inputs.get("purpose"):
@@ -338,10 +304,10 @@ class InvestigationRetryView(View):
             not isinstance(inputs.get(key), str)
             or not inputs[key].strip()
             or len(inputs[key]) > 100
-            for key in ("company", "location", "purpose")
+            for key in ("company", "purpose")
         ):
             return JsonResponse(
-                {"error": "企業名と所在地を100文字以内で入力してください。"}, status=400
+                {"error": "企業名を100文字以内で入力してください。"}, status=400
             )
         call_id = str(uuid4())
         try:
@@ -350,10 +316,9 @@ class InvestigationRetryView(View):
                     InvestigationRetry.search(
                         target,
                         inputs["company"],
-                        inputs["location"],
+                        inputs.get("location", ""),
                         inputs["purpose"],
                         call_id,
-                        corporate_number=inputs.get("corporate_number", ""),
                     ),
                     timeout=90,
                 )
