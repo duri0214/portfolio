@@ -21,7 +21,11 @@
     fields.forEach(([label, value]) => {
       const line = document.createElement('p');
       line.className = 'mb-1';
-      line.textContent = `${label}：${value || '未取得'}`;
+      line.append(document.createTextNode(`${label}：`));
+      const fieldValue = document.createElement('span');
+      fieldValue.textContent = value || '情報を取得できませんでした';
+      if (!value) fieldValue.className = 'text-body-secondary';
+      line.append(fieldValue);
       details.append(line);
     });
     if (candidate.matched_terms.length) {
