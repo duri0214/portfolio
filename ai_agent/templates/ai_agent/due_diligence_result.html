@@ -37,10 +37,10 @@
 {% else %}
 <p class="form-text mb-0">法人格を含む正式名称を確認して、<a href="{% url 'agt:due_diligence' %}">新しい調査</a>をお試しください。</p>
 {% endif %}{% endif %}</div>{% endif %}</div>{% empty %}<p class="text-body-secondary">構造化された調査結果はありません。</p>{% endfor %}
-        {% if finding.topic == '法人実在性' and finding.can_retry %}
+        {% if finding.topic == '法人実在性' %}
         <div class="border rounded p-3 mb-3" id="corporate-candidates" data-url="{% url 'agt:corporate_candidates' record.run_id %}">
-          <button type="button" class="btn btn-outline-secondary" id="load-corporate-candidates">出典から法人候補を表示</button>
-          <p class="form-text">検索で見つかった gBizINFO の法人情報を確認します。</p>
+          <button type="button" class="btn btn-outline-secondary" id="load-corporate-candidates" hidden>候補を再取得</button>
+          <p class="form-text">検索で見つかった gBizINFO の法人候補です。検索結果に含まれない法人は表示されません。</p>
           <p role="status" id="corporate-candidate-status"></p>
           <form method="post" action="{% url 'agt:corporate_candidates' record.run_id %}" id="corporate-candidate-form" hidden>{% csrf_token %}
             <label class="form-label" for="corporate-candidate-select">調査対象の法人</label>

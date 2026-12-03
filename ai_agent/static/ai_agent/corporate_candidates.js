@@ -40,8 +40,9 @@
     note.append(source, document.createTextNode(` / 取得：${retrievedAt} / 情報の時点：未取得（保存なし）`));
     details.append(note);
   });
-  button.addEventListener('click', async () => {
+  async function loadCandidates() {
     button.disabled = true;
+    button.hidden = true;
     status.textContent = '法人候補を確認しています。';
     form.hidden = true;
     select.replaceChildren(new Option('法人を選択してください', ''));
@@ -59,15 +60,20 @@
         select.add(new Option(text, candidate.token));
       });
       if (!data.candidates.length) {
-        status.textContent = data.incomplete ? '法人候補を取得できませんでした。時間をおいてお試しください。' : '表示できる法人候補はありません。';
+        status.textContent = data.incomplete ? '法人候補を取得できませんでした。時間をおいてお試しください。' : '検索で法人候補が見つかりませんでした。';
+        button.hidden = !data.incomplete;
       } else {
-        status.textContent = data.incomplete ? '取得できなかった候補があります。表示された候補を確認してください。' : '対象法人を選択してください。';
+        status.textContent = data.incomplete ? '取得できなかった候補があります。表示された候補を確認してください。' : '検索で見つかった候補から対象法人を選択してください。';
         form.hidden = false;
+        button.hidden = !data.incomplete;
       }
     } catch (error) {
       status.textContent = error.message;
+      button.hidden = false;
     } finally {
       button.disabled = false;
     }
-  });
+  }
+  button.addEventListener('click', loadCandidates);
+  loadCandidates();
 })();
