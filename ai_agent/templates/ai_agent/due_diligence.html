@@ -12,6 +12,7 @@
   <span class="badge text-bg-primary text-wrap text-break">{{ selected_candidate.company }}</span>
   <span class="badge text-bg-light border text-dark text-wrap text-break">本店所在地：{{ selected_candidate.location }}</span>
   <span class="badge text-bg-light border text-dark text-wrap text-break">法人番号：{{ selected_candidate.number }}</span>
+  <a href="{% url 'agt:due_diligence_result' candidate_origin_run_id %}#finding-tab-1">法人候補に戻る</a>
 </div>
 {% endif %}
 <form action="{% url 'agt:due_diligence' %}" method="post" id="due-diligence-form" class="col-12 col-lg-8">{% csrf_token %}

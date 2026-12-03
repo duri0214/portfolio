@@ -357,12 +357,16 @@ class CorporateCandidateView(View):
             {"readonly": True, "class": "form-control bg-body-secondary"}
         )
         form.fields["company"].help_text = (
-            "選択した法人の名称です。変更する場合は、前の画面で法人を選び直してください。"
+            "選択した法人の名称です。変更する場合は、法人候補の画面に戻って選び直してください。"
         )
         return render(
             request,
             "ai_agent/due_diligence.html",
-            {"form": form, "selected_candidate": candidate},
+            {
+                "form": form,
+                "selected_candidate": candidate,
+                "candidate_origin_run_id": run_id,
+            },
         )
 
 

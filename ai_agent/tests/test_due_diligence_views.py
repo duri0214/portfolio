@@ -149,7 +149,12 @@ class DueDiligenceViewTest(TestCase):
         self.assertContains(selected, 'value="株式会社カインズ"')
         self.assertContains(selected, "readonly")
         self.assertContains(selected, "bg-body-secondary")
-        self.assertContains(selected, "前の画面で法人を選び直してください。")
+        self.assertContains(selected, "法人候補の画面に戻って選び直してください。")
+        self.assertContains(
+            selected,
+            reverse("agt:due_diligence_result", args=[record.run_id])
+            + "#finding-tab-1",
+        )
         self.assertEqual(
             self.client.post(
                 url, {"candidate": candidates[0]["token"] + "x"}
