@@ -5,7 +5,11 @@
     event.preventDefault();
     const button = form.querySelector('button');
     const progress = document.querySelector('#due-diligence-progress');
+    const spinner = button.querySelector('.spinner-border');
+    const label = button.querySelector('.start-label');
     button.disabled = true;
+    spinner.classList.remove('d-none');
+    label.textContent = '調査中';
     progress.textContent = '調査を開始しています。';
     try {
       const response = await fetch(form.action, {method: 'POST', body: new FormData(form), headers: {'Accept': 'text/event-stream'}});
@@ -32,6 +36,6 @@
         if (done) break;
       }
       if (!finished) throw new Error('通信が中断されました。評価画面で実行状況を確認してください。');
-    } catch (error) { progress.textContent = error.message; button.disabled = false; }
+    } catch (error) { progress.textContent = error.message; button.disabled = false; spinner.classList.add('d-none'); label.textContent = '調査を開始'; }
   });
 })();
