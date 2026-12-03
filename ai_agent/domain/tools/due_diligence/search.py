@@ -207,9 +207,13 @@ class DueDiligenceTools(FunctionToolSet):
                 answer = json.loads("\n".join(texts))
                 if isinstance(answer, dict):
                     if topic == "法人実在性":
-                        candidates = [answer.get("corporate_number")]
-                        candidate_location = self.location or answer.get(
-                            "corporate_location", ""
+                        candidates = []
+                        if answer.get("status") == "found":
+                            candidates.append(answer.get("corporate_number"))
+                        candidate_location = self.location or (
+                            answer.get("corporate_location", "")
+                            if answer.get("status") == "found"
+                            else ""
                         )
                         if not isinstance(candidate_location, str):
                             candidate_location = ""
@@ -221,40 +225,40 @@ class DueDiligenceTools(FunctionToolSet):
                                     for key, value in parse_qsl(parts.query)
                                     if key == "hojinBango"
                                 )
-                        seen = set()
-                        verified_url = None
-                        for number in (
-                            candidates if answer.get("status") == "found" else []
-                        ):
-                            if (
-                                not isinstance(number, str)
-                                or len(number) != 13
-                                or not number.isascii()
-                                or not number.isdigit()
-                                or number in seen
-                            ):
-                                continue
-                            seen.add(number)
-                            if len(seen) > 3:
-                                break
-                            verified_url = await GbizCorporateLookup.verify(
-                                number, self.company, candidate_location
+                        candidates = list(
+                            dict.fromkeys(
+                                number
+                                for number in candidates
+                                if isinstance(number, str)
+                                and len(number) == 13
+                                and number.isascii()
+                                and number.isdigit()
                             )
-                            if verified_url:
-                                self.location = candidate_location
-                                answer.update(
-                                    status="found",
-                                    conclusion="公的情報で法人番号を確認しました。",
-                                    corporate_number=number,
-                                    source_url=verified_url,
+                        )
+                        matches = []
+                        if len(candidates) <= 5:
+                            for number in candidates:
+                                url = await GbizCorporateLookup.verify(
+                                    number, self.company, candidate_location
                                 )
-                                texts = [json.dumps(answer, ensure_ascii=False)]
-                                citations = [{"url": verified_url}] + [
-                                    item
-                                    for item in citations
-                                    if item["url"] != verified_url
-                                ]
-                                break
+                                if url:
+                                    matches.append((number, url))
+                        verified_url = None
+                        if len(matches) == 1:
+                            number, verified_url = matches[0]
+                            self.location = candidate_location
+                            answer.update(
+                                status="found",
+                                conclusion="公的情報で法人番号を確認しました。",
+                                corporate_number=number,
+                                source_url=verified_url,
+                            )
+                            texts = [json.dumps(answer, ensure_ascii=False)]
+                            citations = [{"url": verified_url}] + [
+                                item
+                                for item in citations
+                                if item["url"] != verified_url
+                            ]
                         if not verified_url:
                             answer.update(
                                 status="insufficient",

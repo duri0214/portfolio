@@ -75,6 +75,7 @@ class DueDiligenceViewTest(TestCase):
         self.client.force_login(self.admin)
         url = reverse("agt:due_diligence_result", args=[record.run_id])
         response = self.client.get(url)
+        self.assertContains(response, "入力された企業名：カインズ")
         self.assertContains(response, "株式会社カインズ")
         self.assertContains(response, "法人格を含む正式名称を確認して")
         record.investigation_input = {"company": "株式会社カインズ"}

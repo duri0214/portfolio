@@ -28,6 +28,10 @@ class GbizCorporateLookupTest(SimpleTestCase):
                 ),
                 url,
             )
+            self.assertEqual(
+                asyncio.run(GbizCorporateLookup.verify("1010001125315", "ツルハ", "")),
+                url,
+            )
             self.assertIsNone(
                 asyncio.run(
                     GbizCorporateLookup.verify(
