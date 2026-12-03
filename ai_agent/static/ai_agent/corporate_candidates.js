@@ -24,7 +24,7 @@
       line.append(document.createTextNode(`${label}：`));
       const fieldValue = document.createElement('span');
       fieldValue.textContent = value || '情報未取得';
-      if (!value) fieldValue.className = 'text-body-secondary';
+      if (!value) fieldValue.className = 'text-body-tertiary';
       line.append(fieldValue);
       details.append(line);
     });
