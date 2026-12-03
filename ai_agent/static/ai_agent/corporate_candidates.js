@@ -5,17 +5,57 @@
   const status = container.querySelector('#corporate-candidate-status');
   const form = container.querySelector('#corporate-candidate-form');
   const select = container.querySelector('#corporate-candidate-select');
+  const details = container.querySelector('#corporate-candidate-details');
+  let candidates = [];
+  let retrievedAt = '';
+  select.addEventListener('change', () => {
+    const candidate = candidates.find((item) => item.token === select.value);
+    details.replaceChildren();
+    details.hidden = !candidate;
+    if (!candidate) return;
+    const fields = [
+      ['事業概要', candidate.business], ['業種', candidate.industry],
+      ['従業員数', candidate.employees], ['資本金', candidate.capital],
+      ['企業サイト', candidate.website],
+    ];
+    fields.forEach(([label, value]) => {
+      const line = document.createElement('p');
+      line.className = 'mb-1';
+      line.textContent = `${label}：${value || '未取得'}`;
+      details.append(line);
+    });
+    if (candidate.matched_terms.length) {
+      const match = document.createElement('p');
+      match.className = 'mb-1';
+      match.textContent = `調査目的との文字列一致：${candidate.matched_terms.join('、')}（対象法人の確定ではありません）`;
+      details.append(match);
+    }
+    const source = document.createElement('a');
+    source.href = candidate.url;
+    source.target = '_blank';
+    source.rel = 'noopener noreferrer';
+    source.textContent = '出典：gBizINFO';
+    const note = document.createElement('p');
+    note.className = 'mb-0';
+    note.append(source, document.createTextNode(` / 取得：${retrievedAt} / 情報の時点：未取得（保存なし）`));
+    details.append(note);
+  });
   button.addEventListener('click', async () => {
     button.disabled = true;
     status.textContent = '法人候補を確認しています。';
     form.hidden = true;
     select.replaceChildren(new Option('法人を選択してください', ''));
+    details.hidden = true;
     try {
       const response = await fetch(container.dataset.url);
       if (!response.ok) throw new Error('法人候補を取得できませんでした。');
       const data = await response.json();
-      data.candidates.forEach((candidate) => {
-        const text = `${candidate.company} / ${candidate.location} / 法人番号 ${candidate.number}`;
+      candidates = data.candidates;
+      retrievedAt = new Date(data.retrieved_at).toLocaleString('ja-JP');
+      candidates.forEach((candidate) => {
+        const match = candidate.matched_terms.length ? '【調査目的と一致】 ' : '';
+        const business = candidate.business || candidate.industry || '事業情報未取得';
+        const text = `${match}${candidate.company} / ${candidate.location} / ${business} / 従業員 ${candidate.employees || '未取得'} / 法人番号 ${candidate.number}`;
         select.add(new Option(text, candidate.token));
       });
       if (!data.candidates.length) {

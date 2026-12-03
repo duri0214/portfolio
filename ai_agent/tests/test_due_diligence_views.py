@@ -99,7 +99,10 @@ class DueDiligenceViewTest(TestCase):
             status="completed",
             registered_tools=[],
             calls=[],
-            investigation_input={"company": "カインズ"},
+            investigation_input={
+                "company": "カインズ",
+                "purpose": "法人情報、ホームセンター",
+            },
             evidence=[
                 {"topic": "法人実在性", "kind": "search", "url": url} for url in urls
             ],
@@ -115,6 +118,8 @@ class DueDiligenceViewTest(TestCase):
                     "埼玉県本庄市" if number == "3070001006474" else "東京都品川区"
                 ),
                 "url": urls[0] if number == "3070001006474" else urls[1],
+                "business": "ホームセンター経営" if number == "3070001006474" else "",
+                "employees": "10,130人" if number == "3070001006474" else "",
             }
 
         with patch(
@@ -127,6 +132,10 @@ class DueDiligenceViewTest(TestCase):
             [item["number"] for item in candidates], ["3070001006474", "1010701022299"]
         )
         self.assertEqual(candidates[0]["location"], "埼玉県本庄市")
+        self.assertEqual(candidates[0]["employees"], "10,130人")
+        self.assertEqual(candidates[0]["matched_terms"], ["ホームセンター"])
+        self.assertEqual(candidates[1]["employees"], "")
+        self.assertIn("retrieved_at", response.json())
         selected = self.client.post(url, {"candidate": candidates[0]["token"]})
         self.assertContains(selected, "法人番号 3070001006474")
         self.assertContains(selected, 'value="株式会社カインズ"')

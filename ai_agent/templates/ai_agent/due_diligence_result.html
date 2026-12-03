@@ -45,6 +45,7 @@
           <form method="post" action="{% url 'agt:corporate_candidates' record.run_id %}" id="corporate-candidate-form" hidden>{% csrf_token %}
             <label class="form-label" for="corporate-candidate-select">調査対象の法人</label>
             <select class="form-select mb-2" name="candidate" id="corporate-candidate-select" required><option value="">法人を選択してください</option></select>
+            <div id="corporate-candidate-details" class="small border rounded p-2 mb-2" hidden></div>
             <button class="btn btn-primary" type="submit">この法人を調査</button>
           </form>
         </div>

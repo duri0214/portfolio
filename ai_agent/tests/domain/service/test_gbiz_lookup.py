@@ -12,7 +12,12 @@ class GbizCorporateLookupTest(SimpleTestCase):
         """入力: 公的ページの番号・名称・所在地。処理: 候補を照合。期待値: すべて一致した場合だけ URL を返す。"""
         html = """<h1><span>株式会社ツルハ</span></h1>
           <div class="row"><p>法人番号</p><p>1010001125315</p></div>
-          <div class="row"><p>本店所在地</p><p><span>東京都港区芝浦１丁目</span><span>（<a>法人番号公表サイト</a>）</span></p></div>"""
+          <div class="row"><p>本店所在地</p><p><span>東京都港区芝浦１丁目</span><span>（<a>法人番号公表サイト</a>）</span></p></div>
+          <div class="row"><p>従業員数</p><p><span>10,130人</span><span>（<a>出典</a>）</span></p></div>
+          <div class="row"><p>事業概要</p><p><span>ホームセンターの経営</span></p></div>
+          <div class="row"><p>業種</p><p><span>小売業</span></p></div>
+          <div class="row"><p>資本金</p><p><span></span></p></div>
+          <div class="row"><p>企業ホームページ</p><p><a href="https://example.com"><span>https://example.com</span></a></p></div>"""
         url = "https://info.gbiz.go.jp/hojin/ichiran?hojinBango=1010001125315"
         response = httpx.Response(200, text=html, request=httpx.Request("GET", url))
         client = AsyncMock()
@@ -22,6 +27,11 @@ class GbizCorporateLookupTest(SimpleTestCase):
         ):
             candidate = asyncio.run(GbizCorporateLookup.get_candidate("1010001125315"))
             self.assertEqual(candidate["location"], "東京都港区芝浦１丁目")
+            self.assertEqual(candidate["employees"], "10,130人")
+            self.assertEqual(candidate["business"], "ホームセンターの経営")
+            self.assertEqual(candidate["industry"], "小売業")
+            self.assertEqual(candidate["capital"], "")
+            self.assertEqual(candidate["website"], "https://example.com")
             self.assertEqual(
                 asyncio.run(
                     GbizCorporateLookup.verify(

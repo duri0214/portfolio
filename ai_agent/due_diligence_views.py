@@ -16,10 +16,12 @@ from django.http import (
     StreamingHttpResponse,
 )
 from django.shortcuts import render
+from django.utils import timezone
 from django.views import View
 
 from ai_agent.domain.dataprovider.gbiz import GbizCorporateLookup
 from ai_agent.domain.repository.observations import ObservationRepository
+from ai_agent.domain.service.corporate_candidates import CorporateCandidates
 from ai_agent.domain.service.due_diligence import DueDiligenceService
 from ai_agent.domain.service.investigation_retry import InvestigationRetry
 from ai_agent.domain.valueobject.investigation_finding import InvestigationFinding
@@ -341,9 +343,14 @@ class CorporateCandidateView(View):
                     candidate, salt="due-diligence-candidate"
                 )
                 result.append(candidate)
+        purpose = (record.investigation_input or {}).get("purpose", "")
+        result = CorporateCandidates.rank(
+            result, purpose if isinstance(purpose, str) else ""
+        )
         return JsonResponse(
             {
                 "candidates": result,
+                "retrieved_at": timezone.now().isoformat(),
                 "incomplete": len(numbers) > 10 or len(result) != len(numbers),
             }
         )

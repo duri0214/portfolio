@@ -10,7 +10,7 @@ class GbizCorporateLookup:
 
     @staticmethod
     async def get_candidate(number: str) -> dict | None:
-        """番号から法人名と本店所在地を取得する。"""
+        """番号から法人の基本情報と公開されている事業情報を取得する。"""
         if not isinstance(number, str) or not re.fullmatch(r"[0-9]{13}", number):
             return None
         url = f"https://info.gbiz.go.jp/hojin/ichiran?hojinBango={number}"
@@ -27,9 +27,21 @@ class GbizCorporateLookup:
             parts = row.find_all("p", recursive=False)
             if len(parts) >= 2:
                 label = parts[0].get_text(strip=True)
-                if label in {"法人番号", "本店所在地"}:
-                    value = parts[1].find("span", recursive=False) or parts[1]
-                    fields[label] = value.get_text("", strip=True)
+                if label in {
+                    "法人番号",
+                    "本店所在地",
+                    "従業員数",
+                    "事業概要",
+                    "業種",
+                    "資本金",
+                }:
+                    value = parts[1].find("span", recursive=False)
+                    fields[label] = (value if value is not None else parts[1]).get_text(
+                        "", strip=True
+                    )
+                elif label == "企業ホームページ":
+                    link = parts[1].find("a", href=True, recursive=False)
+                    fields[label] = link.get_text("", strip=True) if link else ""
 
         if (
             name is None
@@ -41,6 +53,11 @@ class GbizCorporateLookup:
             "number": number,
             "company": name.get_text(strip=True),
             "location": fields["本店所在地"],
+            "employees": fields.get("従業員数", ""),
+            "business": fields.get("事業概要", ""),
+            "industry": fields.get("業種", ""),
+            "capital": fields.get("資本金", ""),
+            "website": fields.get("企業ホームページ", ""),
             "url": url,
         }
 
