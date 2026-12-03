@@ -64,7 +64,7 @@
         button.hidden = !data.incomplete;
       } else {
         const message = candidates.length > 1 ? '複数の法人候補が見つかりました。調査する法人を選択してください。' : '法人候補が1件見つかりました。調査する法人を確認して選択してください。';
-        status.textContent = data.incomplete ? ${message} 取得できなかった候補があります。 : message;
+        status.textContent = data.incomplete ? message + ' 取得できなかった候補があります。' : message;
         form.hidden = false;
         button.hidden = !data.incomplete;
       }
