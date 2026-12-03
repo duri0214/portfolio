@@ -2,7 +2,7 @@ import json
 import importlib
 import os
 from datetime import datetime, timezone as utc_timezone
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
 from django.apps import apps
 from django.contrib.auth import get_user_model
@@ -40,16 +40,149 @@ class DueDiligenceViewTest(TestCase):
         csrf_client.force_login(self.admin)
         self.assertEqual(csrf_client.post(url, {}).status_code, 403)
 
-    def test_topics_allow_multiple_selection_and_require_a_purpose(self):
-        """入力: 複数選択と空の調査目的。処理: フォームを表示・検証。期待値: 候補を表示し空の入力を拒否する。"""
+    def test_company_only_starts_investigation(self):
+        """入力: 企業名のみ。処理: 画面表示と調査開始。期待値: チェック欄なしで既定の目的を渡す。"""
         url = reverse("agt:due_diligence")
         self.client.force_login(self.admin)
         page = self.client.get(url)
-        self.assertContains(page, "法人情報・法人番号")
-        self.assertContains(page, "口コミ・評判")
-        response = self.client.post(url, {"company": "会社", "location": "東京"})
-        self.assertEqual(response.status_code, 400)
-        self.assertContains(response, "確認したい項目を選ぶか", status_code=400)
+        self.assertNotContains(page, 'name="topics"')
+        self.assertNotContains(page, 'name="location"')
+        self.assertContains(page, 'name="purpose"')
+        received = []
+
+        async def stream(*args, **kwargs):
+            received.append(kwargs)
+            yield {"type": "report.completed", "run_id": "company-only"}
+
+        with patch("ai_agent.due_diligence_views.DueDiligenceService.stream", stream):
+            response = self.client.post(url, {"company": "会社"})
+            self.assertEqual(response.status_code, 200)
+            b"".join(response.streaming_content)
+        self.assertEqual(received[0]["purpose"], "取引先の公開情報調査")
+
+    def test_unconfirmed_company_shows_formal_name_suggestion(self):
+        """入力: 略称と正式名称の未確認結果。処理: 結果を表示。期待値: 正式名称の確認と適切な入力例を案内する。"""
+        record = ExecutionObservation.objects.create(
+            run_id="unconfirmed-name",
+            domain="due_diligence",
+            model_name="model",
+            started_at=timezone.now(),
+            completed_at=timezone.now(),
+            status="completed",
+            registered_tools=[],
+            calls=[],
+            investigation_input={"company": "カインズ"},
+            due_diligence_findings=[
+                {
+                    "topic": "法人実在性",
+                    "status": "insufficient",
+                    "conclusion": "法人番号を確認できませんでした。",
+                }
+            ],
+        )
+        self.client.force_login(self.admin)
+        url = reverse("agt:due_diligence_result", args=[record.run_id])
+        response = self.client.get(url)
+        self.assertContains(response, 'id="corporate-candidates"')
+        self.assertContains(response, "入力された企業名：カインズ")
+        self.assertContains(response, "株式会社カインズ")
+        self.assertContains(response, "法人格を含む正式名称を確認して")
+        record.investigation_input = {"company": "株式会社カインズ"}
+        record.save(update_fields=["investigation_input"])
+        response = self.client.get(url)
+        self.assertContains(response, "法人格を含む正式名称を確認して")
+        self.assertNotContains(response, "株式会社株式会社カインズ")
+
+    def test_select_corporation_from_recorded_sources(self):
+        """入力: 同名法人2件の出典。処理: 候補表示と選択。期待値: 番号・所在地を示し選択を次の調査へ渡す。"""
+        urls = [
+            "https://info.gbiz.go.jp/hojin/ichiran?hojinBango=3070001006474",
+            "https://info.gbiz.go.jp/hojin/ichiran?hojinBango=1010701022299",
+        ]
+        record = ExecutionObservation.objects.create(
+            run_id="candidates",
+            domain="due_diligence",
+            model_name="model",
+            started_at=timezone.now(),
+            status="completed",
+            registered_tools=[],
+            calls=[],
+            investigation_input={
+                "company": "カインズ",
+                "purpose": "法人情報、ホームセンター",
+            },
+            evidence=[
+                {"topic": "法人実在性", "kind": "search", "url": url} for url in urls
+            ],
+        )
+        self.client.force_login(self.admin)
+        url = reverse("agt:corporate_candidates", args=[record.run_id])
+
+        async def fetch(number):
+            return {
+                "number": number,
+                "company": "株式会社カインズ",
+                "location": (
+                    "埼玉県本庄市" if number == "3070001006474" else "東京都品川区"
+                ),
+                "url": urls[0] if number == "3070001006474" else urls[1],
+                "business": "ホームセンター経営" if number == "3070001006474" else "",
+                "employees": "10,130人" if number == "3070001006474" else "",
+            }
+
+        with patch(
+            "ai_agent.due_diligence_views.GbizCorporateLookup.get_candidate",
+            side_effect=fetch,
+        ):
+            response = self.client.get(url)
+        candidates = response.json()["candidates"]
+        self.assertEqual(
+            [item["number"] for item in candidates], ["3070001006474", "1010701022299"]
+        )
+        self.assertEqual(candidates[0]["location"], "埼玉県本庄市")
+        self.assertEqual(candidates[0]["employees"], "10,130人")
+        self.assertEqual(candidates[0]["matched_terms"], ["ホームセンター"])
+        self.assertEqual(candidates[1]["employees"], "")
+        self.assertIn("retrieved_at", response.json())
+        received = []
+
+        async def stream(*args, **kwargs):
+            received.append(kwargs)
+            yield {"type": "report.completed", "run_id": "selected-run"}
+
+        with patch("ai_agent.due_diligence_views.DueDiligenceService.stream", stream):
+            selected = self.client.post(url, {"candidate": candidates[0]["token"]})
+            self.assertEqual(selected.status_code, 200)
+            self.assertIn(b"report.completed", b"".join(selected.streaming_content))
+        self.assertEqual(received[0]["corporate_number"], "3070001006474")
+        self.assertEqual(received[0]["location"], "埼玉県本庄市")
+        self.assertEqual(received[0]["purpose"], "法人情報、ホームセンター")
+        self.assertEqual(
+            self.client.post(
+                url, {"candidate": candidates[0]["token"] + "x"}
+            ).status_code,
+            400,
+        )
+
+    def test_candidate_requires_admin_and_known_sources(self):
+        """入力: 権限のない利用者と不正な選択。処理: 候補APIへアクセス。期待値: 権限や署名を検証する。"""
+        record = ExecutionObservation.objects.create(
+            run_id="candidate-auth",
+            domain="due_diligence",
+            model_name="model",
+            started_at=timezone.now(),
+            status="completed",
+            registered_tools=[],
+            calls=[],
+            evidence=[],
+        )
+        url = reverse("agt:corporate_candidates", args=[record.run_id])
+        self.assertEqual(self.client.get(url).status_code, 403)
+        self.client.force_login(self.admin)
+        self.assertEqual(
+            self.client.post(url, {"candidate": "invalid"}).status_code, 400
+        )
+        self.assertEqual(self.client.get(url).json()["candidates"], [])
 
     def test_saved_result_requires_admin_and_does_not_execute(self):
         """入力: 保存済み取引先調査 観測。処理: 結果を再表示。期待値: 権限を検証し Agent を再実行しない。"""
@@ -69,6 +202,13 @@ class DueDiligenceViewTest(TestCase):
                     "conclusion": "該当法人を確認しました。",
                     "corporate_number": "1234567890123",
                     "corporate_url": "https://info.gbiz.go.jp/hojin/ichiran?hojinBango=1234567890123",
+                    "corporate_name": "株式会社カインズ",
+                    "corporate_location": "埼玉県本庄市",
+                    "corporate_details": {
+                        "business": "ホームセンター経営",
+                        "employees": "10,130人",
+                    },
+                    "corporate_details_retrieved_at": "2026-12-03T12:00:00+00:00",
                     "call_id": "c1",
                 }
             ],
@@ -89,7 +229,14 @@ class DueDiligenceViewTest(TestCase):
             response = self.client.get(url)
         self.assertContains(response, "https://example.com/")
         self.assertContains(response, "該当法人を確認しました。")
+        self.assertNotContains(response, 'id="corporate-candidates"')
         self.assertContains(response, "1234567890123")
+        self.assertContains(response, "確認した法人情報")
+        self.assertContains(response, "株式会社カインズ")
+        self.assertContains(response, "本店所在地：埼玉県本庄市")
+        self.assertContains(response, "ホームセンター経営")
+        self.assertContains(response, "10,130人")
+        self.assertContains(response, "情報未取得")
         self.assertContains(response, "出典: gBizINFO（経済産業省）")
         self.assertContains(
             response,
@@ -463,22 +610,20 @@ class DueDiligenceIntegrationTest(TransactionTestCase):
                 reverse("agt:due_diligence"),
                 {
                     "company": "会社",
-                    "location": "東京",
-                    "topics": ["行政処分", "口コミ・評判"],
                     "purpose": "施工の評判",
                 },
             )
             body = b"".join(response.streaming_content).decode()
         self.assertIn("report.completed", body)
-        self.assertIn("行政処分、口コミ・評判。施工の評判", received[0])
+        self.assertIn("施工の評判", received[0])
         self.assertNotIn("secret", body)
         record = ExecutionObservation.objects.get(pk=run.run_id)
         self.assertEqual(
             record.investigation_input,
             {
                 "company": "会社",
-                "location": "東京",
-                "purpose": "行政処分、口コミ・評判。施工の評判",
+                "location": "",
+                "purpose": "施工の評判",
             },
         )
         self.assertNotIn("secret", str(record.evidence))

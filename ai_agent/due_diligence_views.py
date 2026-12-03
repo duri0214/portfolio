@@ -7,12 +7,21 @@ from urllib.parse import parse_qs, urlsplit
 from uuid import uuid4
 
 from django import forms
+from django.core import signing
 from django.core.exceptions import PermissionDenied
-from django.http import Http404, JsonResponse, StreamingHttpResponse
+from django.http import (
+    Http404,
+    HttpResponseBadRequest,
+    JsonResponse,
+    StreamingHttpResponse,
+)
 from django.shortcuts import render
+from django.utils import timezone
 from django.views import View
 
+from ai_agent.domain.dataprovider.gbiz import GbizCorporateLookup
 from ai_agent.domain.repository.observations import ObservationRepository
+from ai_agent.domain.service.corporate_candidates import CorporateCandidates
 from ai_agent.domain.service.due_diligence import DueDiligenceService
 from ai_agent.domain.service.investigation_retry import InvestigationRetry
 from ai_agent.domain.valueobject.investigation_finding import InvestigationFinding
@@ -30,28 +39,6 @@ class DueDiligenceForm(forms.Form):
         ),
         help_text="調査する法人の正式名称を入力してください。",
     )
-    location = forms.CharField(
-        label="所在地",
-        max_length=100,
-        strip=True,
-        widget=forms.TextInput(
-            attrs={"class": "form-control", "placeholder": "例：埼玉県本庄市"}
-        ),
-        help_text="同名の別会社と区別するため、本社などの所在地を入力してください。都道府県・市区町村までで構いません。",
-    )
-    topics = forms.MultipleChoiceField(
-        label="確認したいこと",
-        choices=(
-            ("法人情報", "法人情報・法人番号"),
-            ("行政処分", "行政処分の情報"),
-            ("事業内容", "事業内容・会社概要"),
-            ("報道", "報道・企業発表"),
-            ("口コミ・評判", "口コミ・評判"),
-        ),
-        required=False,
-        widget=forms.CheckboxSelectMultiple(attrs={"class": "form-check-input"}),
-        help_text="気になる項目を複数選べます。調査結果と出典の照合は人が行います。",
-    )
     purpose = forms.CharField(
         label="詳しく確認したいこと（任意）",
         max_length=50,
@@ -63,19 +50,11 @@ class DueDiligenceForm(forms.Form):
                 "placeholder": "例：リフォームの施工に関する評判",
             }
         ),
-        help_text="業種やサービスなど、特に気になることがあれば入力してください。",
+        help_text=(
+            "同名法人が複数ある場合は、候補を選んで改めて調査が必要です。"
+            "業種・事業内容など、対象を見分ける情報を入力すると絞り込みの手掛かりになります。"
+        ),
     )
-
-    def clean(self):
-        cleaned = super().clean()
-        topics = cleaned.get("topics", [])
-        detail = cleaned.get("purpose", "")
-        if not topics and not detail:
-            self.add_error(
-                "topics",
-                "確認したい項目を選ぶか、詳しく確認したいことを入力してください。",
-            )
-        return cleaned
 
 
 class DueDiligenceView(View):
@@ -245,16 +224,23 @@ class DueDiligenceView(View):
                 request, "ai_agent/due_diligence.html", {"form": form}, status=400
             )
 
+        data = form.cleaned_data
+        return self.stream_investigation(
+            data["company"],
+            data["purpose"] or "取引先の公開情報調査",
+            {},
+        )
+
+    @staticmethod
+    def stream_investigation(company, purpose, candidate):
         def events():
             loop = asyncio.new_event_loop()
-            data = form.cleaned_data
-            purpose = "、".join(data["topics"])
-            if data["purpose"]:
-                purpose = (
-                    f"{purpose}。{data['purpose']}" if purpose else data["purpose"]
-                )
+            options = {"corporate_number": candidate["number"]} if candidate else {}
             iterator = DueDiligenceService().stream(
-                company=data["company"], location=data["location"], purpose=purpose
+                company=company,
+                location=candidate.get("location", ""),
+                purpose=purpose,
+                **options,
             )
             run_id = None
             try:
@@ -288,6 +274,83 @@ class DueDiligenceView(View):
         return response
 
 
+class CorporateCandidateView(View):
+    def get(self, request, run_id):
+        if not request.user.is_superuser:
+            raise PermissionDenied
+        record = ObservationRepository.get_due_diligence(run_id)
+        if record is None:
+            raise Http404
+        numbers = []
+        for source in record.evidence:
+            if source.get("topic") != "法人実在性" or source.get("kind") not in {
+                "search",
+                "citation",
+            }:
+                continue
+            parts = urlsplit(source.get("url", ""))
+            values = parse_qs(parts.query).get("hojinBango", [])
+            if (
+                parts.scheme == "https"
+                and parts.hostname == "info.gbiz.go.jp"
+                and len(values) == 1
+                and re.fullmatch(r"[0-9]{13}", values[0])
+                and values[0] not in numbers
+            ):
+                numbers.append(values[0])
+
+        async def fetch():
+            return await asyncio.gather(
+                *(GbizCorporateLookup.get_candidate(number) for number in numbers[:10])
+            )
+
+        candidates = asyncio.run(fetch())
+        result = []
+        for candidate in candidates:
+            if candidate and candidate.get("company") and candidate.get("location"):
+                candidate["token"] = signing.dumps(
+                    candidate, salt="due-diligence-candidate"
+                )
+                result.append(candidate)
+        purpose = (record.investigation_input or {}).get("purpose", "")
+        result = CorporateCandidates.rank(
+            result, purpose if isinstance(purpose, str) else ""
+        )
+        return JsonResponse(
+            {
+                "candidates": result,
+                "retrieved_at": timezone.now().isoformat(),
+                "incomplete": len(numbers) > 10 or len(result) != len(numbers),
+            }
+        )
+
+    def post(self, request, run_id):
+        if not request.user.is_superuser:
+            raise PermissionDenied
+        record = ObservationRepository.get_due_diligence(run_id)
+        if record is None:
+            raise Http404
+        token = request.POST.get("candidate", "")
+        try:
+            candidate = signing.loads(
+                token, salt="due-diligence-candidate", max_age=3600
+            )
+            url = candidate["url"]
+            if not any(
+                source.get("url") == url and source.get("topic") == "法人実在性"
+                for source in record.evidence
+            ):
+                raise ValueError
+        except (signing.BadSignature, KeyError, TypeError, ValueError):
+            return HttpResponseBadRequest("法人候補を再度選択してください。")
+        purpose = (record.investigation_input or {}).get(
+            "purpose"
+        ) or "取引先の公開情報調査"
+        return DueDiligenceView.stream_investigation(
+            candidate["company"], purpose, candidate
+        )
+
+
 class InvestigationRetryView(View):
     def post(self, request, run_id):
         if not request.user.is_superuser:
@@ -304,7 +367,7 @@ class InvestigationRetryView(View):
             )
         inputs = record.investigation_input or {
             "company": request.POST.get("company", "").strip(),
-            "location": request.POST.get("location", "").strip(),
+            "location": "",
             "purpose": request.POST.get("purpose", "").strip(),
         }
         if not inputs.get("purpose"):
@@ -313,10 +376,10 @@ class InvestigationRetryView(View):
             not isinstance(inputs.get(key), str)
             or not inputs[key].strip()
             or len(inputs[key]) > 100
-            for key in ("company", "location", "purpose")
+            for key in ("company", "purpose")
         ):
             return JsonResponse(
-                {"error": "企業名と所在地を100文字以内で入力してください。"}, status=400
+                {"error": "企業名を100文字以内で入力してください。"}, status=400
             )
         call_id = str(uuid4())
         try:
@@ -325,9 +388,14 @@ class InvestigationRetryView(View):
                     InvestigationRetry.search(
                         target,
                         inputs["company"],
-                        inputs["location"],
+                        inputs.get("location", ""),
                         inputs["purpose"],
                         call_id,
+                        **(
+                            {"corporate_number": inputs["corporate_number"]}
+                            if inputs.get("corporate_number")
+                            else {}
+                        ),
                     ),
                     timeout=90,
                 )

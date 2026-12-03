@@ -8,7 +8,7 @@
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
       const button = form.querySelector('button');
-      const icon = button.querySelector('.bi-arrow-clockwise');
+      const icon = button.querySelector('.fa-redo-alt');
       const spinner = button.querySelector('.spinner-border');
       const label = button.querySelector('.retry-label');
       const status = form.querySelector('[role="status"]');
