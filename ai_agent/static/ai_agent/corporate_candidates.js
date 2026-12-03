@@ -1,4 +1,4 @@
-﻿(() => {
+(() => {
   const container = document.querySelector('#corporate-candidates');
   if (!container) return;
   const button = container.querySelector('#load-corporate-candidates');
@@ -63,7 +63,8 @@
         status.textContent = data.incomplete ? '法人候補を取得できませんでした。時間をおいてお試しください。' : '検索で法人候補が見つかりませんでした。';
         button.hidden = !data.incomplete;
       } else {
-        status.textContent = data.incomplete ? '取得できなかった候補があります。表示された候補を確認してください。' : '検索で見つかった候補から対象法人を選択してください。';
+        const message = candidates.length > 1 ? '複数の法人候補が見つかりました。調査する法人を選択してください。' : '法人候補が1件見つかりました。調査する法人を確認して選択してください。';
+        status.textContent = data.incomplete ? ${message} 取得できなかった候補があります。 : message;
         form.hidden = false;
         button.hidden = !data.incomplete;
       }
