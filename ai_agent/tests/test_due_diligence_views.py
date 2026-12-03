@@ -145,7 +145,7 @@ class DueDiligenceViewTest(TestCase):
         self.assertEqual(candidates[1]["employees"], "")
         self.assertIn("retrieved_at", response.json())
         selected = self.client.post(url, {"candidate": candidates[0]["token"]})
-        self.assertContains(selected, "法人番号 3070001006474")
+        self.assertContains(selected, "法人番号：3070001006474")
         self.assertContains(selected, 'value="株式会社カインズ"')
         self.assertEqual(
             self.client.post(
