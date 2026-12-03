@@ -4,6 +4,7 @@ import json
 from dataclasses import asdict, replace
 
 from asgiref.sync import sync_to_async
+from ai_agent.domain.dataprovider.gbiz import GbizCorporateLookup
 from ai_agent.domain.repository.observations import ObservationRepository
 from ai_agent.domain.service.agent_execution import AgentExecutionService
 from ai_agent.domain.service.safety import SafetyPolicy
@@ -173,7 +174,17 @@ class DueDiligenceService:
                             topic, result.call_id, structured, urls
                         )
                         if SafetyPolicy().check_output(item.conclusion).allowed:
-                            summaries.append(asdict(item))
+                            finding = asdict(item)
+                            if item.corporate_number:
+                                candidate = await GbizCorporateLookup.get_candidate(
+                                    item.corporate_number
+                                )
+                                if candidate and candidate["url"] == item.corporate_url:
+                                    finding["corporate_name"] = candidate["company"]
+                                    finding["corporate_location"] = candidate[
+                                        "location"
+                                    ]
+                            summaries.append(finding)
                 except (ValueError, TypeError):
                     pass
             for kind, key in (("search", "sources"), ("citation", "citations")):

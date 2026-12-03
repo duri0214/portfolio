@@ -1,6 +1,7 @@
 import json
 from dataclasses import asdict
 
+from ai_agent.domain.dataprovider.gbiz import GbizCorporateLookup
 from ai_agent.domain.service.safety import SafetyPolicy
 from ai_agent.domain.tools.due_diligence.search import DueDiligenceTools
 from ai_agent.domain.valueobject.investigation_finding import InvestigationFinding
@@ -64,6 +65,13 @@ class InvestigationRetry:
                 )
                 if policy.check_output(candidate.conclusion).allowed:
                     finding = asdict(candidate)
+                    if candidate.corporate_number:
+                        corporate = await GbizCorporateLookup.get_candidate(
+                            candidate.corporate_number
+                        )
+                        if corporate and corporate["url"] == candidate.corporate_url:
+                            finding["corporate_name"] = corporate["company"]
+                            finding["corporate_location"] = corporate["location"]
             except (TypeError, ValueError, KeyError):
                 pass
         return result, finding

@@ -202,6 +202,8 @@ class DueDiligenceViewTest(TestCase):
                     "conclusion": "該当法人を確認しました。",
                     "corporate_number": "1234567890123",
                     "corporate_url": "https://info.gbiz.go.jp/hojin/ichiran?hojinBango=1234567890123",
+                    "corporate_name": "株式会社カインズ",
+                    "corporate_location": "埼玉県本庄市",
                     "call_id": "c1",
                 }
             ],
@@ -224,6 +226,9 @@ class DueDiligenceViewTest(TestCase):
         self.assertContains(response, "該当法人を確認しました。")
         self.assertNotContains(response, 'id="corporate-candidates"')
         self.assertContains(response, "1234567890123")
+        self.assertContains(response, "確認した法人情報")
+        self.assertContains(response, "株式会社カインズ")
+        self.assertContains(response, "本店所在地：埼玉県本庄市")
         self.assertContains(response, "出典: gBizINFO（経済産業省）")
         self.assertContains(
             response,
