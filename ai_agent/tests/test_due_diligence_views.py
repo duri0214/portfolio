@@ -147,6 +147,9 @@ class DueDiligenceViewTest(TestCase):
         selected = self.client.post(url, {"candidate": candidates[0]["token"]})
         self.assertContains(selected, "法人番号：3070001006474")
         self.assertContains(selected, 'value="株式会社カインズ"')
+        self.assertContains(selected, "readonly")
+        self.assertContains(selected, "bg-body-secondary")
+        self.assertContains(selected, "前の画面で法人を選び直してください。")
         self.assertEqual(
             self.client.post(
                 url, {"candidate": candidates[0]["token"] + "x"}

@@ -353,7 +353,12 @@ class CorporateCandidateView(View):
         form = DueDiligenceForm(
             initial={"company": candidate["company"], "candidate": token}
         )
-        form.fields["company"].widget.attrs["readonly"] = True
+        form.fields["company"].widget.attrs.update(
+            {"readonly": True, "class": "form-control bg-body-secondary"}
+        )
+        form.fields["company"].help_text = (
+            "選択した法人の名称です。変更する場合は、前の画面で法人を選び直してください。"
+        )
         return render(
             request,
             "ai_agent/due_diligence.html",
