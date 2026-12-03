@@ -6,6 +6,7 @@
   const form = container.querySelector('#corporate-candidate-form');
   const select = container.querySelector('#corporate-candidate-select');
   const details = container.querySelector('#corporate-candidate-details');
+  const retryForm = container.closest('[role=tabpanel]').querySelector('.investigation-retry');
   let candidates = [];
   let retrievedAt = '';
   select.addEventListener('change', () => {
@@ -51,11 +52,13 @@
     form.hidden = true;
     select.replaceChildren(new Option('法人を選択してください', ''));
     details.hidden = true;
+    if (retryForm) retryForm.hidden = true;
     try {
       const response = await fetch(container.dataset.url);
       if (!response.ok) throw new Error('法人候補を取得できませんでした。');
       const data = await response.json();
       candidates = data.candidates;
+      if (retryForm) retryForm.hidden = candidates.length > 1;
       retrievedAt = new Date(data.retrieved_at).toLocaleString('ja-JP');
       candidates.forEach((candidate) => {
         const match = candidate.matched_terms.length ? '【調査目的と一致】 ' : '';
@@ -73,6 +76,7 @@
         button.hidden = !data.incomplete;
       }
     } catch (error) {
+      if (retryForm) retryForm.hidden = false;
       status.textContent = error.message;
       button.hidden = false;
     } finally {
