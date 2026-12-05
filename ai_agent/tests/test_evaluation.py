@@ -278,6 +278,7 @@ class EvaluationTest(TestCase):
             started_at=datetime.now(timezone.utc),
             status="completed",
             registered_tools=["a"],
+            usage={"input_tokens": 0, "requests": 3},
             calls=[
                 {
                     "id": "second",
@@ -295,5 +296,9 @@ class EvaluationTest(TestCase):
             ["first", "second"],
         )
         self.assertContains(response, "利用者による再調査")
+        self.assertContains(response, "入力トークン 0")
+        self.assertContains(response, "リクエスト 3")
+        self.assertContains(response, 'text-bg-secondary">a</span>')
+        self.assertContains(response, 'text-bg-danger">a</span>')
         self.assertContains(response, "未観測")
         self.assertContains(response, "失敗")
