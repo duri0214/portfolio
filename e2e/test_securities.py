@@ -17,6 +17,7 @@ def test_securities_pages(live_server, e2e_data):
         ("/securities/edinet_code_upload/success", "page", 200, False),
         ("/securities/table_view/counting", "page", 200, False),
         ("/securities/edinet_code_upload/upload", "page", 200, False),
-        ("/securities/download_reserve/", "request", 405, False),
     ]
-    exercise(live_server, data, "securities", cases)
+    exercise(
+        live_server, data, "securities", cases, django_routes=("sec:download_reserve",)
+    )

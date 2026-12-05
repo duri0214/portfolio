@@ -54,13 +54,21 @@ def test_taxonomy_pages(live_server, e2e_data):
         (f"/taxonomy/breeds/{data['breed'].pk}/", "page", 200, False),
         (f"/taxonomy/breeds/{data['breed'].pk}/edit/", "page", 200, False),
         (f"/taxonomy/breeds/{data['breed'].pk}/delete/", "page", 200, False),
-        ("/taxonomy/llm-candidates/jobs/1/step/", "request", 405, False),
-        ("/taxonomy/llm-candidates/1/approve/", "request", 405, False),
-        ("/taxonomy/llm-candidates/1/reject/", "request", 405, False),
-        ("/taxonomy/llm-candidates/approve-all/", "request", 405, False),
-        ("/taxonomy/llm-candidates/reject-all/", "request", 405, False),
     ]
-    exercise(live_server, data, "taxonomy", cases)
+    exercise(
+        live_server,
+        data,
+        "taxonomy",
+        cases,
+        # tests/test_http_methods.py で GET の拒否を確認する。
+        django_routes=(
+            "/taxonomy/llm-candidates/jobs/1/step/",
+            "/taxonomy/llm-candidates/1/approve/",
+            "/taxonomy/llm-candidates/1/reject/",
+            "txo:llm_candidate_approve_all",
+            "txo:llm_candidate_reject_all",
+        ),
+    )
 
 
 @pytest.mark.django_db(transaction=True)

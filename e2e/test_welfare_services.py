@@ -52,8 +52,12 @@ def test_welfare_services_pages(live_server, e2e_data):
         ("/welfare_services/facilities/", "page", 200, False),
         ("/welfare_services/facility-availability/create/", "page", 200, False),
         (f"/welfare_services/facilities/{data['facility'].pk}/", "page", 200, False),
-        ("/welfare_services/fetch-facilities/", "request", 405, False),
     ]
     exercise(
-        live_server, data, "welfare_services", cases, extra_check=check_availability
+        live_server,
+        data,
+        "welfare_services",
+        cases,
+        extra_check=check_availability,
+        django_routes=("welf:fetch_facilities",),
     )
