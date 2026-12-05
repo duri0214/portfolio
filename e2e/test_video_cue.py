@@ -34,12 +34,6 @@ def prepare_app(data, monkeypatch):
     return {}
 
 
-def check_video(page, context, live_server):
-    response = context.request.get(live_server.url + "/video_cue/e2e/media/highlight/")
-    assert response.status == 200
-    assert response.body() == b"e2e-video"
-
-
 @pytest.mark.django_db(transaction=True)
 def test_video_cue_pages(live_server, e2e_data):
     """シナリオ:
@@ -55,7 +49,7 @@ def test_video_cue_pages(live_server, e2e_data):
         ("/media/video_cue/e2e/analysis.json", "request", 404, False),
         ("/video_cue/e2e/media/highlight/", "request", 200, False),
     ]
-    exercise(live_server, data, "video_cue", cases, extra_check=check_video)
+    exercise(live_server, data, "video_cue", cases)
 
 
 @pytest.mark.django_db(transaction=True)

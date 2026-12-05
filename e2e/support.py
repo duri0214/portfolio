@@ -3,6 +3,7 @@ from urllib.parse import urlparse
 
 from django.contrib.auth import get_user_model
 from django.contrib.sessions.backends.db import SessionStore
+from django.test import Client
 from django.urls import Resolver404, URLResolver, get_resolver, resolve
 from playwright.sync_api import expect, sync_playwright
 
@@ -47,7 +48,7 @@ def url_patterns(items, prefix=""):
 
 
 def exercise(live_server, data, app, cases, extra_check=None):
-    """アプリの画面と既存の応答確認を実行する。"""
+    """画面はブラウザ、非画面の HTTP 応答は Django クライアントで確認する。"""
     visited = set()
     failures = []
 
@@ -56,6 +57,17 @@ def exercise(live_server, data, app, cases, extra_check=None):
             visited.add(resolve(urlparse(url).path).route)
         except Resolver404:
             pass
+
+    client = Client()
+    for path, mode, expected, admin in cases:
+        if mode != "request":
+            continue
+        session = data["admin_session"] if admin else data["session"]
+        client.cookies["sessionid"] = session.session_key
+        response = client.get(path)
+        record(path)
+        if response.status_code != expected:
+            failures.append(f"{path}: expected {expected}, got {response.status_code}")
 
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
@@ -81,6 +93,8 @@ def exercise(live_server, data, app, cases, extra_check=None):
                 ),
             )
             for path, mode, expected, admin in cases:
+                if mode != "page":
+                    continue
                 session = data["admin_session"] if admin else data["session"]
                 context.add_cookies(
                     [
@@ -110,13 +124,6 @@ def exercise(live_server, data, app, cases, extra_check=None):
                     expect(page.locator("body")).to_be_visible()
                     if not page.locator("body").inner_text().strip():
                         failures.append(f"{path}: empty page")
-                else:
-                    response = context.request.get(live_server.url + path)
-                    record(response.url)
-                    if response.status != expected:
-                        failures.append(
-                            f"{path}: expected {expected}, got {response.status}"
-                        )
             if extra_check is not None:
                 extra_check(page, context, live_server)
             missing = {
