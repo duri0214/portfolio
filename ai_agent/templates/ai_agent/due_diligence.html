@@ -3,6 +3,7 @@
 {% block content %}
 <main class="container py-4">
 <h1>取引先の公開情報調査</h1>
+{% include 'ai_agent/_evaluation_link.html' with evaluation_domain='due_diligence' %}
 <p>OpenAI Agents が入力内容に応じて調査ツールを選び、法人実在性、行政処分、企業公式情報、報道・評判を検索します。検索結果は人による照合が必要です。</p>
 <p>Agent と Web 検索は有料 API を使用します。調査 Tool は最大4回（各 Tool の検索は最大2回）です。実行は管理者に限られます。</p>
 <p class="small text-body-secondary">企業名・調査目的は、後から再調査できるよう保存します。</p>
@@ -18,7 +19,6 @@
 {% if not user.is_superuser %}<p>管理者権限が必要なため、調査を開始できません。</p>{% endif %}
 </form>
 <div id="due-diligence-progress" role="status" aria-live="polite"></div>
-{% if user.is_superuser %}<p class="mt-4"><a href="{% url 'agt:evaluation' %}?domain=due_diligence">Tool使用率評価</a></p>{% endif %}
 </main>
 <script src="{% static 'ai_agent/due_diligence.js' %}" defer></script>
 {% endblock %}
