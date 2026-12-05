@@ -33,7 +33,11 @@ def test_hospital_pages(live_server, e2e_data):
         (f"/hospital/election_ledger/{data['ledger'].pk}/detail/", "page", 200, False),
         (f"/hospital/election_ledger/update/{data['ledger'].pk}/", "page", 200, False),
         (f"/hospital/election_ledger/delete/{data['ledger'].pk}/", "page", 200, False),
-        ("/hospital/export/billing-list/", "request", 400, False),
-        ("/hospital/export/voting-management-list/", "request", 400, False),
     ]
-    exercise(live_server, data, "hospital", cases)
+    exercise(
+        live_server,
+        data,
+        "hospital",
+        cases,
+        django_routes=("hsp:export_billing_list", "hsp:export_voting_management_list"),
+    )

@@ -37,6 +37,5 @@ def test_gmarker_pages(live_server, e2e_data):
         ("/gmarker/search/9", "page", 200, False),
         ("/gmarker/candidates/shibuya-craft-beer/", "page", 200, False),
         ("/gmarker/coord/create/", "page", 200, False),
-        ("/gmarker/candidates/e2e-nonexistent/", "request", 404, False),
     ]
     exercise(live_server, data, "gmarker", cases)

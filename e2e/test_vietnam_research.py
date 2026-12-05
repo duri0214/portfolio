@@ -40,6 +40,11 @@ def test_vietnam_research_pages(live_server, e2e_data):
             200,
             False,
         ),
-        ("/vietnam_research/likes/1/", "request", 405, False),
     ]
-    exercise(live_server, data, "vietnam_research", cases)
+    exercise(
+        live_server,
+        data,
+        "vietnam_research",
+        cases,
+        django_routes=("/vietnam_research/likes/1/",),
+    )

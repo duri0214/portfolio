@@ -16,9 +16,10 @@ URL ごとの具体的な入力と期待 HTTP 状態は各 `test_<アプリ>.py`
 | bank | 画面の cases、非画面 URL は bank/tests.py | 未実施 | 主要操作、認証・権限別状態 |
 | linebot_engine | API のみ、linebot_engine/tests.py で確認 | 画面なし | POST の振る舞い |
 | soil_analysis | cases のうちサンプル Excel は Django テスト | 未実施 | その他の非画面 URL の移行、主要操作、認証・権限別状態 |
-| ai_agent, apache_access, gmarker | 各テストの cases | 未実施 | 主要操作、認証・権限別状態 |
-| hospital, kokkai, llm_chat | 各テストの cases | 未実施 | 主要操作、認証・権限別状態 |
+| hospital, vietnam_research, gmarker | 画面の cases、非画面応答は各 Django テスト | 未実施 | 主要操作、認証・権限別状態 |
+| ai_agent, apache_access | 各テストの cases | 未実施 | 主要操作、認証・権限別状態 |
+| kokkai, llm_chat | 各テストの cases | 未実施 | 主要操作、認証・権限別状態 |
 | rental_shop, shopping | 各テストの cases | 未実施 | 主要操作、認証・権限別状態 |
-| usa_research, vietnam_research | 各テストの cases | 未実施 | 主要操作、認証・権限別状態 |
+| usa_research | 各テストの cases | 未実施 | 主要操作、認証・権限別状態 |
 
 画像比較は未実施。実行環境の固定と安定性を評価して必要な画面を選ぶ。テストの実行方法と時間はルート README を参照する。

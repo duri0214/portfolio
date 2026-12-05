@@ -12,6 +12,17 @@ from gmarker.models import NearbyPlace, Place
 
 
 class TestView(TestCase):
+    def test_unknown_candidate_profile_returns_404(self):
+        """シナリオ:
+        - 入力: 存在しない候補検索プロファイル。
+        - 処理: 候補検索 URL を GET する。
+        - 期待値: 404 とエラー画面が返る。
+        """
+        response = self.client.get(
+            reverse("mrk:candidate_search", kwargs={"criteria_slug": "e2e-nonexistent"})
+        )
+        self.assertContains(response, "見つかりません", status_code=404)
+
     @classmethod
     def setUpTestData(cls):
         place1 = Place.objects.create(
