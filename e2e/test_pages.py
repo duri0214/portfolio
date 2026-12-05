@@ -21,6 +21,14 @@ def test_application_pages(live_server):
         category=9,
         place=Place.objects.create(place_id="e2e", name="E2E", location="35,139"),
     )
+    admin = get_user_model().objects.create_superuser(
+        "e2e-admin", "admin@example.test", "test-password"
+    )
+    admin_session = SessionStore()
+    admin_session["_auth_user_id"] = str(admin.pk)
+    admin_session["_auth_user_backend"] = "django.contrib.auth.backends.ModelBackend"
+    admin_session["_auth_user_hash"] = admin.get_session_auth_hash()
+    admin_session.save()
     session = SessionStore()
     session["_auth_user_id"] = str(user.pk)
     session["_auth_user_backend"] = "django.contrib.auth.backends.ModelBackend"
@@ -81,6 +89,26 @@ def test_application_pages(live_server):
         "/bank/analysis/mufg-living-cost/",
         "/bank/analysis/mufg-category-monthly/",
         "/bank/upload/mufg-deposit/",
+        "/vietnam_research/article/create/",
+        "/vietnam_research/watchlist/create/",
+        "/taxonomy/llm-candidates/new/",
+        "/taxonomy/kingdom/create/",
+        "/taxonomy/phylum/create/",
+        "/taxonomy/classification/create/",
+        "/taxonomy/family/create/",
+        "/taxonomy/genus/create/",
+        "/taxonomy/species/create/",
+        "/taxonomy/breed/create/",
+        "/taxonomy/tag/create/",
+        "/soil_analysis/company/create",
+        "/soil_analysis/chemical/upload",
+        "/soil_analysis/hardness/upload",
+        "/soil_analysis/route_suggest/upload",
+        "/soil_analysis/farmland-risk",
+        "/securities/table_view/counting",
+        "/securities/edinet_code_upload/upload",
+        "/llm_chat/rokunohe-minutes/",
+        "/llm_chat/riddle_admin/",
     ]
     failures = []
     with sync_playwright() as playwright:
@@ -113,6 +141,36 @@ def test_application_pages(live_server):
                 )
             else:
                 expect(page.locator("body")).to_be_visible()
+        for path in ["/linebot_engine/callback/", "/video_cue/api/results/example/"]:
+            response = page.goto(live_server.url + path, wait_until="domcontentloaded")
+            if response is None or response.status != 405:
+                failures.append(
+                    f"{path}: expected 405, got {response.status if response else 'no response'}"
+                )
+        context.add_cookies(
+            [
+                {
+                    "name": "sessionid",
+                    "value": admin_session.session_key,
+                    "url": live_server.url,
+                }
+            ]
+        )
+        for path in ["/kokkai/reading-support/", "/kokkai/reading-support/csv-import/"]:
+            response = page.goto(live_server.url + path, wait_until="domcontentloaded")
+            if response is None or response.status != 200:
+                failures.append(
+                    f"{path}: expected 200, got {response.status if response else 'no response'}"
+                )
+        context.add_cookies(
+            [
+                {
+                    "name": "sessionid",
+                    "value": session.session_key,
+                    "url": live_server.url,
+                }
+            ]
+        )
         page.goto(live_server.url + "/", wait_until="domcontentloaded")
         image = page.locator("img[src^='/static/']").first
         expect(image).to_be_visible()
