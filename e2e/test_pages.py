@@ -10,7 +10,16 @@ from gmarker.models import NearbyPlace, Place
 from home.domain.valueobject.catalog import Catalog
 from hospital.models import City, CitySector, Election, ElectionLedger, Ward, WardType
 
-from rental_shop.models import UserAttribute, Warehouse, RentalStatus, Item
+from rental_shop.models import (
+    UserAttribute,
+    Warehouse,
+    RentalStatus,
+    Item,
+    Company as RentalCompany,
+    BillingPerson,
+    BillingStatus,
+    Invoice,
+)
 from shopping.models import Product, UserAttribute as ShoppingUserAttribute
 from soil_analysis.models import (
     Company,
@@ -106,6 +115,17 @@ def test_application_pages(live_server):
         company=company,
         cultivation_type=cultivation,
         owner=user,
+    )
+    rental_company = RentalCompany.objects.create(name="E2E", address="E2E")
+    billing_person = BillingPerson.objects.create(
+        company=rental_company, name="E2E", email="e2e@example.test"
+    )
+    billing_status = BillingStatus.objects.create(name="E2E")
+    invoice = Invoice.objects.create(
+        company=rental_company,
+        billing_person=billing_person,
+        billing_status=billing_status,
+        staff=staff,
     )
     admin = get_user_model().objects.create_superuser(
         "e2e-admin", "admin@example.test", "test-password"
@@ -208,6 +228,12 @@ def test_application_pages(live_server):
         "/llm_chat/riddle_admin/",
     ]
     paths.extend(f"/{catalog.detail_path}" for catalog in Catalog.all())
+    paths.extend(
+        [
+            f"/rental_shop/invoice/detail/{invoice.pk}/",
+            f"/rental_shop/invoice/list/{billing_status.pk}/",
+        ]
+    )
     paths.extend(
         [
             f"/soil_analysis/company/{company.pk}/land/{land.pk}/detail",
