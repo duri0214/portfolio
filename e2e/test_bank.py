@@ -17,7 +17,12 @@ def test_bank_pages(live_server, e2e_data):
         ("/bank/analysis/mufg-living-cost/", "page", 200, False),
         ("/bank/analysis/mufg-category-monthly/", "page", 200, False),
         ("/bank/upload/mufg-deposit/", "page", 200, False),
-        ("/bank/upload/mufg-deposit/delete/", "request", 405, False),
-        ("/bank/accounts/sample-csv/", "request", 200, False),
     ]
-    exercise(live_server, data, "bank", cases)
+    exercise(
+        live_server,
+        data,
+        "bank",
+        cases,
+        # bank/tests.py の削除 GET とサンプル CSV のテストで確認する。
+        django_routes=("bank:mufg_deposit_delete", "bank:bank_account_sample_csv"),
+    )

@@ -208,7 +208,6 @@ def test_soil_analysis_pages(live_server, e2e_data):
             200,
             False,
         ),
-        ("/soil_analysis/chemical/download_sample/", "request", 200, False),
         ("/soil_analysis/chemical/association/field_row/1", "request", 404, False),
         ("/soil_analysis/soil-map/municipality/invalid", "request", 404, False),
         (
@@ -226,4 +225,11 @@ def test_soil_analysis_pages(live_server, e2e_data):
         ("/soil_analysis/soil-map/upload", "page", 200, True),
         ("/soil_analysis/soil-map/municipality-boundary/upload", "page", 200, True),
     ]
-    exercise(live_server, data, "soil_analysis", cases)
+    exercise(
+        live_server,
+        data,
+        "soil_analysis",
+        cases,
+        # tests/test_chemical_association_views.py で内容まで確認する。
+        django_routes=("soil:chemical_download_sample",),
+    )

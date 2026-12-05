@@ -4,7 +4,7 @@ from urllib.parse import urlparse
 from django.contrib.auth import get_user_model
 from django.contrib.sessions.backends.db import SessionStore
 from django.test import Client
-from django.urls import Resolver404, URLResolver, get_resolver, resolve
+from django.urls import Resolver404, URLResolver, get_resolver, resolve, reverse
 from playwright.sync_api import expect, sync_playwright
 
 
@@ -47,8 +47,10 @@ def url_patterns(items, prefix=""):
             yield route
 
 
-def exercise(live_server, data, app, cases, extra_check=None):
+def exercise(live_server, data, app, cases, extra_check=None, django_routes=()):
     """画面はブラウザ、非画面の HTTP 応答は Django クライアントで確認する。"""
+    # Django 側のテストで確認する非画面 URL は、名前で明示して網羅対象に含める。
+    django_covered = {resolve(reverse(name)).route for name in django_routes}
     visited = set()
     failures = []
 
@@ -126,11 +128,15 @@ def exercise(live_server, data, app, cases, extra_check=None):
                         failures.append(f"{path}: empty page")
             if extra_check is not None:
                 extra_check(page, context, live_server)
-            missing = {
-                route
-                for route in url_patterns(get_resolver().url_patterns)
-                if url_owner(route) == app
-            } - visited
+            missing = (
+                {
+                    route
+                    for route in url_patterns(get_resolver().url_patterns)
+                    if url_owner(route) == app
+                }
+                - visited
+                - django_covered
+            )
             if missing:
                 failures.append(f"URL patterns missing: {sorted(missing)}")
             assert not failures, "\n".join(failures)
