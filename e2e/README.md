@@ -18,13 +18,13 @@
 | soil_analysis | 画面の cases、非画面 URL は soil_analysis/tests | 地図管理の権限別導線 | 主要フォーム操作 |
 | gmarker | 画面の cases、非画面応答は Django テスト | 中心座標の登録と再表示 | 地図・候補検索操作 |
 | hospital | 画面の cases、非画面応答は Django テスト | 台帳の備考更新と詳細表示 | 登録・削除操作、権限別状態 |
-| vietnam_research | 画面の cases、非画面応答は Django テスト | 未実施 | 主要操作、認証・権限別状態 |
+| vietnam_research | 画面の cases、非画面応答は Django テスト | 記事のいいね追加・解除 | ウォッチリスト操作、未認証時 |
 | kokkai | 画面の cases、非画面 URL は Django テスト | 辞書管理の権限別導線 | 会議録検索・シナリオ操作 |
-| ai_agent | 画面の cases、非画面 URL は Django テスト | 未実施 | 主要操作、認証・権限別状態 |
+| ai_agent | 画面の cases、非画面 URL は Django テスト | 調査開始ボタンの権限別状態 | 調査の実行・結果操作 |
 | rental_shop | 画面の cases、非画面 URL は Django テスト | 会社選択による請求担当者の切替 | 請求書の登録・権限別状態 |
 | llm_chat | 画面の cases、非画面 URL は llm_chat/tests | 未実施 | 主要操作、認証・権限別状態 |
 | shopping | 画面の cases | ゲスト・一般ユーザー・管理者の店舗登録導線 | 商品登録・購入操作 |
 | apache_access | 画面の cases | 未実施 | 主要操作、認証・権限別状態 |
-| usa_research | 各テストの cases | 未実施 | 主要操作、認証・権限別状態 |
+| usa_research | 画面の cases | 決算登録と一覧反映 | 未認証時、詳細の操作 |
 
 画像比較は未実施。実行環境の固定と安定性を評価して必要な画面を選ぶ。テストの実行方法と時間はルート README を参照する。

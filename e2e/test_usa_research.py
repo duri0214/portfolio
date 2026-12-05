@@ -1,14 +1,40 @@
 import pytest
+from playwright.sync_api import expect
 
 from support import exercise
+from usa_research.models import Unit
+
+
+def prepare_app(data, monkeypatch):
+    Unit.objects.create(name="USD")
+    return {}
+
+
+def check_financial_registration(page, context, live_server):
+    page.goto(live_server.url + "/usa_research/financial_results/create/")
+    page.locator("#id_recorded_date").fill("2025-01-01")
+    page.locator("#id_ticker").fill("E2E")
+    page.locator('[name="quarter"][value="1"]').check()
+    page.locator("#id_eps_unit").select_option(label="USD")
+    page.locator("#id_sales_unit").select_option(label="USD")
+    for name in (
+        "eps_estimate",
+        "eps_actual",
+        "sales_estimate",
+        "sales_actual",
+        "y_over_y_growth_rate",
+    ):
+        page.locator(f"#id_{name}").fill("1")
+    page.get_by_role("button", name="保存する").click()
+    expect(page.get_by_text("E2E", exact=True)).to_be_visible()
 
 
 @pytest.mark.django_db(transaction=True)
 def test_usa_research_pages(live_server, e2e_data):
     """シナリオ:
     - 入力: 対象アプリの URL とテストデータ。
-    - 処理: URL を開く。
-    - 期待値: 画面と応答が期待どおりに返る。
+    - 処理: 決算を登録する。
+    - 期待値: 登録した銘柄が一覧に表示される。
     """
     data = e2e_data
     cases = [
@@ -17,4 +43,10 @@ def test_usa_research_pages(live_server, e2e_data):
         ("/usa_research/financial_results/", "page", 200, False),
         ("/usa_research/financial_results/create/", "page", 200, False),
     ]
-    exercise(live_server, data, "usa_research", cases)
+    exercise(
+        live_server,
+        data,
+        "usa_research",
+        cases,
+        extra_check=check_financial_registration,
+    )
