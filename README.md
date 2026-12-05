@@ -8,35 +8,16 @@ Django(Python)を用いた、各種データ分析・可視化ツールのポー
 
 ## 1. セットアップ
 
-### 仮想環境 (.venv) の構築
+### uv による環境構築
 
-**Linux**
+Python 3.12 と [uv](https://docs.astral.sh/uv/getting-started/installation/) を用意し、リポジトリのルートで実行します。uv が `.venv` を作成します。
 
 ```bash
-# 作成
-python3 -m venv .venv
-
-# 有効化
-source .venv/bin/activate
-
-# 依存関係のインストール
-pip install --upgrade pip setuptools wheel
-pip install -r requirements.txt
+uv sync --locked
+uv run --locked python manage.py check
 ```
 
-**Windows (PowerShell)**
-
-```powershell
-# 作成
-python -m venv .venv
-
-# 有効化
-.\.venv\Scripts\activate
-
-# 依存関係のインストール
-pip install --upgrade pip setuptools wheel
-pip install -r requirements.txt
-```
+`pyproject.toml` は直接利用する依存の台帳、`uv.lock` は推移的依存を含む解決結果です。依存の追加は `uv add <パッケージ名>`、開発用は `uv add --dev <パッケージ名>` を使い、両ファイルをコミットします。Windows と Linux では同じロックファイルを使い、仮想環境は各 OS で作成します。
 
 ## 2. 本番サーバ メンテナンス手順
 
@@ -45,7 +26,9 @@ pip install -r requirements.txt
 **事前チェック:**
 
 * `.env` が作成済みであること（各アプリの `.env.example` を参考に作成）
-* データベースのマイグレーション (`python manage.py migrate`) が完了していること
+* Python 3.12、[uv](https://docs.astral.sh/uv/getting-started/installation/)、`libmysqlclient-dev`、`pkg-config`、`python3.12-dev` が利用できること
+* Apache の `WSGIDaemonProcess` が `/var/www/html/portfolio/.venv` を参照し、mod_wsgi と同じ Python 3.12 を使用していること
+* 切り替え中は portfolio の cron ジョブも停止し、DB と現在のソースのリビジョンをバックアップしておくこと
 
 ### .env 運用ルール
 
@@ -87,12 +70,20 @@ sed -i -E 's/^DJANGO_DEBUG_MODE=.*/DJANGO_DEBUG_MODE=False/' .env
 
 ### 日常の更新コマンド
 
-ソースコードを更新してデプロイする際の手順です。
+ソースコードを更新してデプロイする際の手順です。初回の uv 移行と通常更新のどちらも、Apache と portfolio の cron ジョブを停止し、確認後に再開します。`git reset --hard` と `git clean -fd` は未コミット・未追跡のファイルを削除するため、必要なファイルは先に退避してください。
+
+#### uv 移行時の進め方（Issue #343）
+
+PR の Ubuntu CI を確認して master にマージした後、本番サーバーで以下の手順を実行します。ブランチへの切り替えは不要です。Apache と portfolio の cron を停止し、旧環境、切り替え前のコミット、DB のバックアップを確保してから取り込みます。
+
+移行後は Django のチェック、DEBUG 設定、Apache のログと画面、主要バッチを確認してから cron を再開します。問題があればサービスを停止したまま、後述の手順で旧環境と切り替え前のソースに戻し、DB に変更があればバックアップからの復旧を判断します。
 
 #### 1. ソースコードの更新
 
 ```bash
+sudo systemctl stop apache2
 cd /var/www/html/portfolio
+git rev-parse HEAD  # 復旧用に記録
 git fetch --prune origin
 git reset --hard origin/master
 git clean -fd
@@ -115,45 +106,43 @@ sudo setfacl -R -d -m g:www-data:rwx /var/www/html/portfolio/media
 sudo setfacl -R -d -m o::rx /var/www/html/portfolio/media
 ```
 
-#### 3. .venv の再構築 (リセット)
+#### 3. uv による本番環境の構築
 
-(ライブラリに変更がある場合のみでOK。通常は `pip install -r requirements.txt` のみ)
+初回移行時のみ、既存の `.venv` をリポジトリ外に退避します。退避先が存在しないことを確認してから実行してください。通常更新では `mv` は実行せず、`uv sync` 以降を実行します。uv も Apache や cron が使う `.venv` を作成するため、既存の参照パスは変わりません。
 
 ```bash
-deactivate 2>/dev/null || true
-rm -rf .venv
-python3 -m venv .venv
+cd /var/www/html/portfolio
+mv -T .venv /var/www/html/portfolio-venv-before-uv  # 初回のみ
+uv sync --locked --no-dev --python /usr/bin/python3.12
+uv run --locked --no-sync python manage.py check
+uv run --locked --no-sync python manage.py shell -c "from django.conf import settings; assert settings.DEBUG is False"
 ```
 
-#### 4. 環境の構築
+コマンドが失敗した場合や DEBUG の確認が失敗した場合は、Apache と cron を再開せず原因を解消します。`--no-sync` は本番用に同期済みの環境をそのまま使い、開発用依存が追加されることを防ぎます。
+
+初回移行を戻す場合は Apache と cron を停止したまま、新しい `.venv` を別名に退避し、`/var/www/html/portfolio-venv-before-uv` を元の `.venv` に戻します。ソースも記録したリビジョンに戻してから起動を確認します。マイグレーション済みの場合、コードや環境を戻すだけでは DB は戻らないため、適用した変更に応じて事前の DB バックアップからの復旧を判断してください。新環境の動作確認後に旧環境を削除できます。
+
+#### 4. Django メンテナンス
 
 ```bash
-source /var/www/html/portfolio/.venv/bin/activate
-python -m pip install --upgrade pip setuptools wheel
-python -m pip install -r requirements.txt
-```
-
-#### 5. Django メンテナンス
-
-```bash
-python manage.py collectstatic --noinput
-python manage.py migrate
-python manage.py clearsessions
+uv run --locked --no-sync python manage.py collectstatic --noinput
+uv run --locked --no-sync python manage.py migrate
+uv run --locked --no-sync python manage.py clearsessions
 
 # collectstatic 後の static 出力確認（0 なら static/admin が存在）
 test -d static/admin; echo $?
 ls -la static | head
 ```
 
-#### 6. スーパーユーザーの作成
+#### 5. スーパーユーザーの作成
 
 ```bash
-python manage.py createsuperuser
+uv run --locked --no-sync python manage.py createsuperuser
 # ※ ID '1' のユーザーを作成してください
 # （vietnam_research 等の一部の fixture が、作成者/管理者として user_id: 1 に依存しています）
 ```
 
-#### 7. データのインポート手順
+#### 6. データのインポート手順
 
 各アプリの Fixture と初期化バッチを、以下の順序で実行してください。
 ※ 備忘録：配布用 fixture (*/user.json) のパスワード実体は test#1234 です
@@ -170,10 +159,10 @@ python manage.py createsuperuser
 
 ```bash
 chmod +x scripts/step2_import_data.sh
-./scripts/step2_import_data.sh
+uv run --locked --no-sync bash scripts/step2_import_data.sh
 ```
 
-#### 8. Apache の再起動
+#### 7. Apache と cron の再開
 
 ```bash
 sudo systemctl restart apache2
@@ -183,9 +172,9 @@ sudo tail -n 50 /var/log/apache2/error.log
 sudo -u www-data /var/www/html/portfolio/.venv/bin/python /var/www/html/portfolio/manage.py shell -c "from django.conf import settings; print(settings.DEBUG)"
 ```
 
-最後の出力が `False` であることを確認してください。`True` の場合は、ルート `.env` の `DJANGO_DEBUG_MODE=False` を確認・修正してから Apache を再起動します。
+最後の出力が `False` であること、Apache のログと画面にエラーがないことを確認してから、停止した portfolio の cron ジョブを再開します。cron が `.venv/bin/python` を直接呼ぶ設定はそのまま使えます。`True` の場合は、ルート `.env` の `DJANGO_DEBUG_MODE=False` を確認・修正してから Apache を再起動します。
 
-#### 9. Bookman を同じサーバーで動かしている場合
+#### 8. Bookman を同じサーバーで動かしている場合
 
 Bookman は `bookman_backend` と `bookman_nextjs` の 2 リポジトリで構成されています。
 portfolio と同じサーバーに配置しますが、portfolio 自身の更新は上記の日常更新手順で行います。
@@ -273,7 +262,7 @@ sudo systemctl restart apache2
 - **テストデータ生成:**
   ```bash
   # 土壌硬度計測器のダミーCSV生成
-  python manage.py hardness_generate_dummy_csv --num_fields 20
+  uv run --locked python manage.py hardness_generate_dummy_csv --num_fields 20
   ```
 
 ### [linebot_engine] LINE Bot 基盤
@@ -285,7 +274,7 @@ sudo systemctl restart apache2
 - **メンテナンス:**
   ```bash
   # 月次ログクリーンアップ
-  python manage.py monthly_cleanup_linebot_engine
+  uv run --locked python manage.py monthly_cleanup_linebot_engine
   ```
 
 ### [hospital] 不在者投票管理
@@ -299,7 +288,7 @@ MUFG普通預金のCSV（Eco通帳）アップロードおよび明細の集計�
 - **テストデータ生成:**
   ```bash
   # MUFG普通預金のダミーデータ生成
-  python manage.py generate_mufg_dummy_data --count 100
+  uv run --locked python manage.py generate_mufg_dummy_data --count 100
   ```
 
 ### [shopping] 購入デモ・出店計画
@@ -316,7 +305,7 @@ MUFG普通預金のCSV（Eco通帳）アップロードおよび明細の集計�
 
 ## 開発メモ
 
-- **CSVからFixtureへの変換:** `python manage.py convert_csv_to_fixture` を実行。
+- **CSVからFixtureへの変換:** `uv run --locked python manage.py convert_csv_to_fixture` を実行。
     - CSVファイルを `vietnam_research/management/commands/` 配下に配置します。
     - ファイル名は `アプリ名_モデル名.csv`（例: `hospital_cityGroup.csv`）とする必要があります。
 - **GMarker IP制限:** `GOOGLE_MAPS_BE_API_KEY` の制限には、開発マシンのグローバルIPv6アドレス（例: `2001:db8::1`）を設定すること。

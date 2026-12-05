@@ -1268,6 +1268,8 @@ $ git clone git@github.com:<your-username>/portfolio.git
 
 ## .venv（仮想環境）の準備
 
+> 現在の portfolio の依存管理は uv を使用します。最新の構築・移行・復旧手順はリポジトリの README を参照してください。以下は構築当時の記録です。
+
 ```bash:console
 # Pythonの仮想環境パッケージのインストール
 $ sudo apt -y install python3.12-venv
