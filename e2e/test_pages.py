@@ -1,4 +1,5 @@
 from pathlib import Path
+from datetime import date
 
 import pytest
 from django.contrib.auth import get_user_model
@@ -7,6 +8,7 @@ from playwright.sync_api import expect, sync_playwright
 
 from gmarker.models import NearbyPlace, Place
 from home.domain.valueobject.catalog import Catalog
+from hospital.models import City, CitySector, Election, ElectionLedger, Ward, WardType
 
 from rental_shop.models import UserAttribute, Warehouse, RentalStatus, Item
 from shopping.models import Product, UserAttribute as ShoppingUserAttribute
@@ -69,6 +71,14 @@ def test_application_pages(live_server):
     facility = Facility.objects.create(name="E2E", address="E2E")
     entry = ReadingSupportEntry.objects.create(
         word="E2E", reading="E2E", description="E2E"
+    )
+    ward_type = WardType.objects.create(name="E2E")
+    ward = Ward.objects.create(abbreviation="E2E", name="E2E", ward_type=ward_type)
+    city = City.objects.create(name="E2E")
+    sector = CitySector.objects.create(name="E2E", city=city)
+    election = Election.objects.create(name="E2E", execution_date=date(2025, 1, 1))
+    ledger = ElectionLedger.objects.create(
+        election=election, voter=user, vote_ward=ward, vote_city_sector=sector
     )
     admin = get_user_model().objects.create_superuser(
         "e2e-admin", "admin@example.test", "test-password"
@@ -171,6 +181,13 @@ def test_application_pages(live_server):
         "/llm_chat/riddle_admin/",
     ]
     paths.extend(f"/{catalog.detail_path}" for catalog in Catalog.all())
+    paths.extend(
+        [
+            f"/hospital/election_ledger/{ledger.pk}/detail/",
+            f"/hospital/election_ledger/update/{ledger.pk}/",
+            f"/hospital/election_ledger/delete/{ledger.pk}/",
+        ]
+    )
     paths.extend(
         [
             f"/shopping/product/detail/{product.pk}/",
