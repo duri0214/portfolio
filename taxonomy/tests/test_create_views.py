@@ -91,6 +91,7 @@ class TaxonomyCreateViewsTest(TestCase):
         ]
         for name, model, data in cases:
             with self.subTest(name=name):
+                data.pop("remark", None)
                 url = reverse(f"txo:{name}_create")
                 self.assertEqual(self.client.get(url).status_code, 200)
                 invalid = self.client.post(url, {})
