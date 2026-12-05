@@ -2,6 +2,8 @@ from pathlib import Path
 import json
 
 from django.conf import settings
+from django.contrib.auth import get_user_model
+from django.contrib.sessions.backends.db import SessionStore
 import pytest
 from playwright.sync_api import expect, sync_playwright
 
@@ -67,9 +69,12 @@ def test_video_access_by_role(live_server, e2e_data):
     - 処理: 録画一覧を開く。
     - 期待値: スタッフだけが一覧を閲覧できる。
     """
-    user = e2e_data["user"]
-    user.is_staff = False
-    user.save(update_fields=["is_staff"])
+    user = get_user_model().objects.create_user("viewer", password="test")
+    session = SessionStore()
+    session["_auth_user_id"] = str(user.pk)
+    session["_auth_user_backend"] = "django.contrib.auth.backends.ModelBackend"
+    session["_auth_user_hash"] = user.get_session_auth_hash()
+    session.save()
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
         try:
@@ -89,7 +94,7 @@ def test_video_access_by_role(live_server, e2e_data):
                 [
                     {
                         "name": "sessionid",
-                        "value": e2e_data["session"].session_key,
+                        "value": session.session_key,
                         "url": live_server.url,
                     }
                 ]
@@ -99,6 +104,18 @@ def test_video_access_by_role(live_server, e2e_data):
             expect(
                 page.get_by_text("録画の閲覧にはスタッフ権限が必要です")
             ).to_be_visible()
+            page.context.add_cookies(
+                [
+                    {
+                        "name": "sessionid",
+                        "value": e2e_data["session"].session_key,
+                        "url": live_server.url,
+                    }
+                ]
+            )
+            response = page.reload()
+            assert response.status == 200
+            expect(page.get_by_role("heading", name="録画一覧")).to_be_visible()
             page.context.add_cookies(
                 [
                     {
