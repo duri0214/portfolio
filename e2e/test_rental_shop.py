@@ -1,4 +1,5 @@
 import pytest
+from playwright.sync_api import expect
 
 from rental_shop.models import (
     UserAttribute,
@@ -35,6 +36,10 @@ def prepare_app(data, monkeypatch):
     billing_person = BillingPerson.objects.create(
         company=rental_company, name="E2E", email="e2e@example.test"
     )
+    other_company = RentalCompany.objects.create(name="別会社", address="E2E")
+    BillingPerson.objects.create(
+        company=other_company, name="別担当", email="other@example.test"
+    )
     billing_status = BillingStatus.objects.create(name="E2E")
     invoice = Invoice.objects.create(
         company=rental_company,
@@ -51,12 +56,24 @@ def prepare_app(data, monkeypatch):
     }
 
 
+def check_invoice_contacts(page, context, live_server):
+    page.goto(live_server.url + "/rental_shop/invoice/create/")
+    company = page.locator("#id_company")
+    contacts = page.locator("#id_billing_person")
+    company.select_option(label="E2E")
+    expect(contacts.locator("option")).to_have_text(["---------", "E2E"])
+    company.select_option(label="別会社")
+    expect(contacts.locator("option")).to_have_text(["---------", "別担当"])
+    company.select_option("")
+    expect(contacts.locator("option")).to_have_text(["---------"])
+
+
 @pytest.mark.django_db(transaction=True)
 def test_rental_shop_pages(live_server, e2e_data):
     """シナリオ:
     - 入力: 対象アプリの URL とテストデータ。
-    - 処理: URL を開く。
-    - 期待値: 画面と応答が期待どおりに返る。
+    - 処理: URL を開き、請求先の会社を切り替える。
+    - 期待値: 画面が表示され、選んだ会社の担当者だけが選択肢に表示される。
     """
     data = e2e_data
     cases = [
@@ -75,5 +92,6 @@ def test_rental_shop_pages(live_server, e2e_data):
         data,
         "rental_shop",
         cases,
+        extra_check=check_invoice_contacts,
         django_routes=("ren:ajax_load_billing_persons",),
     )

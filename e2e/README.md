@@ -17,9 +17,11 @@
 | linebot_engine | API のみ、linebot_engine/tests.py で確認 | 画面なし | POST の振る舞い |
 | soil_analysis | 画面の cases、非画面 URL は soil_analysis/tests | 未実施 | 主要操作、認証・権限別状態 |
 | hospital, vietnam_research, gmarker | 画面の cases、非画面応答は各 Django テスト | 未実施 | 主要操作、認証・権限別状態 |
-| ai_agent, kokkai, rental_shop | 画面の cases、非画面 URL は各 Django テスト | 未実施 | 主要操作、認証・権限別状態 |
+| ai_agent, kokkai | 画面の cases、非画面 URL は各 Django テスト | 未実施 | 主要操作、認証・権限別状態 |
+| rental_shop | 画面の cases、非画面 URL は Django テスト | 会社選択による請求担当者の切替 | 請求書の登録・権限別状態 |
 | llm_chat | 画面の cases、非画面 URL は llm_chat/tests | 未実施 | 主要操作、認証・権限別状態 |
-| apache_access, shopping | 各テストの cases | 未実施 | 主要操作、認証・権限別状態 |
+| shopping | 画面の cases | ゲスト・一般ユーザー・管理者の店舗登録導線 | 商品登録・購入操作 |
+| apache_access | 画面の cases | 未実施 | 主要操作、認証・権限別状態 |
 | usa_research | 各テストの cases | 未実施 | 主要操作、認証・権限別状態 |
 
 画像比較は未実施。実行環境の固定と安定性を評価して必要な画面を選ぶ。テストの実行方法と時間はルート README を参照する。

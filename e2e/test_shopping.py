@@ -3,6 +3,7 @@ import base64
 
 from django.conf import settings
 import pytest
+from playwright.sync_api import expect
 
 from shopping.models import (
     Product,
@@ -33,12 +34,42 @@ def prepare_app(data, monkeypatch):
     return {"product": product, "purchase": purchase, "shopping_staff": shopping_staff}
 
 
+def check_store_permissions(page, context, live_server, data):
+    path = live_server.url + "/shopping/store-planning/"
+    context.clear_cookies()
+    page.goto(path)
+    expect(page.get_by_role("button", name="店舗登録")).to_be_disabled()
+    context.add_cookies(
+        [
+            {
+                "name": "sessionid",
+                "value": data["session"].session_key,
+                "url": live_server.url,
+            }
+        ]
+    )
+    page.reload()
+    expect(page.get_by_role("button", name="店舗登録")).to_be_disabled()
+    context.add_cookies(
+        [
+            {
+                "name": "sessionid",
+                "value": data["admin_session"].session_key,
+                "url": live_server.url,
+            }
+        ]
+    )
+    page.reload()
+    page.get_by_role("link", name="店舗登録").click()
+    assert "/shopping/store-planning/stores/create/" in page.url
+
+
 @pytest.mark.django_db(transaction=True)
 def test_shopping_pages(live_server, e2e_data):
     """シナリオ:
     - 入力: 対象アプリの URL とテストデータ。
-    - 処理: URL を開く。
-    - 期待値: 画面と応答が期待どおりに返る。
+    - 処理: URL を開き、権限ごとの店舗登録導線を確認する。
+    - 期待値: ゲストと一般ユーザーでは無効、管理者は登録画面に移動できる。
     """
     data = e2e_data
     cases = [
@@ -55,4 +86,12 @@ def test_shopping_pages(live_server, e2e_data):
         (f"/shopping/staff/edit/{data['shopping_staff'].pk}/", "page", 200, False),
         ("/shopping/store-planning/stores/create/", "page", 200, True),
     ]
-    exercise(live_server, data, "shopping", cases)
+    exercise(
+        live_server,
+        data,
+        "shopping",
+        cases,
+        extra_check=lambda page, context, server: check_store_permissions(
+            page, context, server, data
+        ),
+    )
