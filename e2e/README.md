@@ -22,9 +22,9 @@
 | kokkai | 画面の cases、非画面 URL は Django テスト | 辞書管理の権限別導線 | 会議録検索・シナリオ操作 |
 | ai_agent | 画面の cases、非画面 URL は Django テスト | 調査開始ボタンの権限別状態 | 調査の実行・結果操作 |
 | rental_shop | 画面の cases、非画面 URL は Django テスト | 会社選択による請求担当者の切替 | 請求書の登録・権限別状態 |
-| llm_chat | 画面の cases、非画面 URL は llm_chat/tests | 未実施 | 主要操作、認証・権限別状態 |
+| llm_chat | 画面の cases、非画面 URL は llm_chat/tests | RAG 管理の権限別導線 | チャット送信、ゲスト用 ID 1 がない状態 |
 | shopping | 画面の cases | ゲスト・一般ユーザー・管理者の店舗登録導線 | 商品登録・購入操作 |
-| apache_access | 画面の cases | 未実施 | 主要操作、認証・権限別状態 |
+| apache_access | 画面の cases | 固定データによる権限別表示 | 実ログ取得・エラー表示 |
 | usa_research | 画面の cases | 決算登録と一覧反映 | 未認証時、詳細の操作 |
 
 画像比較は未実施。実行環境の固定と安定性を評価して必要な画面を選ぶ。テストの実行方法と時間はルート README を参照する。
