@@ -217,6 +217,10 @@ class EvaluationTest(TestCase):
         url = reverse("agt:evaluation")
         response = self.client.get(url)
         self.assertContains(response, "対象 12 件")
+        self.assertContains(
+            response, '<input type="hidden" name="domain" value="game">'
+        )
+        self.assertNotContains(response, '<select name="domain"')
         self.assertEqual(len(response.context["recent_records"]), 10)
         self.assertContains(response, 'id="run-game-11"')
         self.assertNotContains(response, 'id="run-game-01"')
@@ -226,6 +230,10 @@ class EvaluationTest(TestCase):
         response = self.client.get(
             url, {"domain": "due_diligence", "start": "2100-01-01"}
         )
+        self.assertContains(
+            response, '<input type="hidden" name="domain" value="due_diligence">'
+        )
+        self.assertNotContains(response, '<select name="domain"')
         self.assertEqual(len(response.context["recent_records"]), 0)
         self.assertContains(response, "対象の実行はありません")
 
