@@ -50,6 +50,5 @@ def test_accounts_pages(live_server, e2e_data):
         ("/accounts/register/", "page", 200, False),
         ("/accounts/activate/invalid/invalid/", "page", 200, False),
         ("/accounts/login/", "page", 200, False),
-        ("/accounts/logout/", "request", 405, False),
     ]
-    exercise(live_server, data, "accounts", cases)
+    exercise(live_server, data, "accounts", cases, django_routes=("logout",))
