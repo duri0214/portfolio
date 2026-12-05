@@ -1,9 +1,14 @@
+import json
 from pathlib import Path
+from urllib.parse import urlparse
 from datetime import date
 
 import pytest
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.sessions.backends.db import SessionStore
+from django.utils import timezone
+from django.urls import Resolver404, URLResolver, get_resolver, resolve
 from playwright.sync_api import expect, sync_playwright
 
 from gmarker.models import NearbyPlace, Place
@@ -20,7 +25,11 @@ from rental_shop.models import (
     BillingStatus,
     Invoice,
 )
-from shopping.models import Product, UserAttribute as ShoppingUserAttribute
+from shopping.models import (
+    Product,
+    BuyingHistory,
+    UserAttribute as ShoppingUserAttribute,
+)
 from soil_analysis.models import (
     Company,
     CompanyCategory,
@@ -31,6 +40,10 @@ from soil_analysis.models import (
     JmaCity,
     CultivationType,
     Land,
+    Crop,
+    LandPeriod,
+    SamplingMethod,
+    LandLedger,
 )
 from taxonomy.models import (
     Kingdom,
@@ -41,7 +54,14 @@ from taxonomy.models import (
     Species,
     Breed,
 )
-from kokkai.models import ReadingSupportEntry
+from kokkai.models import (
+    ReadingSupportEntry,
+    Meeting,
+    ObservedPerson,
+    MeetingScenario,
+    ScenarioActor,
+    ScenarioPlay,
+)
 from welfare_services.models import Facility
 from vietnam_research.models import Market, Symbol, Watchlist
 
@@ -57,7 +77,10 @@ def test_application_pages(live_server):
         user=user, role="staff", nickname="E2E"
     )
     product = Product.objects.create(
-        code="E2E", name="E2E", price=100, description="E2E"
+        code="E2E", name="E2E", price=100, description="E2E", picture="shopping/e2e.png"
+    )
+    purchase = BuyingHistory.objects.create(
+        product=product, user=user, price=100, quantity=1, stripe_id="e2e"
     )
     warehouse = Warehouse.objects.create(
         code="E2E", name="E2E", width=1, height=1, depth=1
@@ -131,6 +154,70 @@ def test_application_pages(live_server):
     market = Market.objects.create(code="E2E", name="E2E")
     symbol = Symbol.objects.create(code="E2E", name="E2E", market=market)
     watchlist = Watchlist.objects.create(user=user, symbol=symbol)
+    meeting = Meeting.objects.create(
+        meeting_date=date(2025, 1, 1),
+        session_number=1,
+        house="E2E",
+        committee="E2E",
+        meeting_number="1",
+        min_id="E2E",
+        url="https://example.test/",
+    )
+    person = ObservedPerson.objects.create(name="E2E")
+    scenario = MeetingScenario.objects.create(
+        meeting=meeting,
+        version=1,
+        source_hash="e2e",
+        prompt_version="e2e",
+        generator_model="e2e",
+        title="E2E",
+        overview="E2E",
+        success_label="E2E",
+        failure_label="E2E",
+        judgment_criteria="E2E",
+    )
+    actor = ScenarioActor.objects.create(scenario=scenario, display_order=1, name="E2E")
+    play = ScenarioPlay.objects.create(
+        scenario=scenario, selected_actor=actor, completed_at=timezone.now()
+    )
+    institution_category = CompanyCategory.objects.create(
+        name="\u5206\u6790\u6a5f\u95a2"
+    )
+    institution = Company.objects.create(name="E2E", category=institution_category)
+    crop = Crop.objects.create(name="E2E")
+    period = LandPeriod.objects.create(name="E2E", year=2025)
+    sampling = SamplingMethod.objects.create(name="E2E", times=1)
+    land_ledger = LandLedger.objects.create(
+        sampling_date=date(2025, 1, 1),
+        analytical_agency=institution,
+        crop=crop,
+        land=land,
+        land_period=period,
+        sampling_method=sampling,
+        sampling_staff=user,
+    )
+    result_dir = Path(settings.MEDIA_ROOT) / "video_cue" / "e2e"
+    result_dir.mkdir(parents=True)
+    (result_dir / "analysis.json").write_text(
+        json.dumps(
+            {
+                "schema_version": 2,
+                "input": {"path": "source.mp4", "duration_seconds": 14},
+                "highlight_path": "highlights.mp4",
+                "events": [
+                    {
+                        "start_seconds": 1.8,
+                        "end_seconds": 4,
+                        "peak_change_ratio": 0.05,
+                        "clip_path": "events/event-001.mp4",
+                        "highlight_start_seconds": 1,
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    (result_dir / "highlights.mp4").write_bytes(b"e2e-video")
     admin = get_user_model().objects.create_superuser(
         "e2e-admin", "admin@example.test", "test-password"
     )
@@ -147,6 +234,7 @@ def test_application_pages(live_server):
     paths = [
         "/",
         "/accounts/register/",
+        "/accounts/activate/invalid/invalid/",
         "/accounts/login/",
         "/ai_agent/",
         "/welfare_services/facility-availability/complete/",
@@ -154,6 +242,7 @@ def test_application_pages(live_server):
         "/vietnam_research/",
         "/usa_research/",
         "/gmarker/",
+        "/gmarker/search/9",
         "/shopping/",
         "/rental_shop/",
         "/taxonomy/",
@@ -221,6 +310,7 @@ def test_application_pages(live_server):
         "/soil_analysis/farmland-risk",
         "/soil_analysis/chemical/association",
         "/soil_analysis/hardness/association",
+        "/soil_analysis/hardness/association/field_group/1",
         "/soil_analysis/route_suggest/ordering",
         "/soil_analysis/picture/land/associate",
         "/soil_analysis/picture/land/associate/result",
@@ -237,6 +327,41 @@ def test_application_pages(live_server):
         "/llm_chat/riddle_admin/",
     ]
     paths.extend(f"/{catalog.detail_path}" for catalog in Catalog.all())
+    paths.extend(
+        [
+            f"/rental_shop/rent/{item.pk}/",
+            f"/rental_shop/reset/{warehouse.pk}/",
+            "/soil_analysis/land-ledger/create-ajax/",
+        ]
+    )
+    paths.extend(
+        [
+            f"/shopping/payment/confirm/{product.pk}/",
+            f"/shopping/payment/complete/{purchase.pk}/",
+        ]
+    )
+    paths.append("/video_cue/e2e/")
+    paths.extend(
+        [
+            f"/soil_analysis/analysis-institutions/{institution.pk}/edit/",
+            f"/soil_analysis/analysis-institutions/{institution.pk}/delete/",
+            f"/soil_analysis/company/{company.pk}/land_ledger/{land_ledger.pk}/standard_report",
+            f"/soil_analysis/company/{company.pk}/land_ledger/{land_ledger.pk}/review/",
+        ]
+    )
+    paths.extend(
+        [
+            f"/kokkai/scenario/play/{play.play_id}/",
+            f"/kokkai/scenario/play/{play.play_id}/result/",
+        ]
+    )
+    paths.extend(
+        [
+            f"/kokkai/meeting/{meeting.pk}/",
+            f"/kokkai/politicians/{person.pk}/",
+            f"/kokkai/scenario/{scenario.pk}/actors/",
+        ]
+    )
     paths.extend(
         [
             f"/vietnam_research/watchlist/edit/{watchlist.pk}/",
@@ -293,6 +418,7 @@ def test_application_pages(live_server):
         ]
     )
     failures = []
+    visited = set()
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
         context = browser.new_context()
@@ -307,6 +433,22 @@ def test_application_pages(live_server):
             ]
         )
         page = context.new_page()
+
+        def record_response(response):
+            try:
+                visited.add(resolve(urlparse(response.url).path).view_name)
+            except Resolver404:
+                pass
+
+        page.on("response", record_response)
+        original_get = context.request.get
+
+        def get_and_record(*args, **kwargs):
+            response = original_get(*args, **kwargs)
+            record_response(response)
+            return response
+
+        context.request.get = get_and_record
         page.route(
             "**/*",
             lambda route: (
@@ -324,7 +466,18 @@ def test_application_pages(live_server):
             else:
                 expect(page.locator("body")).to_be_visible()
         for path in [
+            "/accounts/logout/",
             "/linebot_engine/callback/",
+            "/vietnam_research/likes/1/",
+            "/taxonomy/llm-candidates/jobs/1/step/",
+            "/soil_analysis/land/geocode/address",
+            "/soil_analysis/land/geocode/coordinate",
+            "/soil_analysis/hardness/generate_csv",
+            "/welfare_services/fetch-facilities/",
+            "/kokkai/traceability/imports/00000000-0000-0000-0000-000000000000/step/",
+            "/ai_agent/due-diligence/example/retry/",
+            "/llm_chat/sync/",
+            "/llm_chat/riddle_admin/upload/",
             "/taxonomy/llm-candidates/1/approve/",
             "/taxonomy/llm-candidates/1/reject/",
             "/taxonomy/llm-candidates/approve-all/",
@@ -342,6 +495,49 @@ def test_application_pages(live_server):
                 failures.append(
                     f"{path}: expected 405, got {response.status if response else 'no response'}"
                 )
+        for path in [
+            "/robots.txt",
+            "/sitemap.xml",
+            f"/rental_shop/ajax/load-billing-persons/?company_id={rental_company.pk}",
+        ]:
+            response = context.request.get(live_server.url + path)
+            if response.status != 200:
+                failures.append(f"{path}: expected 200, got {response.status}")
+        response = context.request.get(
+            live_server.url + "/media/video_cue/e2e/analysis.json"
+        )
+        if response.status != 404:
+            failures.append(f"private video file: expected 404, got {response.status}")
+        for path in [
+            "/bank/accounts/sample-csv/",
+            "/llm_chat/riddle_admin/sample_csv/",
+            "/soil_analysis/chemical/download_sample/",
+        ]:
+            response = context.request.get(live_server.url + path)
+            if response.status != 200:
+                failures.append(f"{path}: expected 200, got {response.status}")
+        response = context.request.get(
+            live_server.url + "/gmarker/candidates/e2e-nonexistent/"
+        )
+        if response.status != 404:
+            failures.append(f"unknown map profile: expected 404, got {response.status}")
+        for path, expected in [
+            ("/hospital/export/billing-list/", 400),
+            ("/hospital/export/voting-management-list/", 400),
+            ("/soil_analysis/chemical/association/field_row/1", 404),
+            ("/soil_analysis/soil-map/municipality/invalid", 404),
+            ("/llm_chat/streaming/", 404),
+            ("/llm_chat/rokunohe-collection-stats/", 403),
+            ("/llm_chat/rokunohe-collection-viewer/", 403),
+        ]:
+            response = context.request.get(live_server.url + path)
+            if response.status != expected:
+                failures.append(f"{path}: expected {expected}, got {response.status}")
+        response = context.request.get(
+            live_server.url + "/video_cue/e2e/media/highlight/"
+        )
+        if response.status != 200 or response.body() != b"e2e-video":
+            failures.append(f"video media: expected video bytes, got {response.status}")
         context.add_cookies(
             [
                 {
@@ -352,6 +548,36 @@ def test_application_pages(live_server):
             ]
         )
         for path in [
+            "/ai_agent/due-diligence/e2e-missing/",
+            "/ai_agent/due-diligence/e2e-missing/candidates/",
+        ]:
+            response = context.request.get(live_server.url + path)
+            if response.status != 404:
+                failures.append(f"{path}: expected 404, got {response.status}")
+        response = context.request.get(
+            live_server.url + "/llm_chat/openai-rag-pdfs/samples/e2e-missing.pdf/"
+        )
+        if response.status != 404:
+            failures.append(f"missing pdf: expected 404, got {response.status}")
+        for path in [
+            "/llm_chat/openai-rag-pdfs/upload/",
+            "/llm_chat/openai-rag-pdfs/1/delete/",
+            "/llm_chat/openai-rag-pdfs/collection-delete-all/",
+            "/llm_chat/rokunohe-pdf-download/",
+            "/llm_chat/rokunohe-pdf-single-import/",
+            "/llm_chat/rokunohe-vector-db-reset/",
+            "/soil_analysis/soil-map/imports/00000000-0000-0000-0000-000000000000/step",
+            "/soil_analysis/soil-map/municipality-areas/recalculate",
+        ]:
+            response = context.request.get(live_server.url + path)
+            if response.status != 405:
+                failures.append(f"{path}: expected 405, got {response.status}")
+        response = context.request.get(
+            live_server.url + "/kokkai/reading-support/csv-template/"
+        )
+        if response.status != 200:
+            failures.append(f"reading support csv: expected 200, got {response.status}")
+        for path in [
             f"/kokkai/reading-support/entries/{entry.pk}/edit/",
             "/kokkai/reading-support/",
             "/kokkai/reading-support/csv-import/",
@@ -359,6 +585,7 @@ def test_application_pages(live_server):
             "/soil_analysis/soil-map/upload",
             "/soil_analysis/soil-map/municipality-boundary/upload",
             "/llm_chat/openai-rag-pdfs/",
+            "/llm_chat/openai-rag-pdfs/collection-viewer/",
             "/ai_agent/evaluation/",
         ]:
             response = page.goto(live_server.url + path, wait_until="domcontentloaded")
@@ -397,3 +624,43 @@ def test_application_pages(live_server):
             context.tracing.stop()
         browser.close()
     assert not failures, "\n".join(failures)
+
+    def url_names(patterns, namespaces=()):
+        for pattern in patterns:
+            if isinstance(pattern, URLResolver):
+                if str(pattern.pattern) == "admin/":
+                    continue
+                child_namespaces = namespaces + (
+                    (pattern.namespace,) if pattern.namespace else ()
+                )
+                yield from url_names(pattern.url_patterns, child_namespaces)
+            elif pattern.name:
+                yield ":".join((*namespaces, pattern.name))
+
+    # This route has a dedicated expected-failure test below.
+    uncovered = (
+        set(url_names(get_resolver().url_patterns))
+        - visited
+        - {"txo:breed_tags_update"}
+    )
+    assert not uncovered, f"URL tests missing: {sorted(uncovered)}"
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.xfail(
+    strict=True,
+    raises=AssertionError,
+    reason="BreedTagUpdateView has no model or object identifier",
+)
+def test_breed_tags_update_page(live_server):
+    """品種タグ更新 URL が画面を表示することを検証する。"""
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        page = browser.new_page()
+        response = page.goto(
+            live_server.url + "/taxonomy/breed_tag/update/",
+            wait_until="domcontentloaded",
+        )
+        assert response is not None and response.status == 200
+        expect(page.locator("body")).to_be_visible()
+        browser.close()

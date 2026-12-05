@@ -9,6 +9,8 @@ DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": ":memor
 SECURE_SSL_REDIRECT = False
 SESSION_COOKIE_SECURE = False
 CSRF_COOKIE_SECURE = False
+ACCOUNT_EMAIL_SEND_ENABLED = False
 EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
 
 MEDIA_ROOT = tempfile.mkdtemp(prefix="portfolio-playwright-")
+MEDIA_URL = "/test-media/"
