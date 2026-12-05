@@ -8,35 +8,16 @@ Django(Python)を用いた、各種データ分析・可視化ツールのポー
 
 ## 1. セットアップ
 
-### 仮想環境 (.venv) の構築
+### uv による環境構築
 
-**Linux**
+Python 3.12 と [uv](https://docs.astral.sh/uv/getting-started/installation/) を用意し、リポジトリのルートで実行します。uv が `.venv` を作成します。
 
 ```bash
-# 作成
-python3 -m venv .venv
-
-# 有効化
-source .venv/bin/activate
-
-# 依存関係のインストール
-pip install --upgrade pip setuptools wheel
-pip install -r requirements.txt
+uv sync --locked
+uv run --locked python manage.py check
 ```
 
-**Windows (PowerShell)**
-
-```powershell
-# 作成
-python -m venv .venv
-
-# 有効化
-.\.venv\Scripts\activate
-
-# 依存関係のインストール
-pip install --upgrade pip setuptools wheel
-pip install -r requirements.txt
-```
+`pyproject.toml` は直接利用する依存の台帳、`uv.lock` は推移的依存を含む解決結果です。依存の追加は `uv add <パッケージ名>`、開発用は `uv add --dev <パッケージ名>` を使い、両ファイルをコミットします。Windows と Linux では同じロックファイルを使い、仮想環境は各 OS で作成します。
 
 ## 2. 本番サーバ メンテナンス手順
 
@@ -115,25 +96,23 @@ sudo setfacl -R -d -m g:www-data:rwx /var/www/html/portfolio/media
 sudo setfacl -R -d -m o::rx /var/www/html/portfolio/media
 ```
 
-#### 3. .venv の再構築 (リセット)
+#### 3. uv による本番環境の構築
 
-(ライブラリに変更がある場合のみでOK。通常は `pip install -r requirements.txt` のみ)
-
-```bash
-deactivate 2>/dev/null || true
-rm -rf .venv
-python3 -m venv .venv
-```
-
-#### 4. 環境の構築
+初回移行時は Apache を停止し、既存環境を退避してから作成します。Python は Apache の mod_wsgi と同じ 3.12 を使います。事前に uv と mysqlclient のビルドに必要な開発パッケージを用意してください。
 
 ```bash
-source /var/www/html/portfolio/.venv/bin/activate
-python -m pip install --upgrade pip setuptools wheel
-python -m pip install -r requirements.txt
+sudo systemctl stop apache2
+cd /var/www/html/portfolio
+mv .venv .venv-before-uv
+uv sync --locked --no-dev --python /usr/bin/python3.12
+.venv/bin/python manage.py check
+.venv/bin/python manage.py shell -c "from django.conf import settings; assert settings.DEBUG is False"
+sudo systemctl start apache2
 ```
 
-#### 5. Django メンテナンス
+問題があれば Apache を停止し、新しい `.venv` を別名に退避して `.venv-before-uv` を `.venv` に戻し、Apache を起動します。動作確認後に旧環境を削除できます。通常の更新時は `uv sync --locked --no-dev --python /usr/bin/python3.12` を実行します。以降の `python` コマンドは `source .venv/bin/activate` で環境を有効化して実行します。
+
+#### 4. Django メンテナンス
 
 ```bash
 python manage.py collectstatic --noinput
@@ -145,7 +124,7 @@ test -d static/admin; echo $?
 ls -la static | head
 ```
 
-#### 6. スーパーユーザーの作成
+#### 5. スーパーユーザーの作成
 
 ```bash
 python manage.py createsuperuser

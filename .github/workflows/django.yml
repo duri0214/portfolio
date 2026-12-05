@@ -24,10 +24,8 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
-          cache: "pip"
-          cache-dependency-path: requirements.txt
 
-      - name: Set up (MySQL起動待ち + requirements.txtの詳細ログ)
+      - name: Set up MySQL and uv
         run: |
           sudo systemctl start mysql
           for i in {1..30}; do
@@ -39,9 +37,9 @@ jobs:
           mysql -u root -proot -e "CREATE USER 'python'@'127.0.0.1';"
           mysql -u root -proot -e "GRANT ALL ON test_portfolio_db.* TO 'python'@'127.0.0.1';"
           
-          python -m pip install setuptools
-          python -m pip install -r requirements.txt --verbose
+          python -m pip install uv==0.13.13
+          uv sync --locked
 
       - name: Run tests (詳細ログ)
         run: |
-          python manage.py test --verbosity 2
+          uv run --locked python manage.py test --verbosity 2
