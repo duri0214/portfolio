@@ -64,12 +64,13 @@ from taxonomy.models import (
     Classification,
     Family,
     Genus,
+    Kingdom,
+    Tag,
     LLMTaxonomyCandidate,
     LLMTaxonomyCandidateGenerationJob,
     Phylum,
     Species,
 )
-
 
 logger = logging.getLogger(__name__)
 
@@ -810,34 +811,58 @@ class BreedDeleteView(DeleteView):
 
 
 class KingdomCreateView(CreateView):
+    model = Kingdom
+    fields = ["name", "name_en", "remark"]
+    template_name = "taxonomy/create_form.html"
     success_url = reverse_lazy("txo:index")
 
 
 class PhylumCreateView(CreateView):
+    model = Phylum
+    fields = ["name", "name_en", "remark", "kingdom"]
+    template_name = "taxonomy/create_form.html"
     success_url = reverse_lazy("txo:index")
 
 
 class ClassificationCreateView(CreateView):
+    model = Classification
+    fields = ["name", "name_en", "remark", "phylum"]
+    template_name = "taxonomy/create_form.html"
     success_url = reverse_lazy("txo:index")
 
 
 class FamilyCreateView(CreateView):
+    model = Family
+    fields = ["name", "name_en", "remark", "classification"]
+    template_name = "taxonomy/create_form.html"
     success_url = reverse_lazy("txo:index")
 
 
 class GenusCreateView(CreateView):
+    model = Genus
+    fields = ["name", "name_en", "remark", "family"]
+    template_name = "taxonomy/create_form.html"
     success_url = reverse_lazy("txo:index")
 
 
 class SpeciesCreateView(CreateView):
+    model = Species
+    fields = ["name", "name_en", "remark", "genus"]
+    template_name = "taxonomy/create_form.html"
     success_url = reverse_lazy("txo:index")
 
 
 class BreedCreateView(CreateView):
+    model = Breed
+    fields = ["name", "name_kana", "image", "remark", "natural_monument", "species"]
+    template_name = "taxonomy/create_form.html"
     success_url = reverse_lazy("txo:index")
 
 
 class TagCreateView(CreateView):
+    model = Tag
+    fields = ["name", "remark"]
+    template_name = "taxonomy/create_form.html"
     success_url = reverse_lazy("txo:index")
 
 
