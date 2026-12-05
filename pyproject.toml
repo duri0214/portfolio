@@ -46,4 +46,10 @@ dependencies = [
 ]
 
 [dependency-groups]
-dev = ["black==26.10.1", "pandas-stubs==2.3.3.251219", "types-requests==2.32.4.20250913"]
+dev = [
+    "black==26.10.1",
+    "pandas-stubs==2.3.3.251219",
+    "pytest-django>=4.14.0",
+    "pytest-playwright>=0.10.0",
+    "types-requests==2.32.4.20250913",
+]
