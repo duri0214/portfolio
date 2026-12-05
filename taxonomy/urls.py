@@ -21,7 +21,6 @@ from taxonomy.views import (
     SpeciesCreateView,
     BreedCreateView,
     TagCreateView,
-    BreedTagUpdateView,
     ObservationView,
     TaxonomyBreedCreateView,
 )
@@ -81,6 +80,5 @@ urlpatterns = [
     path("species/create/", SpeciesCreateView.as_view(), name="species_create"),
     path("breed/create/", BreedCreateView.as_view(), name="breed_create"),
     path("tag/create/", TagCreateView.as_view(), name="tag_create"),
-    path("breed_tag/update/", BreedTagUpdateView.as_view(), name="breed_tags_update"),
     path("observation/", ObservationView.as_view(), name="observation"),
 ]
