@@ -46,7 +46,22 @@ class EvaluationView(TemplateView):
         end = parse_date(end_text) if end_text else None
         status = self.request.GET.get("status", "")
         records = ObservationRepository.list(domain, start, end, status)
-        sources, cited_topics, topics = (
+        recent_records = []
+        for record in records[:10]:
+            recent_records.append(
+                {
+                    "record": record,
+                    "calls": sorted(
+                        record.calls or [], key=lambda call: call.get("sequence", 0)
+                    ),
+                    "sources": (
+                        ObservationService.sources([record])[0]
+                        if domain == "due_diligence"
+                        else []
+                    ),
+                }
+            )
+        _, cited_topics, topics = (
             ObservationService.sources(records)
             if domain == "due_diligence"
             else ([], 0, 0)
@@ -57,10 +72,10 @@ class EvaluationView(TemplateView):
             end=end_text,
             status=status,
             records=records,
+            recent_records=recent_records,
             rows=ObservationService.summarize(records),
-            first_observed_at=ObservationRepository.first_observed_at(),
+            first_observed_at=ObservationRepository.first_observed_at(domain),
             chains=ObservationService.chains(records),
-            sources=sources,
             cited_topics=cited_topics,
             topics=topics,
             coverage=round(100 * cited_topics / topics, 1) if topics else None,

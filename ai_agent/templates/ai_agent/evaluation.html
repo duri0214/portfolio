@@ -12,7 +12,13 @@
 <div class="col-auto"><label>状態 <select name="status" class="form-select"><option value="">すべて</option><option value="running" {% if status == 'running' %}selected{% endif %}>実行中</option><option value="interrupted" {% if status == 'interrupted' %}selected{% endif %}>中断</option><option value="completed" {% if status == 'completed' %}selected{% endif %}>完了</option><option value="failed" {% if status == 'failed' %}selected{% endif %}>失敗</option><option value="blocked" {% if status == 'blocked' %}selected{% endif %}>遮断</option><option value="timed_out" {% if status == 'timed_out' %}selected{% endif %}>タイムアウト</option><option value="max_turns_exceeded" {% if status == 'max_turns_exceeded' %}selected{% endif %}>ターン上限</option></select></label></div>
 <div class="col-auto align-self-end"><button class="btn btn-primary">表示</button></div>
 </form>
-{% if domain == 'game' %}<p>期待Chainの順序一致: {{ chains.matched }} / {{ chains.total }} 件</p>{% endif %}
+<p>集計は指定した期間・状態に一致する全実行、実行タブは同じ条件に一致する直近最大10件です。期間は実行開始日を基準にします。</p>
+<ul class="nav nav-tabs flex-nowrap overflow-auto" role="tablist" aria-label="評価の表示切替">
+<li class="nav-item" role="presentation"><button class="nav-link active text-nowrap" id="summary-tab" data-bs-toggle="tab" data-bs-target="#summary-panel" type="button" role="tab" aria-controls="summary-panel" aria-selected="true">集計</button></li>
+{% for item in recent_records %}<li class="nav-item" role="presentation"><button class="nav-link text-nowrap" id="run-tab-{{ forloop.counter }}" data-bs-toggle="tab" data-bs-target="#run-{{ item.record.run_id }}" type="button" role="tab" aria-controls="run-{{ item.record.run_id }}" aria-selected="false">{{ item.record.started_at|date:"Y/m/d H:i:s" }} {% if domain == 'due_diligence' %}{{ item.record.investigation_input.company }}{% endif %} / {{ item.record.run_id }}</button></li>{% endfor %}
+</ul>
+<div class="tab-content pt-3"><section class="tab-pane fade show active" id="summary-panel" role="tabpanel" aria-labelledby="summary-tab" tabindex="0">
+{% if domain == 'game' %}<p>期待Chainの順序一致: {{ chains.matched }} / {{ chains.total }} 件（完了かつ期待Chainが記録された実行）</p>{% endif %}
 <p>対象 {{ records|length }} 件。使用率は登録済み実行数、構成比は全呼出数、成功率は結果観測済み呼出数を分母とします。</p>
 <section class="card mb-4" aria-labelledby="usage-chart-title">
 <div class="card-body"><h2 id="usage-chart-title" class="h4">Tool 使用率チャート</h2>
@@ -24,8 +30,17 @@
 <script src="{% static 'ai_agent/evaluation-chart.js' %}" defer></script>
 <div class="table-responsive"><table class="table"><thead><tr><th>Tool</th><th>使用率（選択/登録）</th><th>呼出構成比</th><th>成功率（成功/観測済み）</th></tr></thead><tbody>
 {% for row in rows %}<tr><td>{{ row.name }}</td><td>{% if row.usage != None %}{{ row.usage }}%{% else %}対象なし{% endif %}（{{ row.selected }}/{{ row.eligible }}）</td><td>{% if row.share != None %}{{ row.share }}%{% else %}対象なし{% endif %}（{{ row.calls }}回）</td><td>{% if row.success != None %}{{ row.success }}%{% else %}対象なし{% endif %}（{{ row.successes }}/{{ row.observed }}）</td></tr>{% empty %}<tr><td colspan="4">観測データはありません。</td></tr>{% endfor %}</tbody></table></div>
-{% if domain == 'due_diligence' %}<h2>参照元</h2><p>観測された調査項目のうち最終引用がある項目: {% if coverage != None %}{{ coverage }}%{% else %}対象なし{% endif %}（{{ cited_topics }} / {{ topics }} 件）。情報源の適切性を示す数値ではありません。</p>{% for group in sources %}<h3 class="h6">{{ group.domain }} / {{ group.host }} / {% if group.kind == 'search' %}検索参照{% else %}最終引用{% endif %}（{{ group.items|length }}件）</h3><ul>{% for item in group.items %}<li>{% if item.url %}<a href="{{ item.url }}" rel="noopener noreferrer" target="_blank">{{ item.url }}</a>{% else %}URLは安全性を確認できないため利用不可{% endif %} — {{ item.topic }} / 取得 {{ item.observed_at }} / <a href="#run-{{ item.run_id }}">実行 {{ item.run_id }}</a></li>{% endfor %}</ul>{% empty %}<p>参照元は観測されていません。</p>{% endfor %}{% endif %}
-<h2>個別実行</h2>{% for record in records %}<details id="run-{{ record.run_id }}"><summary>{{ record.started_at }} / {{ record.status }} / {{ record.run_id }}</summary>{% if domain == "due_diligence" %}<p><a href="{% url 'agt:due_diligence_result' record.run_id %}">保存済み調査結果</a></p>{% endif %}<p>モデル: {{ record.model_name }}　登録Tool: {{ record.registered_tools|join:", " }}</p><p>利用量: {{ record.usage|default:"未観測" }}</p>{% if domain == 'game' %}<p>期待Chain: {{ record.expected_chain|join:" → " }}</p>{% endif %}<ol>{% for call in record.calls %}<li>{{ call.name }}（{{ call.id }}）{% if call.origin == 'retry' %}［再調査］{% endif %}: {% if call.succeeded == None %}未観測{% elif call.succeeded %}成功{% else %}失敗{% endif %}</li>{% empty %}<li>呼び出しなし</li>{% endfor %}</ol></details>{% empty %}<p>対象なし</p>{% endfor %}
-<p><a href="{% url 'agt:index' %}">ゲームに戻る</a></p>
+{% if domain == 'due_diligence' %}<p>観測された調査項目のうち最終引用がある項目: {% if coverage != None %}{{ coverage }}%{% else %}対象なし{% endif %}（{{ cited_topics }} / {{ topics }} 件）。再調査の出典を含みます。情報源の適切性を示す数値ではありません。</p>{% endif %}
+</section>
+{% for item in recent_records %}{% with record=item.record %}
+<section class="tab-pane fade" id="run-{{ record.run_id }}" role="tabpanel" aria-labelledby="run-tab-{{ forloop.counter }}" tabindex="0">
+<h2 class="h4 text-break">{{ record.started_at }} / {{ record.status }} / {{ record.run_id }}</h2>
+{% if domain == 'due_diligence' %}<p>{{ record.investigation_input.company }} <a href="{% url 'agt:due_diligence_result' record.run_id %}">保存済み調査結果と調査項目を見る</a></p>{% endif %}
+<p>モデル: {{ record.model_name }}　登録Tool: {{ record.registered_tools|join:", " }}</p><p>利用量: {{ record.usage|default:"未観測" }}</p>{% if domain == 'game' %}<p>期待Chain: {{ record.expected_chain|join:" → "|default:"未記録" }}</p>{% endif %}
+<h3 class="h5">Tool 呼出順</h3><ol>{% for call in item.calls %}<li class="text-break">{{ call.name }}（{{ call.id }}）{% if call.origin == 'retry' %}［利用者による再調査］{% endif %}: {% if call.succeeded == None %}未観測{% elif call.succeeded %}成功{% else %}失敗{% endif %}</li>{% empty %}<li>呼び出しなし</li>{% endfor %}</ol>
+{% if domain == 'due_diligence' %}<details><summary>この実行の参照元を表示</summary>{% for group in item.sources %}<h3 class="h6 mt-3 text-break">{{ group.domain }} / {{ group.host }} / {% if group.kind == 'search' %}検索参照{% else %}最終引用{% endif %}</h3><ul>{% for source in group.items %}<li class="text-break">{{ source.topic|default:"調査項目未記録" }} / 呼出 {{ source.call_id|default:"未記録" }} / 取得 {{ source.observed_at|default:"未記録" }} — {% if source.url %}<a href="{{ source.url }}" rel="noopener noreferrer" target="_blank">{{ source.url }}</a>{% else %}URLは安全性を確認できないため利用不可{% endif %}</li>{% endfor %}</ul>{% empty %}<p>参照元は観測されていません。</p>{% endfor %}</details>{% endif %}
+</section>{% endwith %}{% empty %}<p>対象の実行はありません。</p>{% endfor %}</div>
+<p class="mt-4">{% if domain == 'due_diligence' %}<a href="{% url 'agt:due_diligence' %}">取引先の公開情報調査に戻る</a>{% else %}<a href="{% url 'agt:index' %}">ゲームに戻る</a>{% endif %}</p>
+<script src="{% static 'ai_agent/evaluation-tabs.js' %}" defer></script>
 </main>
 {% endblock %}

@@ -94,7 +94,7 @@
         {% endif %}
     </section>{% endfor %}
   </div>
-  <p class="mt-4"><a href="{% url 'agt:evaluation' %}?domain=due_diligence#run-{{ record.run_id }}">評価画面の実行記録を見る</a></p>
+  <p class="mt-4"><a href="{% url 'agt:evaluation' %}?domain=due_diligence#run-{{ record.run_id }}">評価画面を見る（実行タブは直近10件）</a></p>
 </main>
 <script src="{% static 'ai_agent/investigation_retry.js' %}" defer></script>
 <script src="{% static 'ai_agent/corporate_candidates.js' %}" defer></script>

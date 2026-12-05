@@ -305,10 +305,11 @@ class ObservationRepository:
         return updated
 
     @staticmethod
-    def first_observed_at():
-        """絞り込みに依存しない最初の観測開始日時を返す。"""
+    def first_observed_at(domain):
+        """ドメイン内の最初の観測開始日時を返す。"""
         return (
-            ExecutionObservation.objects.order_by("started_at")
+            ExecutionObservation.objects.filter(domain=domain)
+            .order_by("started_at")
             .values_list("started_at", flat=True)
             .first()
         )
@@ -323,4 +324,4 @@ class ObservationRepository:
             records = records.filter(started_at__date__lte=end)
         if status:
             records = records.filter(status=status)
-        return list(records.order_by("-started_at"))
+        return list(records.order_by("-started_at", "-run_id"))

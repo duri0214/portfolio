@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
 from django.contrib.auth import get_user_model
@@ -103,7 +103,7 @@ class EvaluationTest(TestCase):
         )
         self.assertContains(response, "example.co.jp")
         self.assertContains(response, "https://www.example.co.jp/source")
-        self.assertContains(response, 'href="#run-dd-1"')
+        self.assertContains(response, 'id="run-dd-1"')
         self.assertContains(response, "1 / 2 件")
 
     def test_dd_source_rejects_unsafe_url(self):
@@ -155,7 +155,7 @@ class EvaluationTest(TestCase):
             reverse("agt:evaluation"), {"domain": "due_diligence"}
         )
         self.assertContains(response, "URLは安全性を確認できないため利用不可")
-        self.assertContains(response, 'href="#run-dd-query"')
+        self.assertContains(response, 'id="run-dd-query"')
         self.assertNotContains(response, "secretvalue")
         self.assertNotContains(response, "fragmentsecret")
 
@@ -189,3 +189,75 @@ class EvaluationTest(TestCase):
             ).status_code,
             400,
         )
+
+    def test_recent_tabs_follow_domain_and_filters(self):
+        """入力: 12件のGameとDD。処理: ドメインと状態を絞る。期待値: 集計は全件、タブは最新10件。"""
+        admin = get_user_model().objects.create_superuser(username="tabs", password="x")
+        self.client.force_login(admin)
+        now = datetime.now(timezone.utc)
+        for index in range(12):
+            ExecutionObservation.objects.create(
+                run_id=f"game-{index:02}",
+                domain="game",
+                model_name="model",
+                started_at=now + timedelta(minutes=index),
+                status="completed" if index != 11 else "failed",
+                registered_tools=["a"],
+                calls=[],
+            )
+        ExecutionObservation.objects.create(
+            run_id="dd-only",
+            domain="due_diligence",
+            model_name="model",
+            started_at=now,
+            status="completed",
+            registered_tools=[],
+            calls=[],
+        )
+        url = reverse("agt:evaluation")
+        response = self.client.get(url)
+        self.assertContains(response, "対象 12 件")
+        self.assertEqual(len(response.context["recent_records"]), 10)
+        self.assertContains(response, 'id="run-game-11"')
+        self.assertNotContains(response, 'id="run-game-01"')
+        self.assertNotContains(response, 'id="run-dd-only"')
+        response = self.client.get(url, {"status": "failed"})
+        self.assertEqual(len(response.context["recent_records"]), 1)
+        response = self.client.get(
+            url, {"domain": "due_diligence", "start": "2100-01-01"}
+        )
+        self.assertEqual(len(response.context["recent_records"]), 0)
+        self.assertContains(response, "対象の実行はありません")
+
+    def test_run_calls_are_ordered_and_distinguish_retries(self):
+        """入力: 順序が前後した同名Toolと再調査。処理: 評価表示。期待値: 順序と各結果を保持する。"""
+        admin = get_user_model().objects.create_superuser(
+            username="calls", password="x"
+        )
+        self.client.force_login(admin)
+        ExecutionObservation.objects.create(
+            run_id="ordered",
+            domain="game",
+            model_name="model",
+            started_at=datetime.now(timezone.utc),
+            status="completed",
+            registered_tools=["a"],
+            calls=[
+                {
+                    "id": "second",
+                    "name": "a",
+                    "sequence": 2,
+                    "succeeded": False,
+                    "origin": "retry",
+                },
+                {"id": "first", "name": "a", "sequence": 1, "succeeded": None},
+            ],
+        )
+        response = self.client.get(reverse("agt:evaluation"))
+        self.assertEqual(
+            [c["id"] for c in response.context["recent_records"][0]["calls"]],
+            ["first", "second"],
+        )
+        self.assertContains(response, "利用者による再調査")
+        self.assertContains(response, "未観測")
+        self.assertContains(response, "失敗")
