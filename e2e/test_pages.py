@@ -43,6 +43,7 @@ from taxonomy.models import (
 )
 from kokkai.models import ReadingSupportEntry
 from welfare_services.models import Facility
+from vietnam_research.models import Market, Symbol, Watchlist
 
 
 @pytest.mark.django_db(transaction=True)
@@ -127,6 +128,9 @@ def test_application_pages(live_server):
         billing_status=billing_status,
         staff=staff,
     )
+    market = Market.objects.create(code="E2E", name="E2E")
+    symbol = Symbol.objects.create(code="E2E", name="E2E", market=market)
+    watchlist = Watchlist.objects.create(user=user, symbol=symbol)
     admin = get_user_model().objects.create_superuser(
         "e2e-admin", "admin@example.test", "test-password"
     )
@@ -228,6 +232,12 @@ def test_application_pages(live_server):
         "/llm_chat/riddle_admin/",
     ]
     paths.extend(f"/{catalog.detail_path}" for catalog in Catalog.all())
+    paths.extend(
+        [
+            f"/vietnam_research/watchlist/edit/{watchlist.pk}/",
+            f"/vietnam_research/watchlist/delete/{watchlist.pk}/",
+        ]
+    )
     paths.extend(
         [
             f"/rental_shop/invoice/detail/{invoice.pk}/",
