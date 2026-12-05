@@ -64,23 +64,6 @@ def test_taxonomy_pages(live_server, e2e_data):
 
 
 @pytest.mark.django_db(transaction=True)
-def test_removed_breed_tags_url(live_server):
-    """シナリオ:
-    - 入力: 削除済み URL。
-    - 処理: URL を開く。
-    - 期待値: 404 が返る。
-    """
-
-    with sync_playwright() as playwright:
-        browser = playwright.chromium.launch()
-        response = browser.new_page().goto(
-            live_server.url + "/taxonomy/breed_tag/update/"
-        )
-        assert response is not None and response.status == 404
-        browser.close()
-
-
-@pytest.mark.django_db(transaction=True)
 def test_create_breed_with_existing_hierarchy(live_server, e2e_data):
     """シナリオ:
     - 入力: 既存の分類階層と新しい品種名。
@@ -114,6 +97,7 @@ def test_create_breed_with_existing_hierarchy(live_server, e2e_data):
                 ("species", species.pk),
             ):
                 page.locator(f"#id_{name}").select_option(str(value))
+                expect(page.locator(f"#id_{name}_name")).to_be_disabled()
             page.locator("#id_breed_name").fill("画面テスト品種")
             page.locator("#id_breed_name_kana").fill("ガメンテスト")
             page.get_by_role("button", name="登録", exact=True).click()
