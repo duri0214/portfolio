@@ -219,6 +219,10 @@ class EvaluationTest(TestCase):
         response = self.client.get(url)
         self.assertContains(response, "対象 12 件")
         self.assertContains(
+            response,
+            '<a class="nav-link active" href="/ai_agent/">Skill Chain Game</a>',
+        )
+        self.assertContains(
             response, '<input type="hidden" name="domain" value="game">'
         )
         self.assertNotContains(response, '<select name="domain"')
@@ -242,6 +246,12 @@ class EvaluationTest(TestCase):
         self.assertEqual(len(response.context["recent_records"]), 1)
         response = self.client.get(url, {"domain": "due_diligence"})
         self.assertContains(response, "テスト株式会社")
+        self.assertContains(response, "対象 1 件")
+        self.assertNotContains(response, 'id="run-game-11"')
+        self.assertContains(
+            response,
+            '<a class="nav-link active" href="/ai_agent/due-diligence/">取引先の公開情報調査</a>',
+        )
         self.assertContains(
             response, '<details class="border rounded p-3 mb-2" id="run-dd-only">'
         )
