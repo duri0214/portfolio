@@ -64,6 +64,10 @@ def test_application_pages(live_server):
     paths = [
         "/",
         "/accounts/register/",
+        "/accounts/login/",
+        "/ai_agent/",
+        "/welfare_services/facility-availability/complete/",
+        "/usa_research/financial_results/detail/TEST/",
         "/vietnam_research/",
         "/usa_research/",
         "/gmarker/",
