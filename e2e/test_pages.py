@@ -6,6 +6,7 @@ from django.contrib.sessions.backends.db import SessionStore
 from playwright.sync_api import expect, sync_playwright
 
 from gmarker.models import NearbyPlace, Place
+from home.domain.valueobject.catalog import Catalog
 
 from rental_shop.models import UserAttribute
 
@@ -110,6 +111,7 @@ def test_application_pages(live_server):
         "/llm_chat/rokunohe-minutes/",
         "/llm_chat/riddle_admin/",
     ]
+    paths.extend(f"/{catalog.detail_path}" for catalog in Catalog.all())
     failures = []
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
