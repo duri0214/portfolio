@@ -325,6 +325,15 @@ def test_application_pages(live_server):
                 expect(page.locator("body")).to_be_visible()
         for path in [
             "/linebot_engine/callback/",
+            "/taxonomy/llm-candidates/1/approve/",
+            "/taxonomy/llm-candidates/1/reject/",
+            "/taxonomy/llm-candidates/approve-all/",
+            "/taxonomy/llm-candidates/reject-all/",
+            "/bank/upload/mufg-deposit/delete/",
+            "/soil_analysis/hardness/delete_all",
+            "/soil_analysis/chemical/delete_all/",
+            "/llm_chat/streaming/result_save/",
+            "/llm_chat/clear_chat_logs/",
             "/video_cue/api/results/example/",
             "/securities/download_reserve/",
         ]:
