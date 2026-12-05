@@ -1,3 +1,4 @@
+from ai_agent.domain.service.investigation_result import InvestigationResult
 from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
@@ -111,7 +112,7 @@ class EvaluationTest(TestCase):
     def test_dd_source_rejects_unsafe_url(self):
         """入力: スクリプトURL。処理: 出典検証。期待値: 保存前に拒否する。"""
         with self.assertRaises(ValueError):
-            ObservationRepository._evidence(
+            InvestigationResult.evidence(
                 [{"kind": "citation", "url": "javascript:alert(1)"}]
             )
 
@@ -164,7 +165,7 @@ class EvaluationTest(TestCase):
 
     def test_public_corporate_number_link_is_preserved(self):
         """入力: 法人番号と追跡クエリ。処理: 出典保存。期待値: 法人番号を保持し追跡情報を除く。"""
-        item = ObservationRepository._evidence(
+        item = InvestigationResult.evidence(
             [
                 {
                     "kind": "citation",

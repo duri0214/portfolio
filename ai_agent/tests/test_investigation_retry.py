@@ -109,6 +109,36 @@ class InvestigationRetryTest(TestCase):
         self.record.refresh_from_db()
         self.assertEqual(self.record.due_diligence_findings, original)
 
+    def test_retry_records_valid_search_and_citation_sources(self):
+        """入力: 有効・無効な検索参照と引用。処理: 再調査。期待値: 有効な出典だけを種別順に保存する。"""
+        self.client.force_login(self.admin)
+        result = {
+            "success": True,
+            "sources": [
+                {"url": "https://example.com/search"},
+                {"url": "javascript:bad"},
+            ],
+            "citations": [
+                {"url": "https://example.com/citation"},
+                {"url": "https://user:pass@example.com/"},
+            ],
+        }
+        with patch(
+            "ai_agent.due_diligence_views.InvestigationRetry.search",
+            new_callable=AsyncMock,
+            return_value=(result, None),
+        ):
+            response = self.client.post(self.url, {"target": "news"})
+        self.assertFalse(response.json()["updated"])
+        self.record.refresh_from_db()
+        self.assertEqual(
+            [(item["kind"], item["url"]) for item in self.record.evidence],
+            [
+                ("search", "https://example.com/search"),
+                ("citation", "https://example.com/citation"),
+            ],
+        )
+
     def test_retry_without_new_information_preserves_results(self):
         """入力: 既存結果と情報不足の再検索。処理: 口コミを再調査。期待値: 更新なしを返し元の報道を保持する。"""
         self.client.force_login(self.admin)
