@@ -108,7 +108,7 @@ class DueDiligenceService:
         evidence = []
         call_reasons = {}
         summaries = []
-        usage = dict(run.usage or {})
+        usage = run.usage
         for result in run.tool_results:
             try:
                 payload = (
@@ -142,7 +142,7 @@ class DueDiligenceService:
             ):
                 call_reasons[result.call_id] = payload["reason"]
             tool_usage = ExecutionUsage.from_mapping(payload.get("usage")).tokens_only()
-            usage.update(ExecutionUsage.from_mapping(usage).add(tool_usage).to_dict())
+            usage = usage.add(tool_usage)
             summary = payload.get("summary")
             if (
                 result.succeeded
@@ -217,7 +217,7 @@ class DueDiligenceService:
         evidence.extend(
             {"kind": "unconfirmed", "topic": topic} for topic in self.TOPICS
         )
-        run = replace(run, report=replace(run.report, output=None), usage=usage or None)
+        run = replace(run, report=replace(run.report, output=None), usage=usage)
         await sync_to_async(ObservationRepository.finish)(
             run,
             "due_diligence",

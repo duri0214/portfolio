@@ -7,6 +7,7 @@ from django.urls import reverse
 
 from ai_agent.domain.repository.observations import ObservationRepository
 from ai_agent.domain.valueobject.agent_execution import AgentRunStatus
+from ai_agent.domain.valueobject.execution_usage import ExecutionUsage
 from ai_agent.models import ExecutionObservation
 
 
@@ -26,6 +27,7 @@ class EvaluationTest(TestCase):
             status=AgentRunStatus.COMPLETED,
             tool_calls=[call],
             tool_results=[],
+            usage=ExecutionUsage(),
         )
         for _ in range(2):
             ObservationRepository.save_game(run, "model", ["a", "b"], ["a"])
@@ -71,7 +73,7 @@ class EvaluationTest(TestCase):
             status=AgentRunStatus.COMPLETED,
             tool_calls=[],
             tool_results=[],
-            usage=None,
+            usage=ExecutionUsage(),
         )
         ObservationRepository.finish(
             run,
@@ -123,6 +125,7 @@ class EvaluationTest(TestCase):
             status=AgentRunStatus.COMPLETED,
             tool_calls=[],
             tool_results=[],
+            usage=ExecutionUsage(),
         )
         ObservationRepository.finish(
             run,
@@ -283,7 +286,12 @@ class EvaluationTest(TestCase):
             started_at=datetime.now(timezone.utc),
             status="completed",
             registered_tools=["a"],
-            usage={"input_tokens": 0, "requests": 3},
+            usage={
+                "input_tokens": 0,
+                "requests": 3,
+                "total_tokens": 69529,
+                "output_tokens": 2847,
+            },
             calls=[
                 {
                     "id": "second",
@@ -301,8 +309,14 @@ class EvaluationTest(TestCase):
             ["first", "second"],
         )
         self.assertContains(response, "利用者による再調査")
-        self.assertContains(response, "入力トークン 0")
-        self.assertContains(response, "リクエスト 3")
+        self.assertContains(response, ">入力トークン</dt>")
+        self.assertContains(response, ">モデルへのリクエスト</dt>")
+        self.assertContains(response, ">合計トークン</dt>")
+        self.assertContains(response, ">出力トークン</dt>")
+        self.assertContains(response, ">0</dd>")
+        self.assertContains(response, ">3回</dd>")
+        self.assertContains(response, ">69,529</dd>")
+        self.assertContains(response, ">2,847</dd>")
         self.assertContains(response, 'text-bg-secondary" title="未観測"')
         self.assertContains(response, 'text-bg-danger" title="失敗"')
         self.assertNotContains(response, "呼出ID:")
