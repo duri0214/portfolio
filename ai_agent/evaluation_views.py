@@ -1,4 +1,5 @@
 from django.core.exceptions import PermissionDenied
+from django.core.paginator import Paginator
 from django.http import HttpResponseBadRequest
 from django.utils.dateparse import parse_date
 from django.views.generic import TemplateView
@@ -46,8 +47,17 @@ class EvaluationView(TemplateView):
         end = parse_date(end_text) if end_text else None
         status = self.request.GET.get("status", "")
         records = ObservationRepository.list(domain, start, end, status)
+        paginator = Paginator(records, 10)
+        page_number = self.request.GET.get("page")
+        requested_run = self.request.GET.get("run")
+        if not page_number and requested_run:
+            for index, record in enumerate(records):
+                if record.run_id == requested_run:
+                    page_number = index // paginator.per_page + 1
+                    break
+        page = paginator.get_page(page_number)
         recent_records = []
-        for record in records[:10]:
+        for record in page:
             recent_records.append(
                 {
                     "record": record,
@@ -73,6 +83,7 @@ class EvaluationView(TemplateView):
             status=status,
             records=records,
             recent_records=recent_records,
+            page=page,
             rows=ObservationService.summarize(records),
             first_observed_at=ObservationRepository.first_observed_at(domain),
             chains=ObservationService.chains(records),

@@ -190,8 +190,8 @@ class EvaluationTest(TestCase):
             400,
         )
 
-    def test_recent_tabs_follow_domain_and_filters(self):
-        """入力: 12件のGameとDD。処理: ドメインと状態を絞る。期待値: 集計は全件、タブは最新10件。"""
+    def test_run_history_follows_domain_and_filters(self):
+        """入力: 12件のGameとDD。処理: 絞り込み・ページ移動。期待値: 集計は全件、履歴は新しい順に10件ずつ。"""
         admin = get_user_model().objects.create_superuser(username="tabs", password="x")
         self.client.force_login(admin)
         now = datetime.now(timezone.utc)
@@ -213,6 +213,7 @@ class EvaluationTest(TestCase):
             status="completed",
             registered_tools=[],
             calls=[],
+            investigation_input={"company": "テスト株式会社"},
         )
         url = reverse("agt:evaluation")
         response = self.client.get(url)
@@ -223,17 +224,27 @@ class EvaluationTest(TestCase):
         self.assertNotContains(response, '<select name="domain"')
         self.assertEqual(len(response.context["recent_records"]), 10)
         self.assertContains(response, 'id="run-game-11"')
-        self.assertContains(
-            response, 'aria-controls="run-game-11" aria-selected="false">#1</button>'
+        self.assertLess(
+            response.content.index(b'id="run-game-11"'),
+            response.content.index(b'id="run-game-02"'),
         )
-        self.assertContains(
-            response, 'aria-controls="run-game-02" aria-selected="false">#10</button>'
-        )
-        self.assertContains(response, "#1が最新の実行")
+        self.assertNotContains(response, 'role="tablist"')
         self.assertNotContains(response, 'id="run-game-01"')
         self.assertNotContains(response, 'id="run-dd-only"')
+        response = self.client.get(url, {"page": 2})
+        self.assertContains(response, "対象 12 件")
+        self.assertContains(response, 'id="run-game-01"')
+        self.assertNotContains(response, 'id="run-game-11"')
+        response = self.client.get(url, {"run": "game-00"})
+        self.assertEqual(response.context["page"].number, 2)
+        self.assertContains(response, 'id="run-game-00"')
         response = self.client.get(url, {"status": "failed"})
         self.assertEqual(len(response.context["recent_records"]), 1)
+        response = self.client.get(url, {"domain": "due_diligence"})
+        self.assertContains(response, "テスト株式会社")
+        self.assertContains(
+            response, '<details class="border rounded p-3 mb-2" id="run-dd-only">'
+        )
         response = self.client.get(
             url, {"domain": "due_diligence", "start": "2100-01-01"}
         )
