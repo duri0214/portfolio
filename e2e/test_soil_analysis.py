@@ -2,6 +2,7 @@ from datetime import date
 from types import SimpleNamespace
 
 import pytest
+from playwright.sync_api import expect
 
 from soil_analysis.domain.service.municipality_soil_map import (
     MunicipalitySoilMapService,
@@ -92,12 +93,42 @@ def prepare_app(data, monkeypatch):
     }
 
 
+def check_map_permissions(page, context, live_server, data):
+    path = live_server.url + "/soil_analysis/"
+    context.clear_cookies()
+    page.goto(path)
+    expect(page.get_by_role("button", name="地図データを管理")).to_be_disabled()
+    context.add_cookies(
+        [
+            {
+                "name": "sessionid",
+                "value": data["session"].session_key,
+                "url": live_server.url,
+            }
+        ]
+    )
+    page.reload()
+    expect(page.get_by_role("button", name="地図データを管理")).to_be_disabled()
+    context.add_cookies(
+        [
+            {
+                "name": "sessionid",
+                "value": data["admin_session"].session_key,
+                "url": live_server.url,
+            }
+        ]
+    )
+    page.reload()
+    page.get_by_role("link", name="地図データを管理").click()
+    assert "/soil_analysis/soil-map/upload" in page.url
+
+
 @pytest.mark.django_db(transaction=True)
 def test_soil_analysis_pages(live_server, e2e_data):
     """シナリオ:
     - 入力: 対象アプリの URL とテストデータ。
-    - 処理: URL を開く。
-    - 期待値: 画面と応答が期待どおりに返る。
+    - 処理: 画面を開き、地図管理の権限別導線を確認する。
+    - 期待値: ゲストと一般ユーザーでは無効、管理者は管理画面へ移動できる。
     """
     data = e2e_data
     cases = [
@@ -195,35 +226,29 @@ def test_soil_analysis_pages(live_server, e2e_data):
             200,
             False,
         ),
-        ("/soil_analysis/land/geocode/address", "request", 405, False),
-        ("/soil_analysis/land/geocode/coordinate", "request", 405, False),
-        ("/soil_analysis/hardness/generate_csv", "request", 405, False),
-        ("/soil_analysis/hardness/delete_all", "request", 405, False),
-        ("/soil_analysis/chemical/delete_all/", "request", 405, False),
-        ("/soil_analysis/land-ledger/create-ajax/", "request", 200, False),
-        ("/soil_analysis/prefectures/", "request", 200, False),
-        (
-            f"/soil_analysis/prefecture/{data['prefecture'].pk}/cities",
-            "request",
-            200,
-            False,
-        ),
-        ("/soil_analysis/chemical/download_sample/", "request", 200, False),
-        ("/soil_analysis/chemical/association/field_row/1", "request", 404, False),
-        ("/soil_analysis/soil-map/municipality/invalid", "request", 404, False),
-        (
-            "/soil_analysis/soil-map/imports/00000000-0000-0000-0000-000000000000/step",
-            "request",
-            405,
-            True,
-        ),
-        (
-            "/soil_analysis/soil-map/municipality-areas/recalculate",
-            "request",
-            405,
-            True,
-        ),
         ("/soil_analysis/soil-map/upload", "page", 200, True),
         ("/soil_analysis/soil-map/municipality-boundary/upload", "page", 200, True),
     ]
-    exercise(live_server, data, "soil_analysis", cases)
+    exercise(
+        live_server,
+        data,
+        "soil_analysis",
+        cases,
+        extra_check=lambda page, context, server: check_map_permissions(
+            page, context, server, data
+        ),
+        # 非画面応答は tests/test_http_responses.py 等で確認する。
+        django_routes=(
+            "soil:chemical_download_sample",
+            "soil:land_geocode_address",
+            "soil:land_geocode_coordinate",
+            "soil:hardness_generate_dummy_csv",
+            "soil:hardness_delete_all",
+            "soil:chemical_delete_all",
+            "soil:land_ledger_create_ajax",
+            "soil:prefectures",
+            f"/soil_analysis/prefecture/{data['prefecture'].pk}/cities",
+            "/soil_analysis/soil-map/imports/00000000-0000-0000-0000-000000000000/step",
+            "soil:municipality_soil_recalculate",
+        ),
+    )

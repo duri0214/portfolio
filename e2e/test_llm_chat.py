@@ -1,12 +1,16 @@
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 
+from django.contrib.auth import get_user_model
 import pytest
+from playwright.sync_api import expect
 
 from support import exercise
 
 
 def prepare_app(data, monkeypatch):
+    # 未認証画面は既存のゲストユーザー (pk=1) を参照する。
+    get_user_model().objects.get_or_create(pk=1, defaults={"username": "e2e-guest"})
     stats = SimpleNamespace(
         total_chunk_count=0,
         total_character_count=0,
@@ -27,36 +31,74 @@ def prepare_app(data, monkeypatch):
     return {}
 
 
+def check_admin_navigation(page, context, live_server, data):
+    path = live_server.url + "/llm_chat/"
+    context.clear_cookies()
+    page.goto(path)
+    expect(page.get_by_role("button", name="RAG PDF管理")).to_be_disabled()
+    context.add_cookies(
+        [
+            {
+                "name": "sessionid",
+                "value": data["session"].session_key,
+                "url": live_server.url,
+            }
+        ]
+    )
+    page.reload()
+    expect(page.get_by_role("button", name="RAG PDF管理")).to_be_disabled()
+    context.add_cookies(
+        [
+            {
+                "name": "sessionid",
+                "value": data["admin_session"].session_key,
+                "url": live_server.url,
+            }
+        ]
+    )
+    page.reload()
+    page.get_by_role("link", name="RAG PDF管理").click()
+    assert "/llm_chat/openai-rag-pdfs/" in page.url
+
+
 @pytest.mark.django_db(transaction=True)
 def test_llm_chat_pages(live_server, e2e_data):
     """シナリオ:
     - 入力: 対象アプリの URL とテストデータ。
-    - 処理: URL を開く。
-    - 期待値: 画面と応答が期待どおりに返る。
+    - 処理: 権限別に管理画面への導線を確認する。
+    - 期待値: ゲストと一般ユーザーは無効、管理者は管理画面へ移動できる。
     """
     data = e2e_data
     cases = [
         ("/llm_chat/", "page", 200, False),
         ("/llm_chat/rokunohe-minutes/", "page", 200, False),
         ("/llm_chat/riddle_admin/", "page", 200, False),
-        ("/llm_chat/sync/", "request", 405, False),
-        ("/llm_chat/riddle_admin/upload/", "request", 405, False),
-        ("/llm_chat/streaming/result_save/", "request", 405, False),
-        ("/llm_chat/clear_chat_logs/", "request", 405, False),
-        ("/llm_chat/riddle_admin/sample_csv/", "request", 200, False),
-        ("/llm_chat/streaming/", "request", 404, False),
-        ("/llm_chat/rokunohe-collection-stats/", "request", 403, False),
-        ("/llm_chat/rokunohe-collection-viewer/", "request", 403, False),
-        ("/llm_chat/openai-rag-pdfs/upload/", "request", 405, True),
-        ("/llm_chat/openai-rag-pdfs/1/delete/", "request", 405, True),
-        ("/llm_chat/openai-rag-pdfs/collection-delete-all/", "request", 405, True),
-        ("/llm_chat/rokunohe-pdf-download/", "request", 405, True),
-        ("/llm_chat/rokunohe-pdf-single-import/", "request", 405, True),
-        ("/llm_chat/rokunohe-vector-db-reset/", "request", 405, True),
         ("/llm_chat/openai-rag-pdfs/", "page", 200, True),
         ("/llm_chat/openai-rag-pdfs/collection-viewer/", "page", 200, True),
         ("/llm_chat/rokunohe-collection-stats/", "page", 200, True),
         ("/llm_chat/rokunohe-collection-viewer/", "page", 200, True),
-        ("/llm_chat/openai-rag-pdfs/samples/e2e-missing.pdf/", "request", 404, True),
     ]
-    exercise(live_server, data, "llm_chat", cases)
+    exercise(
+        live_server,
+        data,
+        "llm_chat",
+        cases,
+        extra_check=lambda page, context, server: check_admin_navigation(
+            page, context, server, data
+        ),
+        django_routes=(
+            "llm:sync_response",
+            "llm:riddle_csv_upload",
+            "llm:streaming_result_save",
+            "llm:clear_chat_logs",
+            "llm:riddle_sample_csv",
+            "llm:streaming_response",
+            "llm:openai_rag_pdf_upload",
+            "/llm_chat/openai-rag-pdfs/1/delete/",
+            "llm:openai_rag_pdf_collection_delete_all",
+            "llm:rokunohe_pdf_download",
+            "llm:rokunohe_pdf_single_import",
+            "llm:rokunohe_vector_db_reset",
+            "/llm_chat/openai-rag-pdfs/samples/e2e-missing.pdf/",
+        ),
+    )

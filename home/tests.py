@@ -7,6 +7,19 @@ from home.domain.valueobject.catalog import Catalog, DEFAULT_THUMBNAIL
 
 
 class BookmanHomeTests(SimpleTestCase):
+    def test_search_engine_documents(self):
+        """シナリオ:
+        - 入力: robots.txt と sitemap.xml の URL。
+        - 処理: 各 URL を GET する。
+        - 期待値: 正常に返り、robots.txt にサイトマップへの導線がある。
+        """
+        robots = self.client.get(reverse("robots_txt"))
+        sitemap = self.client.get(reverse("sitemap_xml"))
+        self.assertEqual(robots.status_code, 200)
+        self.assertIn(b"/sitemap.xml", robots.content)
+        self.assertEqual(sitemap.status_code, 200)
+        self.assertIn(b"<urlset", sitemap.content)
+
     def test_home_catalog_links_to_bookman_detail(self):
         """
         シナリオ:

@@ -3,7 +3,7 @@ from urllib.parse import urlparse
 
 from django.contrib.auth import get_user_model
 from django.contrib.sessions.backends.db import SessionStore
-from django.urls import Resolver404, URLResolver, get_resolver, resolve
+from django.urls import Resolver404, URLResolver, get_resolver, resolve, reverse
 from playwright.sync_api import expect, sync_playwright
 
 
@@ -46,8 +46,13 @@ def url_patterns(items, prefix=""):
             yield route
 
 
-def exercise(live_server, data, app, cases, extra_check=None):
-    """アプリの画面と既存の応答確認を実行する。"""
+def exercise(live_server, data, app, cases, extra_check=None, django_routes=()):
+    """画面をブラウザで確認し、Django テスト担当 URL と併せて棚卸しする。"""
+    # 引数を含む URL は具体的なパス、それ以外は URL 名で明示する。
+    django_covered = {
+        resolve(item if item.startswith("/") else reverse(item)).route
+        for item in django_routes
+    }
     visited = set()
     failures = []
 
@@ -81,6 +86,7 @@ def exercise(live_server, data, app, cases, extra_check=None):
                 ),
             )
             for path, mode, expected, admin in cases:
+                assert mode == "page", f"Unsupported browser case: {mode}"
                 session = data["admin_session"] if admin else data["session"]
                 context.add_cookies(
                     [
@@ -110,20 +116,17 @@ def exercise(live_server, data, app, cases, extra_check=None):
                     expect(page.locator("body")).to_be_visible()
                     if not page.locator("body").inner_text().strip():
                         failures.append(f"{path}: empty page")
-                else:
-                    response = context.request.get(live_server.url + path)
-                    record(response.url)
-                    if response.status != expected:
-                        failures.append(
-                            f"{path}: expected {expected}, got {response.status}"
-                        )
             if extra_check is not None:
                 extra_check(page, context, live_server)
-            missing = {
-                route
-                for route in url_patterns(get_resolver().url_patterns)
-                if url_owner(route) == app
-            } - visited
+            missing = (
+                {
+                    route
+                    for route in url_patterns(get_resolver().url_patterns)
+                    if url_owner(route) == app
+                }
+                - visited
+                - django_covered
+            )
             if missing:
                 failures.append(f"URL patterns missing: {sorted(missing)}")
             assert not failures, "\n".join(failures)

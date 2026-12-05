@@ -1,0 +1,30 @@
+﻿# 画面回帰テストの進捗
+
+業務ルール、入力の境界、権限と HTTP 応答は Django テストで検証する。Playwright はブラウザでの表示、JavaScript、入力操作と画面遷移を代表的な利用経路で確認する。同じ利用経路を両方で扱う場合も、Django はサーバーの判断、Playwright は実際の画面操作を対象とする。
+
+画面 URL と期待 HTTP 状態は各 `test_<アプリ>.py` の `cases` を参照する。`test_url_coverage.py` は API 専用アプリを除きアプリに画面テストファイルがあること、`exercise` は Django 管理画面を除く URL パターンについてテスト内でアクセスしたか `django_routes` に明示したことを確認する。`django_routes` は別途 Django テストで確認する非画面 URL の名前または具体的なパスであり、そのテストが存在・成功することは `exercise` 自体では保証しない。これらは各画面の認証状態や操作の網羅を意味しない。
+
+| 対象 | 画面・応答 | 追加の操作・権限確認 | 未確認 |
+| --- | --- | --- | --- |
+| accounts | 登録・認証 URL | 仮登録・認証、ログイン失敗・成功、ログアウト | 実メール送信 |
+| home | カタログと紹介画面 | 画像読み込み、紹介リンク | 全リンクの遷移 |
+| jp_stocks | 注文・板 | 注文登録と板への反映 | 売り注文・入力エラー |
+| taxonomy | 分類画面、非画面 URL は taxonomy/tests | 既存階層での品種登録 | 編集・削除、管理操作と権限 |
+| video_cue | 録画画面、非画面 URL は video_cue/tests.py | ゲスト・一般ユーザー・スタッフ・管理者の閲覧可否 | 再生操作 |
+| welfare_services | 施設・空き状況 | 空き状況の登録と同月の更新 | 入力エラー、外部データ取得 |
+| securities | 画面の cases、予約 URL は securities/tests.py | 書類検索の非表示クラス切替 | 外部 Bootstrap 読込時の実際の非表示、予約操作 |
+| bank | 画面の cases、非画面 URL は bank/tests.py | 口座登録と一覧反映 | CSV 取込、認証・権限別状態 |
+| linebot_engine | API のみ、linebot_engine/tests.py で確認 | 画面なし | POST の振る舞い |
+| soil_analysis | 画面の cases、非画面 URL は soil_analysis/tests | 地図管理の権限別導線 | 主要フォーム操作 |
+| gmarker | 画面の cases、非画面応答は Django テスト | 中心座標の登録と再表示 | 地図・候補検索操作 |
+| hospital | 画面の cases、非画面応答は Django テスト | 台帳の備考更新と詳細表示 | 登録・削除操作、権限別状態 |
+| vietnam_research | 画面の cases、非画面応答は Django テスト | 記事のいいね追加・解除、ゲストとスタッフの銘柄追加導線 | ウォッチリストの登録操作、一般ユーザーの状態 |
+| kokkai | 画面の cases、非画面 URL は Django テスト | 辞書管理の権限別導線 | 会議録検索・シナリオ操作 |
+| ai_agent | 画面の cases、非画面 URL は Django テスト | 調査開始ボタンの権限別状態 | 調査の実行・結果操作 |
+| rental_shop | 画面の cases、非画面 URL は Django テスト | 会社選択による請求担当者の切替 | 請求書の登録・権限別状態 |
+| llm_chat | 画面の cases、非画面 URL は llm_chat/tests | RAG 管理の権限別導線 | チャット送信、ゲスト用 ID 1 がない状態 |
+| shopping | 画面の cases | 権限別店舗登録導線、数量入力から決済金額確認 | 商品登録、外部決済の完了 |
+| apache_access | 画面の cases | 固定データによる権限別表示 | 実ログ取得・エラー表示 |
+| usa_research | 画面の cases | 決算登録と一覧反映 | 未認証時、詳細の操作 |
+
+画像比較は未実施。実行環境の固定と安定性を評価して必要な画面を選ぶ。テストの実行方法と時間はルート README を参照する。

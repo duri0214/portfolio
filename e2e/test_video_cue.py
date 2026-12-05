@@ -2,7 +2,10 @@ from pathlib import Path
 import json
 
 from django.conf import settings
+from django.contrib.auth import get_user_model
+from django.contrib.sessions.backends.db import SessionStore
 import pytest
+from playwright.sync_api import expect, sync_playwright
 
 from support import exercise
 
@@ -33,12 +36,6 @@ def prepare_app(data, monkeypatch):
     return {}
 
 
-def check_video(page, context, live_server):
-    response = context.request.get(live_server.url + "/video_cue/e2e/media/highlight/")
-    assert response.status == 200
-    assert response.body() == b"e2e-video"
-
-
 @pytest.mark.django_db(transaction=True)
 def test_video_cue_pages(live_server, e2e_data):
     """シナリオ:
@@ -50,8 +47,86 @@ def test_video_cue_pages(live_server, e2e_data):
     cases = [
         ("/video_cue/", "page", 200, False),
         ("/video_cue/e2e/", "page", 200, False),
-        ("/video_cue/api/results/example/", "request", 405, False),
-        ("/media/video_cue/e2e/analysis.json", "request", 404, False),
-        ("/video_cue/e2e/media/highlight/", "request", 200, False),
     ]
-    exercise(live_server, data, "video_cue", cases, extra_check=check_video)
+    exercise(
+        live_server,
+        data,
+        "video_cue",
+        cases,
+        # video_cue/tests.py の upload、直接配信拒否、動画配信を参照。
+        django_routes=(
+            "/video_cue/api/results/example/",
+            "/media/video_cue/e2e/analysis.json",
+            "/video_cue/e2e/media/highlight/",
+        ),
+    )
+
+
+@pytest.mark.django_db(transaction=True)
+def test_video_access_by_role(live_server, e2e_data):
+    """シナリオ:
+    - 入力: ゲスト、一般ユーザー、スタッフ。
+    - 処理: 録画一覧を開く。
+    - 期待値: スタッフだけが一覧を閲覧できる。
+    """
+    user = get_user_model().objects.create_user("viewer", password="test")
+    session = SessionStore()
+    session["_auth_user_id"] = str(user.pk)
+    session["_auth_user_backend"] = "django.contrib.auth.backends.ModelBackend"
+    session["_auth_user_hash"] = user.get_session_auth_hash()
+    session.save()
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        try:
+            page = browser.new_page()
+            page.route(
+                "**/*",
+                lambda route: (
+                    route.continue_()
+                    if route.request.url.startswith(live_server.url + "/")
+                    else route.abort()
+                ),
+            )
+            response = page.goto(live_server.url + "/video_cue/")
+            assert response.status == 403
+            expect(page.get_by_role("button", name="録画を開く")).to_be_disabled()
+            page.context.add_cookies(
+                [
+                    {
+                        "name": "sessionid",
+                        "value": session.session_key,
+                        "url": live_server.url,
+                    }
+                ]
+            )
+            response = page.reload()
+            assert response.status == 403
+            expect(
+                page.get_by_text("録画の閲覧にはスタッフ権限が必要です")
+            ).to_be_visible()
+            page.context.add_cookies(
+                [
+                    {
+                        "name": "sessionid",
+                        "value": e2e_data["session"].session_key,
+                        "url": live_server.url,
+                    }
+                ]
+            )
+            response = page.reload()
+            assert response.status == 200
+            expect(page.get_by_role("heading", name="録画一覧")).to_be_visible()
+            page.context.add_cookies(
+                [
+                    {
+                        "name": "sessionid",
+                        "value": e2e_data["admin_session"].session_key,
+                        "url": live_server.url,
+                    }
+                ]
+            )
+            response = page.reload()
+            assert response.status == 200
+            expect(page.get_by_role("heading", name="録画一覧")).to_be_visible()
+        finally:
+            browser.close()

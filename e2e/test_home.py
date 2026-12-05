@@ -26,11 +26,16 @@ def test_home_pages(live_server, e2e_data):
     data = e2e_data
     cases = [
         ("/", "page", 200, False),
-        ("/robots.txt", "request", 200, False),
-        ("/sitemap.xml", "request", 200, False),
     ]
 
     cases.extend(
         (f"/{catalog.detail_path}", "page", 200, False) for catalog in Catalog.all()
     )
-    exercise(live_server, data, "home", cases, extra_check=check_catalog)
+    exercise(
+        live_server,
+        data,
+        "home",
+        cases,
+        extra_check=check_catalog,
+        django_routes=("robots_txt", "sitemap_xml"),
+    )

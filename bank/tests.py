@@ -161,6 +161,15 @@ class MufgDepositUploadViewTests(TestCase):
         self.assertNotContains(response, "手入力で登録")
         self.assertNotContains(response, "CSVで登録")
 
+    def test_deposit_delete_rejects_get(self):
+        """シナリオ:
+        - 入力: 預金データ削除 URL への GET。
+        - 処理: 削除 URL を取得する。
+        - 期待値: GET は許可されず、405 が返る。
+        """
+        response = self.client.get(reverse("bank:mufg_deposit_delete"))
+        self.assertEqual(response.status_code, 405)
+
     def test_anyone_can_download_bank_account_sample_csv(self):
         """
         シナリオ:

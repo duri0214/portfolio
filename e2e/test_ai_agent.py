@@ -1,5 +1,6 @@
 from django.utils import timezone
 import pytest
+from playwright.sync_api import expect
 
 from ai_agent.models import ExecutionObservation
 from support import exercise
@@ -19,21 +20,59 @@ def prepare_app(data, monkeypatch):
     return {}
 
 
+def check_investigation_permissions(page, context, live_server, data):
+    path = live_server.url + "/ai_agent/due-diligence/"
+    context.clear_cookies()
+    page.goto(path)
+    expect(page.get_by_role("button", name="調査を開始")).to_be_disabled()
+    context.add_cookies(
+        [
+            {
+                "name": "sessionid",
+                "value": data["session"].session_key,
+                "url": live_server.url,
+            }
+        ]
+    )
+    page.reload()
+    expect(page.get_by_role("button", name="調査を開始")).to_be_disabled()
+    context.add_cookies(
+        [
+            {
+                "name": "sessionid",
+                "value": data["admin_session"].session_key,
+                "url": live_server.url,
+            }
+        ]
+    )
+    page.reload()
+    expect(page.get_by_role("button", name="調査を開始")).to_be_enabled()
+
+
 @pytest.mark.django_db(transaction=True)
 def test_ai_agent_pages(live_server, e2e_data):
     """シナリオ:
     - 入力: 対象アプリの URL とテストデータ。
-    - 処理: URL を開く。
-    - 期待値: 画面と応答が期待どおりに返る。
+    - 処理: 調査画面を権限別に開く。
+    - 期待値: ゲストと一般ユーザーは実行不可、管理者は実行可能と表示される。
     """
     data = e2e_data
     cases = [
         ("/ai_agent/", "page", 200, False),
         ("/ai_agent/due-diligence/", "page", 200, False),
-        ("/ai_agent/due-diligence/example/retry/", "request", 405, False),
-        ("/ai_agent/due-diligence/e2e-missing/", "request", 404, True),
-        ("/ai_agent/due-diligence/e2e-missing/candidates/", "request", 404, True),
         ("/ai_agent/evaluation/", "page", 200, True),
         ("/ai_agent/due-diligence/e2e/", "page", 200, True),
     ]
-    exercise(live_server, data, "ai_agent", cases)
+    exercise(
+        live_server,
+        data,
+        "ai_agent",
+        cases,
+        extra_check=lambda page, context, server: check_investigation_permissions(
+            page, context, server, data
+        ),
+        django_routes=(
+            "/ai_agent/due-diligence/example/retry/",
+            "/ai_agent/due-diligence/e2e-missing/candidates/",
+        ),
+    )

@@ -2,6 +2,7 @@ from datetime import date
 
 from django.utils import timezone
 import pytest
+from playwright.sync_api import expect
 
 from kokkai.models import (
     ReadingSupportEntry,
@@ -71,12 +72,42 @@ def prepare_app(data, monkeypatch):
     }
 
 
+def check_reading_support_access(page, context, live_server, data):
+    path = live_server.url + "/kokkai/"
+    context.clear_cookies()
+    page.goto(path)
+    expect(page.get_by_role("button", name="読み仮名支援辞書")).to_be_disabled()
+    context.add_cookies(
+        [
+            {
+                "name": "sessionid",
+                "value": data["session"].session_key,
+                "url": live_server.url,
+            }
+        ]
+    )
+    page.reload()
+    expect(page.get_by_role("button", name="読み仮名支援辞書")).to_be_disabled()
+    context.add_cookies(
+        [
+            {
+                "name": "sessionid",
+                "value": data["admin_session"].session_key,
+                "url": live_server.url,
+            }
+        ]
+    )
+    page.reload()
+    page.get_by_role("link", name="読み仮名支援辞書").click()
+    assert "/kokkai/reading-support/" in page.url
+
+
 @pytest.mark.django_db(transaction=True)
 def test_kokkai_pages(live_server, e2e_data):
     """シナリオ:
     - 入力: 対象アプリの URL とテストデータ。
-    - 処理: URL を開く。
-    - 期待値: 画面と応答が期待どおりに返る。
+    - 処理: URL を開き、権限ごとの辞書管理導線を確認する。
+    - 期待値: ゲストと一般ユーザーでは無効、管理者は辞書画面へ移動できる。
     """
     data = e2e_data
     cases = [
@@ -88,12 +119,6 @@ def test_kokkai_pages(live_server, e2e_data):
         (f"/kokkai/politicians/{data['person'].pk}/", "page", 200, False),
         (f"/kokkai/scenario/{data['scenario'].pk}/actors/", "page", 200, False),
         (
-            "/kokkai/traceability/imports/00000000-0000-0000-0000-000000000000/step/",
-            "request",
-            405,
-            False,
-        ),
-        (
             f"/kokkai/reading-support/entries/{data['entry'].pk}/edit/",
             "page",
             200,
@@ -101,12 +126,18 @@ def test_kokkai_pages(live_server, e2e_data):
         ),
         ("/kokkai/reading-support/", "page", 200, True),
         ("/kokkai/reading-support/csv-import/", "page", 200, True),
-        ("/kokkai/reading-support/csv-template/", "request", 200, True),
-        (
-            f"/kokkai/reading-support/entries/{data['entry'].pk}/delete/",
-            "request",
-            405,
-            True,
-        ),
     ]
-    exercise(live_server, data, "kokkai", cases)
+    exercise(
+        live_server,
+        data,
+        "kokkai",
+        cases,
+        extra_check=lambda page, context, server: check_reading_support_access(
+            page, context, server, data
+        ),
+        django_routes=(
+            "/kokkai/traceability/imports/00000000-0000-0000-0000-000000000000/step/",
+            "/kokkai/reading-support/entries/1/delete/",
+            "kokkai:reading_support_csv_template",
+        ),
+    )
