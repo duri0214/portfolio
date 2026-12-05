@@ -88,12 +88,6 @@ def test_kokkai_pages(live_server, e2e_data):
         (f"/kokkai/politicians/{data['person'].pk}/", "page", 200, False),
         (f"/kokkai/scenario/{data['scenario'].pk}/actors/", "page", 200, False),
         (
-            "/kokkai/traceability/imports/00000000-0000-0000-0000-000000000000/step/",
-            "request",
-            405,
-            False,
-        ),
-        (
             f"/kokkai/reading-support/entries/{data['entry'].pk}/edit/",
             "page",
             200,
@@ -101,12 +95,15 @@ def test_kokkai_pages(live_server, e2e_data):
         ),
         ("/kokkai/reading-support/", "page", 200, True),
         ("/kokkai/reading-support/csv-import/", "page", 200, True),
-        ("/kokkai/reading-support/csv-template/", "request", 200, True),
-        (
-            f"/kokkai/reading-support/entries/{data['entry'].pk}/delete/",
-            "request",
-            405,
-            True,
-        ),
     ]
-    exercise(live_server, data, "kokkai", cases)
+    exercise(
+        live_server,
+        data,
+        "kokkai",
+        cases,
+        django_routes=(
+            "/kokkai/traceability/imports/00000000-0000-0000-0000-000000000000/step/",
+            "/kokkai/reading-support/entries/1/delete/",
+            "kokkai:reading_support_csv_template",
+        ),
+    )

@@ -69,11 +69,11 @@ def test_rental_shop_pages(live_server, e2e_data):
         (f"/rental_shop/invoice/detail/{data['invoice'].pk}/", "page", 200, False),
         (f"/rental_shop/invoice/list/{data['billing_status'].pk}/", "page", 200, False),
         (f"/rental_shop/detail/{data['item'].pk}/", "page", 200, False),
-        (
-            f"/rental_shop/ajax/load-billing-persons/?company_id={data['rental_company'].pk}",
-            "request",
-            200,
-            False,
-        ),
     ]
-    exercise(live_server, data, "rental_shop", cases)
+    exercise(
+        live_server,
+        data,
+        "rental_shop",
+        cases,
+        django_routes=("ren:ajax_load_billing_persons",),
+    )

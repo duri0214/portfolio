@@ -30,10 +30,16 @@ def test_ai_agent_pages(live_server, e2e_data):
     cases = [
         ("/ai_agent/", "page", 200, False),
         ("/ai_agent/due-diligence/", "page", 200, False),
-        ("/ai_agent/due-diligence/example/retry/", "request", 405, False),
-        ("/ai_agent/due-diligence/e2e-missing/", "request", 404, True),
-        ("/ai_agent/due-diligence/e2e-missing/candidates/", "request", 404, True),
         ("/ai_agent/evaluation/", "page", 200, True),
         ("/ai_agent/due-diligence/e2e/", "page", 200, True),
     ]
-    exercise(live_server, data, "ai_agent", cases)
+    exercise(
+        live_server,
+        data,
+        "ai_agent",
+        cases,
+        django_routes=(
+            "/ai_agent/due-diligence/example/retry/",
+            "/ai_agent/due-diligence/e2e-missing/candidates/",
+        ),
+    )

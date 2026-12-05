@@ -29,6 +29,28 @@ class DueDiligenceViewTest(TestCase):
             username="investigation-admin", password="pass"
         )
 
+    def test_missing_results_and_retry_method(self):
+        """シナリオ:
+        - 入力: 存在しない調査 ID と再調査 URL。
+        - 処理: 管理者として各 URL に GET する。
+        - 期待値: 結果・候補は 404、POST 専用の再調査は 405 を返す。
+        """
+        self.client.force_login(self.admin)
+        for name in ("due_diligence_result", "corporate_candidates"):
+            with self.subTest(name=name):
+                self.assertEqual(
+                    self.client.get(
+                        reverse(f"agt:{name}", args=["e2e-missing"])
+                    ).status_code,
+                    404,
+                )
+        self.assertEqual(
+            self.client.get(
+                reverse("agt:due_diligence_retry", args=["example"])
+            ).status_code,
+            405,
+        )
+
     def test_permissions_validation_and_csrf(self):
         """入力: 未認証・管理者の不正入力。処理: 調査を要求。期待値: 権限・CSRF・入力を検証する。"""
         url = reverse("agt:due_diligence")
@@ -603,8 +625,12 @@ class DueDiligenceIntegrationTest(TransactionTestCase):
             yield {"type": "tool.completed", "call_id": "c1", "tool_name": call.name}
             yield {"type": "report.completed", "run_id": run.run_id, "run": run}
 
-        with patch("ai_agent.domain.tools.due_diligence.search.AsyncOpenAI"), patch(
-            "ai_agent.domain.service.due_diligence.AgentExecutionService.stream", stream
+        with (
+            patch("ai_agent.domain.tools.due_diligence.search.AsyncOpenAI"),
+            patch(
+                "ai_agent.domain.service.due_diligence.AgentExecutionService.stream",
+                stream,
+            ),
         ):
             response = self.client.post(
                 reverse("agt:due_diligence"),
