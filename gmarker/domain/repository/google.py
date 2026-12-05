@@ -1,6 +1,8 @@
 from collections import defaultdict
 
-from django.db import OperationalError, IntegrityError
+from uuid import uuid4
+
+from django.db import OperationalError, IntegrityError, transaction
 
 from gmarker.domain.valueobject.google import PlaceVO
 from gmarker.models import NearbyPlace, Place, PlaceReview
@@ -150,16 +152,20 @@ class NearbyPlaceRepository:
         Returns:
             NearbyPlace: 更新または作成されたレコード
         """
-        location_str = coord.to_str()  # 座標を文字列化
-        # アップサート処理
-        nearby_place, created = NearbyPlace.objects.update_or_create(
-            category=9,  # 固定のカテゴリ
-            defaults={
-                "location": location_str,  # locationを更新
-                "name": name,  # 新規作成時のデフォルト名
-            },
-        )
-        return nearby_place
+        with transaction.atomic():
+            nearby_place = NearbyPlaceRepository.get_default_location()
+            if nearby_place is None:
+                place = Place.objects.create(
+                    place_id=f"default-location-{uuid4()}",
+                    name=name,
+                    location=coord.to_str(),
+                )
+                return NearbyPlace.objects.create(
+                    category=NearbyPlaceRepository.DEFAULT_LOCATION, place=place
+                )
+            nearby_place.place.location = coord.to_str()
+            nearby_place.place.save(update_fields=["location", "updated_at"])
+            return nearby_place
 
 
 class PlaceReviewRepository:
