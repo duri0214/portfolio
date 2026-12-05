@@ -1,0 +1,132 @@
+from pathlib import Path
+
+import pytest
+from django.contrib.auth import get_user_model
+from django.contrib.sessions.backends.db import SessionStore
+from playwright.sync_api import expect, sync_playwright
+
+from gmarker.models import NearbyPlace, Place
+
+from rental_shop.models import UserAttribute
+
+
+@pytest.mark.django_db(transaction=True)
+def test_application_pages(live_server):
+    """独立した DB と管理者で各アプリの画面を開き HTML を確認する。"""
+    user = get_user_model().objects.create_user(
+        "e2e", "e2e@example.test", "test-password", is_staff=True
+    )
+    UserAttribute.objects.create(user=user, nickname="E2E")
+    NearbyPlace.objects.create(
+        category=9,
+        place=Place.objects.create(place_id="e2e", name="E2E", location="35,139"),
+    )
+    session = SessionStore()
+    session["_auth_user_id"] = str(user.pk)
+    session["_auth_user_backend"] = "django.contrib.auth.backends.ModelBackend"
+    session["_auth_user_hash"] = user.get_session_auth_hash()
+    session.save()
+    paths = [
+        "/",
+        "/accounts/register/",
+        "/vietnam_research/",
+        "/usa_research/",
+        "/gmarker/",
+        "/shopping/",
+        "/rental_shop/",
+        "/taxonomy/",
+        "/soil_analysis/",
+        "/securities/",
+        "/hospital/",
+        "/llm_chat/",
+        "/ai_agent/due-diligence/",
+        "/jp_stocks/",
+        "/welfare_services/",
+        "/kokkai/",
+        "/bank/",
+        "/video_cue/",
+        "/apache_access/",
+        "/vietnam_research/market/",
+        "/vietnam_research/economy/",
+        "/vietnam_research/tools/",
+        "/vietnam_research/watchlist/",
+        "/usa_research/financial_results/",
+        "/usa_research/financial_results/create/",
+        "/gmarker/coord/create/",
+        "/shopping/store-planning/",
+        "/shopping/product/create/single/",
+        "/shopping/product/create/bulk/",
+        "/shopping/staff/create/",
+        "/rental_shop/create/",
+        "/rental_shop/invoice/create/",
+        "/rental_shop/invoice/list/",
+        "/taxonomy/breeds/",
+        "/taxonomy/breeds/new/",
+        "/taxonomy/llm-candidates/",
+        "/taxonomy/observation/",
+        "/soil_analysis/analysis-institutions/",
+        "/soil_analysis/analysis-institutions/create/",
+        "/soil_analysis/company-fields/",
+        "/soil_analysis/prefectures/",
+        "/soil_analysis/review-templates/",
+        "/soil_analysis/review-templates/create/",
+        "/securities/companies/",
+        "/hospital/election_ledger/create/",
+        "/jp_stocks/create-order/",
+        "/jp_stocks/order-book/",
+        "/welfare_services/facilities/",
+        "/welfare_services/facility-availability/create/",
+        "/kokkai/traceability/",
+        "/bank/accounts/",
+        "/bank/analysis/mufg-living-cost/",
+        "/bank/analysis/mufg-category-monthly/",
+        "/bank/upload/mufg-deposit/",
+    ]
+    failures = []
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        context = browser.new_context()
+        context.tracing.start(screenshots=True, snapshots=True, sources=True)
+        context.add_cookies(
+            [
+                {
+                    "name": "sessionid",
+                    "value": session.session_key,
+                    "url": live_server.url,
+                }
+            ]
+        )
+        page = context.new_page()
+        page.route(
+            "**/*",
+            lambda route: (
+                route.continue_()
+                if route.request.url.startswith(live_server.url)
+                else route.abort()
+            ),
+        )
+        for path in paths:
+            response = page.goto(live_server.url + path, wait_until="domcontentloaded")
+            if response is None or response.status != 200:
+                failures.append(
+                    f"{path}: {response.status if response else 'no response'}"
+                )
+            else:
+                expect(page.locator("body")).to_be_visible()
+        page.goto(live_server.url + "/", wait_until="domcontentloaded")
+        image = page.locator("img[src^='/static/']").first
+        expect(image).to_be_visible()
+        page.wait_for_function("image => image.complete", arg=image.element_handle())
+        if not image.evaluate("image => image.naturalWidth > 0"):
+            failures.append("static image failed to load")
+        page.locator(".card-footer a").first.click()
+        if page.url == live_server.url + "/":
+            failures.append("catalog navigation did not change the page")
+        if failures:
+            Path("test-results").mkdir(exist_ok=True)
+            page.screenshot(path="test-results/failure.png")
+            context.tracing.stop(path="test-results/trace.zip")
+        else:
+            context.tracing.stop()
+        browser.close()
+    assert not failures, "\n".join(failures)
