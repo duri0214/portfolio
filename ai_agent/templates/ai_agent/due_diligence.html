@@ -2,7 +2,9 @@
 {% load static %}
 {% block content %}
 <main class="container py-4">
-<h1>取引先の公開情報調査</h1>
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3">
+  <h1 class="h2 mb-0">取引先の公開情報調査</h1>
+</div>
 {% include 'ai_agent/_evaluation_link.html' with evaluation_domain='due_diligence' %}
 <p>OpenAI Agents が入力内容に応じて調査ツールを選び、法人実在性、行政処分、企業公式情報、報道・評判を検索します。検索結果は人による照合が必要です。</p>
 <p>Agent と Web 検索は有料 API を使用します。調査 Tool は最大4回（各 Tool の検索は最大2回）です。実行は管理者に限られます。</p>
