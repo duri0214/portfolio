@@ -13,11 +13,12 @@
 | video_cue | 録画画面、非画面 URL は video_cue/tests.py | ゲスト・一般ユーザー・管理者の閲覧可否 | スタッフ単独権限、再生操作 |
 | welfare_services | 施設・空き状況 | 空き状況の登録と同月の更新 | 入力エラー、外部データ取得 |
 | securities | 画面の cases、予約 URL は securities/tests.py | 未実施 | 主要操作、認証・権限別状態 |
-| bank | 画面の cases、非画面 URL は bank/tests.py | 未実施 | 主要操作、認証・権限別状態 |
+| bank | 画面の cases、非画面 URL は bank/tests.py | 口座登録と一覧反映 | CSV 取込、認証・権限別状態 |
 | linebot_engine | API のみ、linebot_engine/tests.py で確認 | 画面なし | POST の振る舞い |
 | soil_analysis | 画面の cases、非画面 URL は soil_analysis/tests | 未実施 | 主要操作、認証・権限別状態 |
 | hospital, vietnam_research, gmarker | 画面の cases、非画面応答は各 Django テスト | 未実施 | 主要操作、認証・権限別状態 |
-| ai_agent, kokkai | 画面の cases、非画面 URL は各 Django テスト | 未実施 | 主要操作、認証・権限別状態 |
+| kokkai | 画面の cases、非画面 URL は Django テスト | 辞書管理の権限別導線 | 会議録検索・シナリオ操作 |
+| ai_agent | 画面の cases、非画面 URL は Django テスト | 未実施 | 主要操作、認証・権限別状態 |
 | rental_shop | 画面の cases、非画面 URL は Django テスト | 会社選択による請求担当者の切替 | 請求書の登録・権限別状態 |
 | llm_chat | 画面の cases、非画面 URL は llm_chat/tests | 未実施 | 主要操作、認証・権限別状態 |
 | shopping | 画面の cases | ゲスト・一般ユーザー・管理者の店舗登録導線 | 商品登録・購入操作 |
