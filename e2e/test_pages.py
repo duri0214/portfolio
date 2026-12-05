@@ -12,6 +12,7 @@ from hospital.models import City, CitySector, Election, ElectionLedger, Ward, Wa
 
 from rental_shop.models import UserAttribute, Warehouse, RentalStatus, Item
 from shopping.models import Product, UserAttribute as ShoppingUserAttribute
+from soil_analysis.models import Company, CompanyCategory, LandReviewTemplate
 from taxonomy.models import (
     Kingdom,
     Phylum,
@@ -80,6 +81,9 @@ def test_application_pages(live_server):
     ledger = ElectionLedger.objects.create(
         election=election, voter=user, vote_ward=ward, vote_city_sector=sector
     )
+    category = CompanyCategory.objects.create(name="\u8fb2\u696d\u6cd5\u4eba")
+    company = Company.objects.create(name="E2E", category=category)
+    review_template = LandReviewTemplate.objects.create(name="E2E", comment="E2E")
     admin = get_user_model().objects.create_superuser(
         "e2e-admin", "admin@example.test", "test-password"
     )
@@ -181,6 +185,16 @@ def test_application_pages(live_server):
         "/llm_chat/riddle_admin/",
     ]
     paths.extend(f"/{catalog.detail_path}" for catalog in Catalog.all())
+    paths.extend(
+        [
+            f"/soil_analysis/company/{company.pk}/detail",
+            f"/soil_analysis/company/{company.pk}/edit/",
+            f"/soil_analysis/company/{company.pk}/delete/",
+            f"/soil_analysis/company/{company.pk}/land/create",
+            f"/soil_analysis/review-templates/{review_template.pk}/edit/",
+            f"/soil_analysis/review-templates/{review_template.pk}/delete/",
+        ]
+    )
     paths.extend(
         [
             f"/hospital/election_ledger/{ledger.pk}/detail/",
