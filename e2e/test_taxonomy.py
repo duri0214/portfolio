@@ -1,4 +1,4 @@
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 import pytest
 
 from support import exercise
@@ -78,3 +78,46 @@ def test_removed_breed_tags_url(live_server):
         )
         assert response is not None and response.status == 404
         browser.close()
+
+
+@pytest.mark.django_db(transaction=True)
+def test_create_breed_with_existing_hierarchy(live_server, e2e_data):
+    """シナリオ:
+    - 入力: 既存の分類階層と新しい品種名。
+    - 処理: 階層を順に選択して品種を登録する。
+    - 期待値: 登録した品種の詳細画面が表示される。
+    """
+    species = e2e_data["breed"].species
+    genus = species.genus
+    family = genus.family
+    classification = family.classification
+    phylum = classification.phylum
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        try:
+            page = browser.new_page()
+            page.route(
+                "**/*",
+                lambda route: (
+                    route.continue_()
+                    if route.request.url.startswith(live_server.url + "/")
+                    else route.abort()
+                ),
+            )
+            page.goto(live_server.url + "/taxonomy/breeds/new/")
+            for name, value in (
+                ("kingdom", phylum.kingdom_id),
+                ("phylum", phylum.pk),
+                ("classification", classification.pk),
+                ("family", family.pk),
+                ("genus", genus.pk),
+                ("species", species.pk),
+            ):
+                page.locator(f"#id_{name}").select_option(str(value))
+            page.locator("#id_breed_name").fill("画面テスト品種")
+            page.locator("#id_breed_name_kana").fill("ガメンテスト")
+            page.get_by_role("button", name="登録", exact=True).click()
+            expect(page.get_by_text("画面テスト品種").first).to_be_visible()
+            assert "/taxonomy/breeds/new/" not in page.url
+        finally:
+            browser.close()

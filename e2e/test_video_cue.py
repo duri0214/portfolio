@@ -3,6 +3,7 @@ import json
 
 from django.conf import settings
 import pytest
+from playwright.sync_api import expect, sync_playwright
 
 from support import exercise
 
@@ -55,3 +56,58 @@ def test_video_cue_pages(live_server, e2e_data):
         ("/video_cue/e2e/media/highlight/", "request", 200, False),
     ]
     exercise(live_server, data, "video_cue", cases, extra_check=check_video)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_video_access_by_role(live_server, e2e_data):
+    """シナリオ:
+    - 入力: ゲスト、一般ユーザー、スタッフ。
+    - 処理: 録画一覧を開く。
+    - 期待値: スタッフだけが一覧を閲覧できる。
+    """
+    user = e2e_data["user"]
+    user.is_staff = False
+    user.save(update_fields=["is_staff"])
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        try:
+            page = browser.new_page()
+            page.route(
+                "**/*",
+                lambda route: (
+                    route.continue_()
+                    if route.request.url.startswith(live_server.url + "/")
+                    else route.abort()
+                ),
+            )
+            response = page.goto(live_server.url + "/video_cue/")
+            assert response.status == 403
+            expect(page.get_by_role("button", name="録画を開く")).to_be_disabled()
+            page.context.add_cookies(
+                [
+                    {
+                        "name": "sessionid",
+                        "value": e2e_data["session"].session_key,
+                        "url": live_server.url,
+                    }
+                ]
+            )
+            response = page.reload()
+            assert response.status == 403
+            expect(
+                page.get_by_text("録画の閲覧にはスタッフ権限が必要です")
+            ).to_be_visible()
+            page.context.add_cookies(
+                [
+                    {
+                        "name": "sessionid",
+                        "value": e2e_data["admin_session"].session_key,
+                        "url": live_server.url,
+                    }
+                ]
+            )
+            response = page.reload()
+            assert response.status == 200
+            expect(page.get_by_role("heading", name="録画一覧")).to_be_visible()
+        finally:
+            browser.close()
