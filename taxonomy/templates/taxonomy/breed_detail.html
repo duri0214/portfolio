@@ -1,4 +1,4 @@
-{% extends "taxonomy/base.html" %}
+﻿{% extends "taxonomy/base.html" %}
 {% block content %}
     <div class="container mt-4">
         <nav aria-label="breadcrumb" class="mb-4 border-bottom pb-2">
@@ -58,7 +58,7 @@
                         <dl class="mb-0">
                             <dt>天然記念物区分</dt>
                             <dd>{{ breed.natural_monument.name|default:"指定なし" }}</dd>
-                            <dt>メモ</dt>
+                            <dt>備考</dt>
                             <dd>{{ breed.remark|default:"-" }}</dd>
                         </dl>
                     </div>

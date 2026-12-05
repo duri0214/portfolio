@@ -1,0 +1,12 @@
+{% extends "taxonomy/base.html" %}
+{% block content %}
+<div class="container mt-4">
+    <h1>分類登録</h1>
+    <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit" class="btn btn-primary">登録</button>
+        <a href="{% url 'txo:index' %}" class="btn btn-outline-secondary">戻る</a>
+    </form>
+</div>
+{% endblock %}
