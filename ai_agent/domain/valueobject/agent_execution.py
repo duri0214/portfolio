@@ -6,6 +6,8 @@ from datetime import datetime, timezone
 from enum import StrEnum
 from typing import Any
 
+from ai_agent.domain.valueobject.execution_usage import ExecutionUsage
+
 
 class AgentRunStatus(StrEnum):
     """Agent実行の終了状態。
@@ -184,7 +186,7 @@ class AgentRun(_AgentRunValueParser):
         tool_calls: Agentが選択したTool呼び出しの一覧。
         tool_results: Toolの実行結果一覧。
         report: 出力と実行履歴をまとめた最終レポート。
-        usage: SDKから取得したトークン使用量。未取得時はNone。
+        usage: SDKから取得した利用量。各項目の未観測はNone。
         domain: 実行ドメイン。
         registered_tools: 登録Tool名の実行時スナップショット。
     """
@@ -198,7 +200,7 @@ class AgentRun(_AgentRunValueParser):
     tool_calls: tuple[ToolCall, ...]
     tool_results: tuple[ToolResult, ...]
     report: Report
-    usage: dict[str, int] | None = None
+    usage: ExecutionUsage = ExecutionUsage()
     domain: str = ""
     registered_tools: tuple[str, ...] = ()
 
@@ -241,12 +243,13 @@ class AgentRun(_AgentRunValueParser):
             tool_calls=tool_calls,
             tool_results=tool_results,
             report=report,
-            usage=value.get("usage") if isinstance(value.get("usage"), dict) else None,
+            usage=ExecutionUsage.from_stored(value.get("usage")),
         )
 
     def to_dict(self) -> dict[str, Any]:
         """実行履歴をJSONへ変換可能な辞書として返します。"""
         payload = asdict(self)
+        payload["usage"] = self.usage.to_dict() or None
         return json.loads(
             json.dumps(
                 payload,

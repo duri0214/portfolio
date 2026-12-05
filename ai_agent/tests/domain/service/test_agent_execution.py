@@ -188,7 +188,7 @@ class AgentExecutionServiceTest(SimpleTestCase):
         ]
         result = SimpleNamespace(raw_responses=responses)
         self.assertEqual(
-            AgentExecutionService._extract_usage(result),
+            AgentExecutionService._extract_usage(result).to_dict(),
             {"input_tokens": 7, "output_tokens": 3},
         )
         self.assertFalse(

@@ -35,6 +35,18 @@ class ExecutionUsage:
             }
         )
 
+    @classmethod
+    def from_stored(cls, values):
+        """保存値の不正を未観測と区別して復元する。"""
+        if values is None:
+            return cls()
+        if not isinstance(values, dict):
+            raise ValueError("stored usage must be a dictionary or null")
+        names = {field.name for field in fields(cls)}
+        if values.keys() - names:
+            raise ValueError("unknown stored usage fields")
+        return cls(**values)
+
     def add(self, other):
         """観測された項目ごとに加算し、未観測を保持する。"""
         values = {}

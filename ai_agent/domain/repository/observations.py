@@ -124,7 +124,7 @@ class ObservationRepository:
                 "expected_chain": (
                     list(expected_chain) if expected_chain is not None else None
                 ),
-                "usage": getattr(run, "usage", None),
+                "usage": run.usage.to_dict() or None,
                 "evidence": evidence or [],
                 "due_diligence_findings": due_diligence_findings or [],
             },
@@ -142,7 +142,7 @@ class ObservationRepository:
             record.status = run.status.value
             record.started_at = run.started_at
             record.completed_at = run.completed_at
-            record.usage = getattr(run, "usage", None)
+            record.usage = run.usage.to_dict() or None
             record.evidence = evidence or []
             record.due_diligence_findings = due_diligence_findings or []
             record.save(
@@ -254,10 +254,9 @@ class ObservationRepository:
                 except (TypeError, ValueError, AttributeError):
                     continue
         record.evidence = evidence
-        usage = dict(record.usage or {})
+        usage = ExecutionUsage.from_stored(record.usage)
         tool_usage = ExecutionUsage.from_mapping(result.get("usage")).tokens_only()
-        usage.update(ExecutionUsage.from_mapping(usage).add(tool_usage).to_dict())
-        record.usage = usage or None
+        record.usage = usage.add(tool_usage).to_dict() or None
         findings = record.due_diligence_findings or []
         updated = False
         if finding and finding.get("status") == "found":

@@ -7,6 +7,7 @@ from django.urls import reverse
 
 from ai_agent.domain.repository.observations import ObservationRepository
 from ai_agent.domain.valueobject.agent_execution import AgentRunStatus
+from ai_agent.domain.valueobject.execution_usage import ExecutionUsage
 from ai_agent.models import ExecutionObservation
 
 
@@ -26,6 +27,7 @@ class EvaluationTest(TestCase):
             status=AgentRunStatus.COMPLETED,
             tool_calls=[call],
             tool_results=[],
+            usage=ExecutionUsage(),
         )
         for _ in range(2):
             ObservationRepository.save_game(run, "model", ["a", "b"], ["a"])
@@ -71,7 +73,7 @@ class EvaluationTest(TestCase):
             status=AgentRunStatus.COMPLETED,
             tool_calls=[],
             tool_results=[],
-            usage=None,
+            usage=ExecutionUsage(),
         )
         ObservationRepository.finish(
             run,
@@ -123,6 +125,7 @@ class EvaluationTest(TestCase):
             status=AgentRunStatus.COMPLETED,
             tool_calls=[],
             tool_results=[],
+            usage=ExecutionUsage(),
         )
         ObservationRepository.finish(
             run,

@@ -121,7 +121,7 @@ class AgentExecutionService:
         started_at = datetime.now(timezone.utc)
         tool_calls: tuple[ToolCall, ...] = ()
         tool_results: tuple[ToolResult, ...] = ()
-        usage = None
+        usage = ExecutionUsage()
 
         try:
             result = self.runner.run(
@@ -235,7 +235,7 @@ class AgentExecutionService:
         started_at = datetime.now(timezone.utc)
         tool_calls: tuple[ToolCall, ...] = ()
         tool_results: tuple[ToolResult, ...] = ()
-        usage = None
+        usage = ExecutionUsage()
         yield {"type": "run.started", "run_id": run_id}
 
         input_check = self.safety_policy.check_input(input_text)
@@ -524,7 +524,7 @@ class AgentExecutionService:
         return getattr(raw_item, name, default)
 
     @classmethod
-    def _extract_usage(cls, result: Any) -> dict[str, int] | None:
+    def _extract_usage(cls, result: Any) -> ExecutionUsage:
         """取得できた応答単位のトークン数を合算し、未取得とゼロを区別する。"""
         totals = ExecutionUsage()
         for response in getattr(result, "raw_responses", ()):
@@ -541,7 +541,7 @@ class AgentExecutionService:
                 )
             }
             totals = totals.add(ExecutionUsage.from_mapping(values))
-        return totals.to_dict() or None
+        return totals
 
     def _extract_tool_trace(
         self, result: Any

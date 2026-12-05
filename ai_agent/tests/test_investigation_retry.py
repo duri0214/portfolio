@@ -50,10 +50,12 @@ class InvestigationRetryTest(TestCase):
     def test_retry_replaces_only_requested_reputation(self):
         """入力: 報道済み・口コミ不足の結果。処理: 口コミを再調査。期待値: 報道を残し口コミと出典を追加する。"""
         self.client.force_login(self.admin)
+        self.record.usage = {"total_tokens": 8, "requests": 3, "input_tokens": 0}
+        self.record.save(update_fields=["usage"])
         result = {
             "success": True,
             "citations": [{"url": "https://example.com/review"}],
-            "usage": {"total_tokens": 42},
+            "usage": {"total_tokens": 42, "requests": 10},
         }
         finding = {
             "topic": "報道・評判",
@@ -80,7 +82,9 @@ class InvestigationRetryTest(TestCase):
         summary = self.record.due_diligence_findings[0]
         self.assertEqual(summary["news_summary"], "元のニュース")
         self.assertEqual(summary["reputation_summary"], "口コミあり")
-        self.assertEqual(self.record.usage["total_tokens"], 42)
+        self.assertEqual(
+            self.record.usage, {"total_tokens": 50, "requests": 3, "input_tokens": 0}
+        )
         self.assertEqual(self.record.evidence[0]["url"], "https://example.com/review")
         self.assertEqual(self.record.calls[0]["origin"], "retry")
         self.assertEqual(ObservationService.summarize([self.record])[0]["selected"], 0)

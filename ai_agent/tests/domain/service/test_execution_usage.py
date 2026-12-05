@@ -27,3 +27,18 @@ class ExecutionUsageTest(SimpleTestCase):
             ).to_dict(),
             {"input_tokens": 0},
         )
+
+    def test_stored_usage_distinguishes_missing_from_invalid(self):
+        """入力: 旧形式の未観測、ゼロ、不正値。処理: 復元。期待値: 有効値を保持し不正値を拒否する。"""
+        self.assertEqual(ExecutionUsage.from_stored(None).to_dict(), {})
+        self.assertEqual(
+            ExecutionUsage.from_stored({"requests": 0}).to_dict(), {"requests": 0}
+        )
+        for value in (
+            {"requests": -1},
+            {"requests": True},
+            {"unknown": 1},
+            [],
+        ):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                ExecutionUsage.from_stored(value)
