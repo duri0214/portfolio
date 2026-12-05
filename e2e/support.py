@@ -49,8 +49,11 @@ def url_patterns(items, prefix=""):
 
 def exercise(live_server, data, app, cases, extra_check=None, django_routes=()):
     """画面はブラウザ、非画面の HTTP 応答は Django クライアントで確認する。"""
-    # Django 側のテストで確認する非画面 URL は、名前で明示して網羅対象に含める。
-    django_covered = {resolve(reverse(name)).route for name in django_routes}
+    # 引数を含む URL は具体的なパス、それ以外は URL 名で明示する。
+    django_covered = {
+        resolve(item if item.startswith("/") else reverse(item)).route
+        for item in django_routes
+    }
     visited = set()
     failures = []
 

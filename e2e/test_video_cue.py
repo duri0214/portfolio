@@ -45,11 +45,19 @@ def test_video_cue_pages(live_server, e2e_data):
     cases = [
         ("/video_cue/", "page", 200, False),
         ("/video_cue/e2e/", "page", 200, False),
-        ("/video_cue/api/results/example/", "request", 405, False),
-        ("/media/video_cue/e2e/analysis.json", "request", 404, False),
-        ("/video_cue/e2e/media/highlight/", "request", 200, False),
     ]
-    exercise(live_server, data, "video_cue", cases)
+    exercise(
+        live_server,
+        data,
+        "video_cue",
+        cases,
+        # video_cue/tests.py の upload、直接配信拒否、動画配信を参照。
+        django_routes=(
+            "/video_cue/api/results/example/",
+            "/media/video_cue/e2e/analysis.json",
+            "/video_cue/e2e/media/highlight/",
+        ),
+    )
 
 
 @pytest.mark.django_db(transaction=True)
