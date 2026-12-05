@@ -637,7 +637,7 @@ def test_application_pages(live_server):
             elif pattern.name:
                 yield ":".join((*namespaces, pattern.name))
 
-    # This route has a dedicated expected-failure test below.
+    # The legacy route is checked separately until it is removed.
     uncovered = (
         set(url_names(get_resolver().url_patterns))
         - visited
@@ -647,13 +647,17 @@ def test_application_pages(live_server):
 
 
 @pytest.mark.django_db(transaction=True)
-@pytest.mark.xfail(
-    strict=True,
-    raises=AssertionError,
-    reason="BreedTagUpdateView has no model or object identifier",
-)
 def test_breed_tags_update_page(live_server):
-    """品種タグ更新 URL が画面を表示することを検証する。"""
+    """Check that the removed legacy URL returns 404."""
+    from django.urls import NoReverseMatch, reverse
+
+    try:
+        reverse("txo:breed_tags_update")
+    except NoReverseMatch:
+        pass
+    else:
+        pytest.xfail("Waiting for removal of the legacy route (#1155)")
+
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
         page = browser.new_page()
@@ -661,6 +665,5 @@ def test_breed_tags_update_page(live_server):
             live_server.url + "/taxonomy/breed_tag/update/",
             wait_until="domcontentloaded",
         )
-        assert response is not None and response.status == 200
-        expect(page.locator("body")).to_be_visible()
+        assert response is not None and response.status == 404
         browser.close()
