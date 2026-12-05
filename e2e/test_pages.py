@@ -9,6 +9,17 @@ from gmarker.models import NearbyPlace, Place
 from home.domain.valueobject.catalog import Catalog
 
 from rental_shop.models import UserAttribute
+from taxonomy.models import (
+    Kingdom,
+    Phylum,
+    Classification,
+    Family,
+    Genus,
+    Species,
+    Breed,
+)
+from kokkai.models import ReadingSupportEntry
+from welfare_services.models import Facility
 
 
 @pytest.mark.django_db(transaction=True)
@@ -21,6 +32,21 @@ def test_application_pages(live_server):
     NearbyPlace.objects.create(
         category=9,
         place=Place.objects.create(place_id="e2e", name="E2E", location="35,139"),
+    )
+    kingdom = Kingdom.objects.create(name="E2E", name_en="E2E")
+    phylum = Phylum.objects.create(name="E2E", name_en="E2E", kingdom=kingdom)
+    classification = Classification.objects.create(
+        name="E2E", name_en="E2E", phylum=phylum
+    )
+    family = Family.objects.create(
+        name="E2E", name_en="E2E", classification=classification
+    )
+    genus = Genus.objects.create(name="E2E", name_en="E2E", family=family)
+    species = Species.objects.create(name="E2E", name_en="E2E", genus=genus)
+    breed = Breed.objects.create(name="E2E", name_kana="E2E", species=species)
+    facility = Facility.objects.create(name="E2E", address="E2E")
+    entry = ReadingSupportEntry.objects.create(
+        word="E2E", reading="E2E", description="E2E"
     )
     admin = get_user_model().objects.create_superuser(
         "e2e-admin", "admin@example.test", "test-password"
@@ -112,6 +138,14 @@ def test_application_pages(live_server):
         "/llm_chat/riddle_admin/",
     ]
     paths.extend(f"/{catalog.detail_path}" for catalog in Catalog.all())
+    paths.extend(
+        [
+            f"/taxonomy/breeds/{breed.pk}/",
+            f"/taxonomy/breeds/{breed.pk}/edit/",
+            f"/taxonomy/breeds/{breed.pk}/delete/",
+            f"/welfare_services/facilities/{facility.pk}/",
+        ]
+    )
     failures = []
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
@@ -143,7 +177,11 @@ def test_application_pages(live_server):
                 )
             else:
                 expect(page.locator("body")).to_be_visible()
-        for path in ["/linebot_engine/callback/", "/video_cue/api/results/example/"]:
+        for path in [
+            "/linebot_engine/callback/",
+            "/video_cue/api/results/example/",
+            "/securities/download_reserve/",
+        ]:
             response = page.goto(live_server.url + path, wait_until="domcontentloaded")
             if response is None or response.status != 405:
                 failures.append(
@@ -158,12 +196,26 @@ def test_application_pages(live_server):
                 }
             ]
         )
-        for path in ["/kokkai/reading-support/", "/kokkai/reading-support/csv-import/"]:
+        for path in [
+            f"/kokkai/reading-support/entries/{entry.pk}/edit/",
+            "/kokkai/reading-support/",
+            "/kokkai/reading-support/csv-import/",
+            "/shopping/store-planning/stores/create/",
+            "/soil_analysis/soil-map/upload",
+            "/soil_analysis/soil-map/municipality-boundary/upload",
+            "/llm_chat/openai-rag-pdfs/",
+            "/ai_agent/evaluation/",
+        ]:
             response = page.goto(live_server.url + path, wait_until="domcontentloaded")
             if response is None or response.status != 200:
                 failures.append(
                     f"{path}: expected 200, got {response.status if response else 'no response'}"
                 )
+        response = page.goto(
+            live_server.url + f"/kokkai/reading-support/entries/{entry.pk}/delete/"
+        )
+        if response is None or response.status != 405:
+            failures.append("reading support delete: expected 405")
         context.add_cookies(
             [
                 {
