@@ -12,7 +12,17 @@ from hospital.models import City, CitySector, Election, ElectionLedger, Ward, Wa
 
 from rental_shop.models import UserAttribute, Warehouse, RentalStatus, Item
 from shopping.models import Product, UserAttribute as ShoppingUserAttribute
-from soil_analysis.models import Company, CompanyCategory, LandReviewTemplate
+from soil_analysis.models import (
+    Company,
+    CompanyCategory,
+    LandReviewTemplate,
+    JmaArea,
+    JmaPrefecture,
+    JmaRegion,
+    JmaCity,
+    CultivationType,
+    Land,
+)
 from taxonomy.models import (
     Kingdom,
     Phylum,
@@ -84,6 +94,19 @@ def test_application_pages(live_server):
     category = CompanyCategory.objects.create(name="\u8fb2\u696d\u6cd5\u4eba")
     company = Company.objects.create(name="E2E", category=category)
     review_template = LandReviewTemplate.objects.create(name="E2E", comment="E2E")
+    area = JmaArea.objects.create(code="01", name="E2E")
+    prefecture = JmaPrefecture.objects.create(code="02", name="E2E", jma_area=area)
+    region = JmaRegion.objects.create(code="03", name="E2E", jma_prefecture=prefecture)
+    city = JmaCity.objects.create(code="04", name="E2E", jma_region=region)
+    cultivation = CultivationType.objects.create(name="E2E")
+    land = Land.objects.create(
+        name="E2E",
+        jma_city=city,
+        center="35,139",
+        company=company,
+        cultivation_type=cultivation,
+        owner=user,
+    )
     admin = get_user_model().objects.create_superuser(
         "e2e-admin", "admin@example.test", "test-password"
     )
@@ -185,6 +208,15 @@ def test_application_pages(live_server):
         "/llm_chat/riddle_admin/",
     ]
     paths.extend(f"/{catalog.detail_path}" for catalog in Catalog.all())
+    paths.extend(
+        [
+            f"/soil_analysis/company/{company.pk}/land/{land.pk}/detail",
+            f"/soil_analysis/company/{company.pk}/land/{land.pk}/edit/",
+            f"/soil_analysis/company/{company.pk}/land/{land.pk}/delete/",
+            f"/soil_analysis/prefecture/{prefecture.pk}/detail",
+            f"/soil_analysis/prefecture/{prefecture.pk}/cities",
+        ]
+    )
     paths.extend(
         [
             f"/soil_analysis/company/{company.pk}/detail",
