@@ -1,9 +1,7 @@
 from ai_agent.models import ExecutionObservation
-from ai_agent.domain.tools.due_diligence.search import DueDiligenceTools
-from ai_agent.domain.valueobject.execution_usage import ExecutionUsage
+from ai_agent.domain.service.investigation_result import InvestigationResult
 from django.db import transaction
 from django.utils import timezone
-from urllib.parse import urlsplit, urlunsplit
 
 
 class ObservationRepository:
@@ -86,7 +84,7 @@ class ObservationRepository:
         due_diligence_findings=None,
     ):
         """実行結果を確定し、途中で観測した呼出を失わずに統合する。"""
-        evidence = ObservationRepository._evidence(evidence or [])
+        evidence = InvestigationResult.evidence(evidence or [])
         results = {result.call_id: result for result in run.tool_results}
         calls = []
         seen = set()
@@ -158,49 +156,6 @@ class ObservationRepository:
             )
 
     @staticmethod
-    def _evidence(items):
-        """明示的な出典情報だけを保存し、危険なURLや不正な種別を拒否する。"""
-        sanitized = []
-        for item in items:
-            if item.get("kind") == "unconfirmed":
-                topic = item.get("topic", "")
-                if not isinstance(topic, str) or not topic or len(topic) > 100:
-                    raise ValueError("未確認の調査項目が不正です")
-                sanitized.append({"kind": "unconfirmed", "topic": topic})
-                continue
-            url = item.get("url", "")
-            parts = urlsplit(url)
-            if (
-                parts.scheme not in {"http", "https"}
-                or not parts.hostname
-                or parts.username
-                or parts.password
-            ):
-                raise ValueError("出典URLは認証情報を含まないHTTP(S) URLが必要です")
-            # 公的法人番号を除く任意のクエリ値は保存せず、追跡情報だけを除去する。
-            url = (
-                DueDiligenceTools._safe_url(url)
-                if parts.query
-                else urlunsplit((parts.scheme, parts.netloc, parts.path, "", ""))
-            )
-            kind = item.get("kind")
-            if kind not in {"search", "citation"}:
-                raise ValueError("出典種別が不正です")
-            topic = item.get("topic", "")
-            if not isinstance(topic, str) or len(topic) > 100:
-                raise ValueError("調査項目が不正です")
-            sanitized.append(
-                {
-                    "url": url,
-                    "host": parts.hostname.lower(),
-                    "kind": kind,
-                    "topic": topic,
-                    "call_id": str(item.get("call_id", ""))[:128],
-                }
-            )
-        return sanitized
-
-    @staticmethod
     def get_due_diligence(run_id):
         """取引先調査の観測記録を実行 ID で取得する。"""
         return ExecutionObservation.objects.filter(
@@ -234,62 +189,19 @@ class ObservationRepository:
             }
         )
         record.calls = calls
-        evidence = record.evidence or []
-        for kind, key in (("search", "sources"), ("citation", "citations")):
-            for source in result.get(key, []):
-                try:
-                    additions = ObservationRepository._evidence(
-                        [
-                            {
-                                "kind": kind,
-                                "url": source.get("url", ""),
-                                "topic": topic,
-                                "call_id": call_id,
-                            }
-                        ]
-                    )
-                    for addition in additions:
-                        addition["observed_at"] = timezone.now().isoformat()
-                    evidence.extend(additions)
-                except (TypeError, ValueError, AttributeError):
-                    continue
-        record.evidence = evidence
-        usage = ExecutionUsage.from_stored(record.usage)
-        tool_usage = ExecutionUsage.from_mapping(result.get("usage")).tokens_only()
-        record.usage = usage.add(tool_usage).to_dict() or None
-        findings = record.due_diligence_findings or []
-        updated = False
-        if finding and finding.get("status") == "found":
-            if target in {"news", "reputation"}:
-                fields = (
-                    ("news_summary", "news_url", "news_kind")
-                    if target == "news"
-                    else (
-                        "reputation_summary",
-                        "reputation_url",
-                        "reputation_score",
-                        "reputation_scale",
-                    )
-                )
-                if finding.get(fields[0]):
-                    existing = next(
-                        (item for item in findings if item.get("topic") == topic), None
-                    )
-                    if existing is None:
-                        existing = {
-                            "topic": topic,
-                            "call_id": call_id,
-                            "conclusion": "出典付きの情報を取得しました。",
-                        }
-                        findings.append(existing)
-                    existing.update({key: finding.get(key, "") for key in fields})
-                    existing["status"] = "found"
-                    updated = True
-            else:
-                findings = [item for item in findings if item.get("topic") != topic]
-                findings.append(finding)
-                updated = True
-        record.due_diligence_findings = findings
+        record.evidence, record.usage, record.due_diligence_findings, updated = (
+            InvestigationResult.apply_retry(
+                record.evidence,
+                record.usage,
+                record.due_diligence_findings,
+                target,
+                topic,
+                call_id,
+                result,
+                finding,
+                timezone.now().isoformat(),
+            )
+        )
         record.save(
             update_fields=[
                 "investigation_input",

@@ -7,6 +7,7 @@ from dataclasses import asdict, replace
 from asgiref.sync import sync_to_async
 from ai_agent.domain.dataprovider.gbiz import GbizCorporateLookup
 from ai_agent.domain.repository.observations import ObservationRepository
+from ai_agent.domain.service.investigation_result import InvestigationResult
 from ai_agent.domain.service.agent_execution import AgentExecutionService
 from ai_agent.domain.service.safety import SafetyPolicy
 from ai_agent.domain.valueobject.investigation_finding import InvestigationFinding
@@ -210,7 +211,7 @@ class DueDiligenceService:
                         "call_id": result.call_id,
                     }
                     try:
-                        ObservationRepository._evidence([source])
+                        InvestigationResult.evidence([source])
                     except ValueError:
                         continue
                     evidence.append(source)
