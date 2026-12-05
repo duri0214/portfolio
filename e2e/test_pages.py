@@ -637,27 +637,13 @@ def test_application_pages(live_server):
             elif pattern.name:
                 yield ":".join((*namespaces, pattern.name))
 
-    # The legacy route is checked separately until it is removed.
-    uncovered = (
-        set(url_names(get_resolver().url_patterns))
-        - visited
-        - {"txo:breed_tags_update"}
-    )
+    uncovered = set(url_names(get_resolver().url_patterns)) - visited
     assert not uncovered, f"URL tests missing: {sorted(uncovered)}"
 
 
 @pytest.mark.django_db(transaction=True)
 def test_breed_tags_update_page(live_server):
     """Check that the removed legacy URL returns 404."""
-    from django.urls import NoReverseMatch, reverse
-
-    try:
-        reverse("txo:breed_tags_update")
-    except NoReverseMatch:
-        pass
-    else:
-        pytest.xfail("Waiting for removal of the legacy route (#1155)")
-
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
         page = browser.new_page()
