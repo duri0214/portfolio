@@ -3,7 +3,6 @@ from urllib.parse import urlparse
 
 from django.contrib.auth import get_user_model
 from django.contrib.sessions.backends.db import SessionStore
-from django.test import Client
 from django.urls import Resolver404, URLResolver, get_resolver, resolve, reverse
 from playwright.sync_api import expect, sync_playwright
 
@@ -48,7 +47,7 @@ def url_patterns(items, prefix=""):
 
 
 def exercise(live_server, data, app, cases, extra_check=None, django_routes=()):
-    """画面はブラウザ、非画面の HTTP 応答は Django クライアントで確認する。"""
+    """画面をブラウザで確認し、Django テスト担当 URL と併せて棚卸しする。"""
     # 引数を含む URL は具体的なパス、それ以外は URL 名で明示する。
     django_covered = {
         resolve(item if item.startswith("/") else reverse(item)).route
@@ -62,17 +61,6 @@ def exercise(live_server, data, app, cases, extra_check=None, django_routes=()):
             visited.add(resolve(urlparse(url).path).route)
         except Resolver404:
             pass
-
-    client = Client()
-    for path, mode, expected, admin in cases:
-        if mode != "request":
-            continue
-        session = data["admin_session"] if admin else data["session"]
-        client.cookies["sessionid"] = session.session_key
-        response = client.get(path)
-        record(path)
-        if response.status_code != expected:
-            failures.append(f"{path}: expected {expected}, got {response.status_code}")
 
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
@@ -98,8 +86,7 @@ def exercise(live_server, data, app, cases, extra_check=None, django_routes=()):
                 ),
             )
             for path, mode, expected, admin in cases:
-                if mode != "page":
-                    continue
+                assert mode == "page", f"Unsupported browser case: {mode}"
                 session = data["admin_session"] if admin else data["session"]
                 context.add_cookies(
                     [
