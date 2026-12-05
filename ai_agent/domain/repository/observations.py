@@ -1,5 +1,6 @@
 from ai_agent.models import ExecutionObservation
 from ai_agent.domain.tools.due_diligence.search import DueDiligenceTools
+from ai_agent.domain.valueobject.execution_usage import ExecutionUsage
 from django.db import transaction
 from django.utils import timezone
 from urllib.parse import urlsplit, urlunsplit
@@ -254,11 +255,8 @@ class ObservationRepository:
                     continue
         record.evidence = evidence
         usage = dict(record.usage or {})
-        for key, value in result.get("usage", {}).items():
-            if key in {"input_tokens", "output_tokens", "total_tokens"} and isinstance(
-                value, int
-            ):
-                usage[key] = usage.get(key, 0) + value
+        tool_usage = ExecutionUsage.from_mapping(result.get("usage")).tokens_only()
+        usage.update(ExecutionUsage.from_mapping(usage).add(tool_usage).to_dict())
         record.usage = usage or None
         findings = record.due_diligence_findings or []
         updated = False

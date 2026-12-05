@@ -12,6 +12,7 @@ from ai_agent.domain.service.safety import SafetyPolicy
 from ai_agent.domain.valueobject.investigation_finding import InvestigationFinding
 from ai_agent.domain.tools.due_diligence.search import DueDiligenceTools
 from ai_agent.domain.valueobject.agent_execution import AgentRunStatus
+from ai_agent.domain.valueobject.execution_usage import ExecutionUsage
 from lib.llm.valueobject.config import ModelDefaults
 
 
@@ -140,13 +141,8 @@ class DueDiligenceService:
                 and payload["reason"] in allowed_reasons
             ):
                 call_reasons[result.call_id] = payload["reason"]
-            for key, value in payload.get("usage", {}).items():
-                if key in {
-                    "input_tokens",
-                    "output_tokens",
-                    "total_tokens",
-                } and isinstance(value, int):
-                    usage[key] = usage.get(key, 0) + value
+            tool_usage = ExecutionUsage.from_mapping(payload.get("usage")).tokens_only()
+            usage.update(ExecutionUsage.from_mapping(usage).add(tool_usage).to_dict())
             summary = payload.get("summary")
             if (
                 result.succeeded
