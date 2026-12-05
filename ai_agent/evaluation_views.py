@@ -6,6 +6,14 @@ from django.views.generic import TemplateView
 
 from ai_agent.domain.repository.observations import ObservationRepository
 from ai_agent.domain.service.observation import ObservationService
+from ai_agent.domain.tools.skill_chain_game.skill_tools import SkillToolCatalog
+
+DD_TOOL_DESCRIPTIONS = {
+    "administrative_sanctions": "行政処分の公表情報を調査します。",
+    "corporate_identity": "法人番号などから法人の実在性を調査します。",
+    "news_and_reputation": "報道・企業発表や口コミを調査します。",
+    "official_information": "企業公式サイトの事業情報を調査します。",
+}
 
 
 class EvaluationView(TemplateView):
@@ -47,6 +55,16 @@ class EvaluationView(TemplateView):
         end = parse_date(end_text) if end_text else None
         status = self.request.GET.get("status", "")
         records = ObservationRepository.list(domain, start, end, status)
+        descriptions = (
+            DD_TOOL_DESCRIPTIONS
+            if domain == "due_diligence"
+            else {
+                tool.name: tool.description for tool in SkillToolCatalog.definitions()
+            }
+        )
+        rows = ObservationService.summarize(records)
+        for row in rows:
+            row["description"] = descriptions.get(row["name"], "")
         paginator = Paginator(records, 10)
         page_number = self.request.GET.get("page")
         requested_run = self.request.GET.get("run")
@@ -84,7 +102,7 @@ class EvaluationView(TemplateView):
             records=records,
             recent_records=recent_records,
             page=page,
-            rows=ObservationService.summarize(records),
+            rows=rows,
             first_observed_at=ObservationRepository.first_observed_at(domain),
             chains=ObservationService.chains(records),
             cited_topics=cited_topics,

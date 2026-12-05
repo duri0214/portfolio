@@ -24,8 +24,9 @@
 </div></section>
 {{ rows|json_script:"usage-chart-data" }}
 <script src="{% static 'ai_agent/evaluation-chart.js' %}" defer></script>
+<p class="small text-body-secondary">Toolの概要は現在の機能を示します。</p>
 <div class="table-responsive"><table class="table"><thead><tr><th>Tool</th><th>使用率（選択/登録）</th><th>呼出構成比</th><th>成功率（成功/観測済み）</th></tr></thead><tbody>
-{% for row in rows %}<tr><td>{{ row.name }}</td><td>{% if row.usage != None %}{{ row.usage }}%{% else %}対象なし{% endif %}（{{ row.selected }}/{{ row.eligible }}）</td><td>{% if row.share != None %}{{ row.share }}%{% else %}対象なし{% endif %}（{{ row.calls }}回）</td><td>{% if row.success != None %}{{ row.success }}%{% else %}対象なし{% endif %}（{{ row.successes }}/{{ row.observed }}）</td></tr>{% empty %}<tr><td colspan="4">観測データはありません。</td></tr>{% endfor %}</tbody></table></div>
+{% for row in rows %}<tr><td><span class="text-break">{{ row.name }}</span><div class="small text-body-secondary mt-1">{{ row.description|default:"概要は登録されていません。" }}</div></td><td>{% if row.usage != None %}{{ row.usage }}%{% else %}対象なし{% endif %}（{{ row.selected }}/{{ row.eligible }}）</td><td>{% if row.share != None %}{{ row.share }}%{% else %}対象なし{% endif %}（{{ row.calls }}回）</td><td>{% if row.success != None %}{{ row.success }}%{% else %}対象なし{% endif %}（{{ row.successes }}/{{ row.observed }}）</td></tr>{% empty %}<tr><td colspan="4">観測データはありません。</td></tr>{% endfor %}</tbody></table></div>
 {% if domain == 'due_diligence' %}<p>観測された調査項目のうち最終引用がある項目: {% if coverage != None %}{{ coverage }}%{% else %}対象なし{% endif %}（{{ cited_topics }} / {{ topics }} 件）。再調査の出典を含みます。情報源の適切性を示す数値ではありません。</p>{% endif %}
 </section>
 <section class="mt-4" aria-labelledby="recent-runs-title"><h2 id="recent-runs-title" class="h4">実行履歴</h2>

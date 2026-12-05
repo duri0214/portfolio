@@ -202,7 +202,7 @@ class EvaluationTest(TestCase):
                 model_name="model",
                 started_at=now + timedelta(minutes=index),
                 status="completed" if index != 11 else "failed",
-                registered_tools=["a"],
+                registered_tools=["a", "calculate"],
                 calls=[],
             )
         ExecutionObservation.objects.create(
@@ -211,13 +211,15 @@ class EvaluationTest(TestCase):
             model_name="model",
             started_at=now,
             status="completed",
-            registered_tools=[],
+            registered_tools=["corporate_identity"],
             calls=[],
             investigation_input={"company": "テスト株式会社"},
         )
         url = reverse("agt:evaluation")
         response = self.client.get(url)
         self.assertContains(response, "対象 12 件")
+        self.assertContains(response, "数値や式を計算して答えを確かめる")
+        self.assertContains(response, "概要は登録されていません。")
         self.assertContains(
             response,
             '<a class="nav-link active" href="/ai_agent/">Skill Chain Game</a>',
@@ -246,6 +248,7 @@ class EvaluationTest(TestCase):
         self.assertEqual(len(response.context["recent_records"]), 1)
         response = self.client.get(url, {"domain": "due_diligence"})
         self.assertContains(response, "テスト株式会社")
+        self.assertContains(response, "法人番号などから法人の実在性を調査します。")
         self.assertContains(response, "対象 1 件")
         self.assertNotContains(response, 'id="run-game-11"')
         self.assertContains(
