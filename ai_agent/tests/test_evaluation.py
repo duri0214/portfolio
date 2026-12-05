@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from types import SimpleNamespace
 
 from django.contrib.auth import get_user_model
@@ -103,7 +103,7 @@ class EvaluationTest(TestCase):
         )
         self.assertContains(response, "example.co.jp")
         self.assertContains(response, "https://www.example.co.jp/source")
-        self.assertContains(response, 'href="#run-dd-1"')
+        self.assertContains(response, 'id="run-dd-1"')
         self.assertContains(response, "1 / 2 件")
 
     def test_dd_source_rejects_unsafe_url(self):
@@ -155,7 +155,7 @@ class EvaluationTest(TestCase):
             reverse("agt:evaluation"), {"domain": "due_diligence"}
         )
         self.assertContains(response, "URLは安全性を確認できないため利用不可")
-        self.assertContains(response, 'href="#run-dd-query"')
+        self.assertContains(response, 'id="run-dd-query"')
         self.assertNotContains(response, "secretvalue")
         self.assertNotContains(response, "fragmentsecret")
 
@@ -189,3 +189,123 @@ class EvaluationTest(TestCase):
             ).status_code,
             400,
         )
+
+    def test_run_history_follows_domain_and_filters(self):
+        """入力: 12件のGameとDD。処理: 絞り込み・ページ移動。期待値: 集計は全件、履歴は新しい順に10件ずつ。"""
+        admin = get_user_model().objects.create_superuser(username="tabs", password="x")
+        self.client.force_login(admin)
+        now = datetime.now(timezone.utc)
+        for index in range(12):
+            ExecutionObservation.objects.create(
+                run_id=f"game-{index:02}",
+                domain="game",
+                model_name="model",
+                started_at=now + timedelta(minutes=index),
+                status="completed" if index != 11 else "failed",
+                registered_tools=["a", "calculate"],
+                calls=[],
+            )
+        ExecutionObservation.objects.create(
+            run_id="dd-only",
+            domain="due_diligence",
+            model_name="model",
+            started_at=now,
+            status="completed",
+            registered_tools=["corporate_identity"],
+            calls=[],
+            investigation_input={"company": "テスト株式会社"},
+        )
+        url = reverse("agt:evaluation")
+        response = self.client.get(url)
+        self.assertContains(response, "対象 12 件")
+        self.assertContains(response, "数値や式を計算して答えを確かめる")
+        self.assertContains(response, "概要は登録されていません。")
+        self.assertContains(
+            response,
+            '<a class="nav-link active" href="/ai_agent/">Skill Chain Game</a>',
+        )
+        self.assertContains(
+            response, '<input type="hidden" name="domain" value="game">'
+        )
+        self.assertNotContains(response, '<select name="domain"')
+        self.assertEqual(len(response.context["recent_records"]), 10)
+        self.assertContains(response, 'id="run-game-11"')
+        self.assertLess(
+            response.content.index(b'id="run-game-11"'),
+            response.content.index(b'id="run-game-02"'),
+        )
+        self.assertNotContains(response, 'role="tablist"')
+        self.assertNotContains(response, 'id="run-game-01"')
+        self.assertNotContains(response, 'id="run-dd-only"')
+        response = self.client.get(url, {"page": 2})
+        self.assertContains(response, "対象 12 件")
+        self.assertContains(response, 'id="run-game-01"')
+        self.assertNotContains(response, 'id="run-game-11"')
+        response = self.client.get(url, {"run": "game-00"})
+        self.assertEqual(response.context["page"].number, 2)
+        self.assertContains(response, 'id="run-game-00"')
+        response = self.client.get(url, {"status": "failed"})
+        self.assertEqual(len(response.context["recent_records"]), 1)
+        response = self.client.get(url, {"domain": "due_diligence"})
+        self.assertContains(response, "テスト株式会社")
+        self.assertContains(
+            response, "法人番号公表情報などから法人の実在性を調査する。"
+        )
+        self.assertContains(response, "対象 1 件")
+        self.assertNotContains(response, 'id="run-game-11"')
+        self.assertContains(
+            response,
+            '<a class="nav-link active" href="/ai_agent/due-diligence/">取引先の公開情報調査</a>',
+        )
+        self.assertContains(
+            response, '<details class="border rounded p-3 mb-2" id="run-dd-only">'
+        )
+        response = self.client.get(
+            url, {"domain": "due_diligence", "start": "2100-01-01"}
+        )
+        self.assertContains(
+            response, '<input type="hidden" name="domain" value="due_diligence">'
+        )
+        self.assertNotContains(response, '<select name="domain"')
+        self.assertEqual(len(response.context["recent_records"]), 0)
+        self.assertContains(response, "対象の実行はありません")
+
+    def test_run_calls_are_ordered_and_distinguish_retries(self):
+        """入力: 順序が前後した同名Toolと再調査。処理: 評価表示。期待値: 順序と各結果を保持する。"""
+        admin = get_user_model().objects.create_superuser(
+            username="calls", password="x"
+        )
+        self.client.force_login(admin)
+        ExecutionObservation.objects.create(
+            run_id="ordered",
+            domain="game",
+            model_name="model",
+            started_at=datetime.now(timezone.utc),
+            status="completed",
+            registered_tools=["a"],
+            usage={"input_tokens": 0, "requests": 3},
+            calls=[
+                {
+                    "id": "second",
+                    "name": "a",
+                    "sequence": 2,
+                    "succeeded": False,
+                    "origin": "retry",
+                },
+                {"id": "first", "name": "a", "sequence": 1, "succeeded": None},
+            ],
+        )
+        response = self.client.get(reverse("agt:evaluation"))
+        self.assertEqual(
+            [c["id"] for c in response.context["recent_records"][0]["calls"]],
+            ["first", "second"],
+        )
+        self.assertContains(response, "利用者による再調査")
+        self.assertContains(response, "入力トークン 0")
+        self.assertContains(response, "リクエスト 3")
+        self.assertContains(response, 'text-bg-secondary" title="未観測"')
+        self.assertContains(response, 'text-bg-danger" title="失敗"')
+        self.assertNotContains(response, "呼出ID:")
+        self.assertNotContains(response, "登録Tool:")
+        self.assertContains(response, "未観測")
+        self.assertContains(response, "失敗")

@@ -1,5 +1,6 @@
 from ai_agent.models import ExecutionObservation
 from ai_agent.domain.tools.due_diligence.search import DueDiligenceTools
+from ai_agent.domain.valueobject.execution_usage import ExecutionUsage
 from django.db import transaction
 from django.utils import timezone
 from urllib.parse import urlsplit, urlunsplit
@@ -254,11 +255,8 @@ class ObservationRepository:
                     continue
         record.evidence = evidence
         usage = dict(record.usage or {})
-        for key, value in result.get("usage", {}).items():
-            if key in {"input_tokens", "output_tokens", "total_tokens"} and isinstance(
-                value, int
-            ):
-                usage[key] = usage.get(key, 0) + value
+        tool_usage = ExecutionUsage.from_mapping(result.get("usage")).tokens_only()
+        usage.update(ExecutionUsage.from_mapping(usage).add(tool_usage).to_dict())
         record.usage = usage or None
         findings = record.due_diligence_findings or []
         updated = False
@@ -305,10 +303,11 @@ class ObservationRepository:
         return updated
 
     @staticmethod
-    def first_observed_at():
-        """絞り込みに依存しない最初の観測開始日時を返す。"""
+    def first_observed_at(domain):
+        """ドメイン内の最初の観測開始日時を返す。"""
         return (
-            ExecutionObservation.objects.order_by("started_at")
+            ExecutionObservation.objects.filter(domain=domain)
+            .order_by("started_at")
             .values_list("started_at", flat=True)
             .first()
         )
@@ -323,4 +322,4 @@ class ObservationRepository:
             records = records.filter(started_at__date__lte=end)
         if status:
             records = records.filter(status=status)
-        return list(records.order_by("-started_at"))
+        return list(records.order_by("-started_at", "-run_id"))

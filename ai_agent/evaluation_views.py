@@ -1,10 +1,13 @@
 from django.core.exceptions import PermissionDenied
+from django.core.paginator import Paginator
 from django.http import HttpResponseBadRequest
 from django.utils.dateparse import parse_date
 from django.views.generic import TemplateView
 
 from ai_agent.domain.repository.observations import ObservationRepository
 from ai_agent.domain.service.observation import ObservationService
+from ai_agent.domain.tools.due_diligence.search import DueDiligenceTools
+from ai_agent.domain.tools.skill_chain_game.skill_tools import SkillToolCatalog
 
 
 class EvaluationView(TemplateView):
@@ -46,7 +49,44 @@ class EvaluationView(TemplateView):
         end = parse_date(end_text) if end_text else None
         status = self.request.GET.get("status", "")
         records = ObservationRepository.list(domain, start, end, status)
-        sources, cited_topics, topics = (
+        descriptions = (
+            {
+                name: getattr(DueDiligenceTools, name).__doc__ or ""
+                for name in DueDiligenceTools.TOOL_NAMES
+            }
+            if domain == "due_diligence"
+            else {
+                tool.name: tool.description for tool in SkillToolCatalog.definitions()
+            }
+        )
+        rows = ObservationService.summarize(records)
+        for row in rows:
+            row["description"] = descriptions.get(row["name"], "")
+        paginator = Paginator(records, 10)
+        page_number = self.request.GET.get("page")
+        requested_run = self.request.GET.get("run")
+        if not page_number and requested_run:
+            for index, record in enumerate(records):
+                if record.run_id == requested_run:
+                    page_number = index // paginator.per_page + 1
+                    break
+        page = paginator.get_page(page_number)
+        recent_records = []
+        for record in page:
+            recent_records.append(
+                {
+                    "record": record,
+                    "calls": sorted(
+                        record.calls or [], key=lambda call: call.get("sequence", 0)
+                    ),
+                    "sources": (
+                        ObservationService.sources([record])[0]
+                        if domain == "due_diligence"
+                        else []
+                    ),
+                }
+            )
+        _, cited_topics, topics = (
             ObservationService.sources(records)
             if domain == "due_diligence"
             else ([], 0, 0)
@@ -57,10 +97,11 @@ class EvaluationView(TemplateView):
             end=end_text,
             status=status,
             records=records,
-            rows=ObservationService.summarize(records),
-            first_observed_at=ObservationRepository.first_observed_at(),
+            recent_records=recent_records,
+            page=page,
+            rows=rows,
+            first_observed_at=ObservationRepository.first_observed_at(domain),
             chains=ObservationService.chains(records),
-            sources=sources,
             cited_topics=cited_topics,
             topics=topics,
             coverage=round(100 * cited_topics / topics, 1) if topics else None,

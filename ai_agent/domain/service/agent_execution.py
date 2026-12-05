@@ -26,6 +26,7 @@ from ai_agent.domain.valueobject.agent_execution import (
     ToolCall,
     ToolResult,
 )
+from ai_agent.domain.valueobject.execution_usage import ExecutionUsage
 from lib.llm.valueobject.config import ModelDefaults
 
 
@@ -525,16 +526,22 @@ class AgentExecutionService:
     @classmethod
     def _extract_usage(cls, result: Any) -> dict[str, int] | None:
         """取得できた応答単位のトークン数を合算し、未取得とゼロを区別する。"""
-        totals = {}
+        totals = ExecutionUsage()
         for response in getattr(result, "raw_responses", ()):
             usage = cls._raw_value(response, "usage")
             if usage is None:
                 continue
-            for name in ("input_tokens", "output_tokens", "total_tokens", "requests"):
-                value = cls._raw_value(usage, name)
-                if isinstance(value, int) and not isinstance(value, bool):
-                    totals[name] = totals.get(name, 0) + value
-        return totals or None
+            values = {
+                name: cls._raw_value(usage, name)
+                for name in (
+                    "input_tokens",
+                    "output_tokens",
+                    "total_tokens",
+                    "requests",
+                )
+            }
+            totals = totals.add(ExecutionUsage.from_mapping(values))
+        return totals.to_dict() or None
 
     def _extract_tool_trace(
         self, result: Any

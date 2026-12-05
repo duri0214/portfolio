@@ -25,6 +25,8 @@ class DueDiligenceTools(FunctionToolSet):
     検索だけでは同名法人の区別や出典の妥当性を確定できないため、結果は未確認とする。
 
     Attributes:
+        MAX_SEARCHES: 1回の調査で実行できる検索の上限。
+        TOOL_NAMES: Agentに登録するToolの名前と順序。
         client: Responses API の非同期クライアント。
         company: 調査対象の会社名。
         location: 対象の所在地。
@@ -33,6 +35,12 @@ class DueDiligenceTools(FunctionToolSet):
     """
 
     MAX_SEARCHES = 4
+    TOOL_NAMES = (
+        "corporate_identity",
+        "administrative_sanctions",
+        "official_information",
+        "news_and_reputation",
+    )
 
     def __init__(
         self,
@@ -403,7 +411,7 @@ class DueDiligenceTools(FunctionToolSet):
         )
 
     async def news_and_reputation(self) -> dict[str, Any]:
-        """報道など公開された第三者情報を調査する。"""
+        """報道・企業発表や口コミを調査する。"""
         return await self._search(
             "報道・評判",
             "報道・企業発表と顧客の口コミをそれぞれ確認し、発表主体と公表日を明示する。",
@@ -415,11 +423,6 @@ class DueDiligenceTools(FunctionToolSet):
         一覧の順序は実行順を指定しない。Agent が必要な Tool を選んで呼び出す。
         """
         return self._function_tools(
-            (
-                self.corporate_identity,
-                self.administrative_sanctions,
-                self.official_information,
-                self.news_and_reputation,
-            ),
+            (getattr(self, name) for name in self.TOOL_NAMES),
             "due_diligence",
         )
