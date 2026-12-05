@@ -223,6 +223,13 @@ class EvaluationTest(TestCase):
         self.assertNotContains(response, '<select name="domain"')
         self.assertEqual(len(response.context["recent_records"]), 10)
         self.assertContains(response, 'id="run-game-11"')
+        self.assertContains(
+            response, 'aria-controls="run-game-11" aria-selected="false">#1</button>'
+        )
+        self.assertContains(
+            response, 'aria-controls="run-game-02" aria-selected="false">#10</button>'
+        )
+        self.assertContains(response, "#1が最新の実行")
         self.assertNotContains(response, 'id="run-game-01"')
         self.assertNotContains(response, 'id="run-dd-only"')
         response = self.client.get(url, {"status": "failed"})
