@@ -68,11 +68,18 @@ sed -i -E 's/^DJANGO_DEBUG_MODE=.*/DJANGO_DEBUG_MODE=False/' .env
 - `ubuntu`: Git操作、`collectstatic` 実行（ソースコード管理・静的ファイル生成）
 - `www-data`: Webサーバ実行ユーザー（`media/`, `media/logs/` への書き込み権限が必要）
 
-### 日常の更新コマンド
+### uv 初回移行と通常更新
 
-ソースコードを更新してデプロイする際の手順です。初回の uv 移行と通常更新のどちらも、Apache と portfolio の cron ジョブを停止し、確認後に再開します。`git reset --hard` と `git clean -fd` は未コミット・未追跡のファイルを削除するため、必要なファイルは先に退避してください。
+初回移行は以下の準備と移行手順を実施します。通常更新は後述の手順を使用します。いずれも未コミット変更と未追跡ファイルを確認し、本番固有のスクリプトの実行権限や collectstatic の出力を保全してください。
 
 #### uv 移行時の進め方（Issue #343）
+
+Ubuntu に [公式手順](https://docs.astral.sh/uv/getting-started/installation/)で uv をインストールし、シェルを再読み込みして `command -v uv` と `uv --version` を確認します。必要なら `~/.local/bin` を PATH に追加します。`python3.12 --version` と `pkg-config --version` を確認し、必要なパッケージを導入します。
+
+```bash
+sudo apt update
+sudo apt install python3.12 python3.12-dev libmysqlclient-dev pkg-config
+```
 
 PR の Ubuntu CI を確認して master にマージした後、本番サーバーで以下の手順を実行します。ブランチへの切り替えは不要です。Apache と portfolio の cron を停止し、旧環境、切り替え前のコミット、DB のバックアップを確保してから取り込みます。
 
@@ -84,9 +91,9 @@ PR の Ubuntu CI を確認して master にマージした後、本番サーバ�
 sudo systemctl stop apache2
 cd /var/www/html/portfolio
 git rev-parse HEAD  # 復旧用に記録
-git fetch --prune origin
-git reset --hard origin/master
-git clean -fd
+git status --short --untracked-files=all
+git diff
+git pull --ff-only origin master
 ```
 
 #### 2. サーバーセットアップ (権限設定)
@@ -112,8 +119,12 @@ sudo setfacl -R -d -m o::rx /var/www/html/portfolio/media
 
 ```bash
 cd /var/www/html/portfolio
+test ! -e /var/www/html/portfolio-venv-before-uv
 mv -T .venv /var/www/html/portfolio-venv-before-uv  # 初回のみ
+uv lock --check
 uv sync --locked --no-dev --python /usr/bin/python3.12
+uv pip check
+test ! -e requirements.txt
 uv run --locked --no-sync python manage.py check
 uv run --locked --no-sync python manage.py shell -c "from django.conf import settings; assert settings.DEBUG is False"
 ```
@@ -123,6 +134,8 @@ uv run --locked --no-sync python manage.py shell -c "from django.conf import set
 初回移行を戻す場合は Apache と cron を停止したまま、新しい `.venv` を別名に退避し、`/var/www/html/portfolio-venv-before-uv` を元の `.venv` に戻します。ソースも記録したリビジョンに戻してから起動を確認します。マイグレーション済みの場合、コードや環境を戻すだけでは DB は戻らないため、適用した変更に応じて事前の DB バックアップからの復旧を判断してください。新環境の動作確認後に旧環境を削除できます。
 
 #### 4. Django メンテナンス
+
+移行時に必要な操作だけ実行します。DB の変更前にバックアップを確認してください。
 
 ```bash
 uv run --locked --no-sync python manage.py collectstatic --noinput
@@ -136,6 +149,8 @@ ls -la static | head
 
 #### 5. スーパーユーザーの作成
 
+新規構築時のみ実施します。既存データがある移行や通常更新では実施しません。
+
 ```bash
 uv run --locked --no-sync python manage.py createsuperuser
 # ※ ID '1' のユーザーを作成してください
@@ -143,6 +158,8 @@ uv run --locked --no-sync python manage.py createsuperuser
 ```
 
 #### 6. データのインポート手順
+
+新規構築時のみ実施します。既存データがある移行や通常更新では実施しません。
 
 各アプリの Fixture と初期化バッチを、以下の順序で実行してください。
 ※ 備忘録：配布用 fixture (*/user.json) のパスワード実体は test#1234 です
@@ -173,6 +190,27 @@ sudo -u www-data /var/www/html/portfolio/.venv/bin/python /var/www/html/portfoli
 ```
 
 最後の出力が `False` であること、Apache のログと画面にエラーがないことを確認してから、停止した portfolio の cron ジョブを再開します。cron が `.venv/bin/python` を直接呼ぶ設定はそのまま使えます。`True` の場合は、ルート `.env` の `DJANGO_DEBUG_MODE=False` を確認・修正してから Apache を再起動します。
+
+### 通常更新
+
+portfolio の cron ジョブを停止し、設定を記録します。DB を変更する場合はバックアップを取得します。Apache を停止し、未コミット変更と未追跡ファイルを確認して本番固有の変更を保全し、pull を妨げる変更を整理します。
+
+```bash
+sudo systemctl stop apache2
+cd /var/www/html/portfolio
+git status --short --untracked-files=all
+git diff
+git rev-parse HEAD  # 復旧用に記録
+git pull --ff-only origin master
+uv lock --check
+uv sync --locked --no-dev --python /usr/bin/python3.12
+uv pip check
+uv run --locked --no-sync python manage.py check
+```
+
+更新内容に応じて `uv run --locked --no-sync python manage.py migrate`、`collectstatic --noinput`、`clearsessions` を実行します。Apache を再起動し、上記の状態・ログ・DEBUG の確認と画面・定期バッチの確認後に cron を再開します。失敗時は停止したまま原因を調べ、必要に応じて記録したコミットと DB バックアップから復旧します。
+
+#343 の本番作業では依存同期、Django のシステムチェック、Apache 起動、DEBUG=False、taxonomy トップ画面を確認しました。定期バッチなどその他の操作は各作業時に確認してください。
 
 #### 8. Bookman を同じサーバーで動かしている場合
 
