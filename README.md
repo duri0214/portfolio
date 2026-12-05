@@ -72,22 +72,11 @@ sed -i -E 's/^DJANGO_DEBUG_MODE=.*/DJANGO_DEBUG_MODE=False/' .env
 
 ソースコードを更新してデプロイする際の手順です。初回の uv 移行と通常更新のどちらも、Apache と portfolio の cron ジョブを停止し、確認後に再開します。`git reset --hard` と `git clean -fd` は未コミット・未追跡のファイルを削除するため、必要なファイルは先に退避してください。
 
-#### uv 移行の事前検証（Issue #343）
+#### uv 移行時の進め方（Issue #343）
 
-まず本番とは別の Ubuntu 検証環境で、Python・mod_wsgi・MySQL と設定を本番に合わせ、#343 のブランチをチェックアウトして以下の環境構築と Django の確認を行います。検証には本番と分離した DB と外部サービス設定を使用し、cron を起動しません。`uv sync --locked --no-dev --python /usr/bin/python3.12`、`uv run --locked --no-sync python manage.py check`、Django テスト、画面と主要バッチを確認します。本番サーバーでブランチに切り替えると実際のサービスや DB に影響するため、この手順は本番上のブランチ検証を前提にしていません。
+PR の Ubuntu CI を確認して master にマージした後、本番サーバーで以下の手順を実行します。ブランチへの切り替えは不要です。Apache と portfolio の cron を停止し、旧環境、切り替え前のコミット、DB のバックアップを確保してから取り込みます。
 
-```bash
-# 検証環境のクローンで実行。ブランチが push されてから実行する
-git fetch origin --prune
-git switch --create 343-migrate-uv --track origin/343-migrate-uv
-uv sync --locked --no-dev --python /usr/bin/python3.12
-uv run --locked --no-sync python manage.py check
-uv run --locked --no-sync python manage.py test --noinput
-```
-
-画面確認には分離した検証用 DB に対して migration を実行し、検証用の Apache から起動します。結果とエラーログを確認し、検証後は `git switch master` と `git pull --ff-only` で検証環境を master に戻して `uv sync --locked --no-dev --python /usr/bin/python3.12` を実行します。
-
-PR の CI と検証環境での確認後、PR を master にマージしてから、下記の通常手順で本番に取り込みます。マージ前に本番サーバーで試す必要がある場合は、サービス停止と DB のバックアップを行い、対象ブランチのコミットを明示して切り替えます。検証後は記録した元の master のコミットと旧 `.venv` に戻し、DB の変更があればバックアップからの復旧を判断します。未マージのブランチを本番に残したまま通常の master 更新手順を実行しないでください。
+移行後は Django のチェック、DEBUG 設定、Apache のログと画面、主要バッチを確認してから cron を再開します。問題があればサービスを停止したまま、後述の手順で旧環境と切り替え前のソースに戻し、DB に変更があればバックアップからの復旧を判断します。
 
 #### 1. ソースコードの更新
 
