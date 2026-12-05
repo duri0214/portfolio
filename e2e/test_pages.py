@@ -8,7 +8,8 @@ from playwright.sync_api import expect, sync_playwright
 from gmarker.models import NearbyPlace, Place
 from home.domain.valueobject.catalog import Catalog
 
-from rental_shop.models import UserAttribute
+from rental_shop.models import UserAttribute, Warehouse, RentalStatus, Item
+from shopping.models import Product, UserAttribute as ShoppingUserAttribute
 from taxonomy.models import (
     Kingdom,
     Phylum,
@@ -28,7 +29,28 @@ def test_application_pages(live_server):
     user = get_user_model().objects.create_user(
         "e2e", "e2e@example.test", "test-password", is_staff=True
     )
-    UserAttribute.objects.create(user=user, nickname="E2E")
+    staff = UserAttribute.objects.create(user=user, nickname="E2E")
+    shopping_staff = ShoppingUserAttribute.objects.create(
+        user=user, role="staff", nickname="E2E"
+    )
+    product = Product.objects.create(
+        code="E2E", name="E2E", price=100, description="E2E"
+    )
+    warehouse = Warehouse.objects.create(
+        code="E2E", name="E2E", width=1, height=1, depth=1
+    )
+    status = RentalStatus.objects.create(name="E2E")
+    item = Item.objects.create(
+        serial_number="E2E",
+        name="E2E",
+        price=100,
+        pos_x=0,
+        pos_y=0,
+        pos_z=0,
+        rental_status=status,
+        staff=staff,
+        warehouse=warehouse,
+    )
     NearbyPlace.objects.create(
         category=9,
         place=Place.objects.create(place_id="e2e", name="E2E", location="35,139"),
@@ -142,6 +164,15 @@ def test_application_pages(live_server):
         "/llm_chat/riddle_admin/",
     ]
     paths.extend(f"/{catalog.detail_path}" for catalog in Catalog.all())
+    paths.extend(
+        [
+            f"/shopping/product/detail/{product.pk}/",
+            f"/shopping/product/edit/{product.pk}/",
+            f"/shopping/staff/detail/{shopping_staff.pk}/",
+            f"/shopping/staff/edit/{shopping_staff.pk}/",
+            f"/rental_shop/detail/{item.pk}/",
+        ]
+    )
     paths.extend(
         [
             f"/taxonomy/breeds/{breed.pk}/",
