@@ -814,7 +814,7 @@ class TaxonomyCreateView(CreateView):
     def get_form(self, form_class=None):
         form = super().get_form(form_class)
         form.fields["remark"].required = False
-        form.fields["remark"].label = "??"
+        form.fields["remark"].label = "備考"
         return form
 
 

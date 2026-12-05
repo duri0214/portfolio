@@ -90,7 +90,7 @@ class TaxonomyBreedCreateForm(forms.Form):
     breed_name_kana = Breed.form_field("name_kana")
     breed_image = Breed.form_field("image")
     breed_remark = Breed.form_field(
-        "remark", label="??", widget=forms.Textarea(attrs={"rows": 3})
+        "remark", label="備考", widget=forms.Textarea(attrs={"rows": 3})
     )
     natural_monument = Breed.form_field("natural_monument", empty_label="指定なし")
 
@@ -259,7 +259,7 @@ class BreedForm(forms.ModelForm):
             "natural_monument",
             "remark",
         ]
-        labels = {"remark": "??"}
+        labels = {"remark": "備考"}
         widgets = {
             "remark": forms.Textarea(attrs={"rows": 3}),
         }
