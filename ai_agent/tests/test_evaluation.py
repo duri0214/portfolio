@@ -248,7 +248,9 @@ class EvaluationTest(TestCase):
         self.assertEqual(len(response.context["recent_records"]), 1)
         response = self.client.get(url, {"domain": "due_diligence"})
         self.assertContains(response, "テスト株式会社")
-        self.assertContains(response, "法人番号などから法人の実在性を調査します。")
+        self.assertContains(
+            response, "法人番号公表情報などから法人の実在性を調査する。"
+        )
         self.assertContains(response, "対象 1 件")
         self.assertNotContains(response, 'id="run-game-11"')
         self.assertContains(
