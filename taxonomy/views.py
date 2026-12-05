@@ -872,7 +872,3 @@ class TagCreateView(TaxonomyCreateView):
     fields = ["name", "remark"]
     template_name = "taxonomy/create_form.html"
     success_url = reverse_lazy("txo:index")
-
-
-class BreedTagUpdateView(UpdateView):
-    success_url = reverse_lazy("txo:index")
