@@ -41,7 +41,16 @@ def prepare_app(data, monkeypatch):
     land = Land.objects.create(
         name="E2E",
         jma_city=city,
-        center="35,139",
+        center="0,0",
+        company=company,
+        cultivation_type=cultivation,
+        owner=user,
+    )
+    representative_land = Land.objects.create(
+        name="【サンプル】山梨県代表圃場01（ぶどう）",
+        jma_city=city,
+        center="35.66488,138.56906",
+        area=11.0,
         company=company,
         cultivation_type=cultivation,
         owner=user,
@@ -89,6 +98,7 @@ def prepare_app(data, monkeypatch):
         "company": company,
         "institution": institution,
         "land": land,
+        "representative_land": representative_land,
         "city": city,
         "cultivation": cultivation,
         "land_ledger": land_ledger,
@@ -149,6 +159,7 @@ def check_soil_workflows(page, context, live_server, data):
     check_map_permissions(page, context, live_server, data)
     check_review_templates(page, context, live_server, data)
     check_land_create_and_update(page, live_server, data)
+    check_picture_land_association(page, live_server, data)
 
 
 def check_land_create_and_update(page, live_server, data):
@@ -182,12 +193,33 @@ def check_land_create_and_update(page, live_server, data):
     expect(page.locator("body")).to_contain_text("35.6,139.8")
 
 
+def check_picture_land_association(page, live_server, data):
+    """最寄り圃場の表示座標とGoogleマップの目的地が一致することを確認する。"""
+    photo_coordinate = "34.74424,137.64905"
+    representative_land = data["representative_land"]
+    land_coordinate = representative_land.center
+
+    page.goto(live_server.url + "/soil_analysis/picture/land/associate")
+    page.get_by_role("radio", name=f"座標 1: {photo_coordinate}").check()
+    page.get_by_role("button", name="最も近い圃場を特定").click()
+
+    expect(page.get_by_role("heading", name="写真と圃場の紐づけ結果")).to_be_visible()
+    expect(page.get_by_text(representative_land.name, exact=True)).to_be_visible()
+    expect(page.get_by_text(f"位置: {land_coordinate}", exact=True)).to_be_visible()
+
+    route_link = page.get_by_role("link", name="Googleマップでルートを確認する")
+    expect(route_link).to_be_visible()
+    route_url = route_link.get_attribute("href")
+    assert route_url is not None
+    assert f"/dir/{photo_coordinate}/{land_coordinate}/" in route_url
+
+
 @pytest.mark.django_db(transaction=True)
 def test_soil_analysis_pages(live_server, e2e_data):
     """シナリオ:
-    - 入力: 対象アプリの URL とテストデータ。
-    - 処理: 地図管理の権限別導線と定型コメントの登録・編集・削除を操作する。
-    - 期待値: 権限に応じた導線が表示され、定型コメントが作成・更新・削除される。
+    - 入力: 対象アプリの URL と圃場・利用者のテストデータ。
+    - 処理: 地図管理、定型コメント、圃場登録と写真・圃場の紐づけを操作する。
+    - 期待値: 権限別導線と各画面の更新が動作し、表示座標とルート目的地が一致する。
     """
     data = e2e_data
     cases = [

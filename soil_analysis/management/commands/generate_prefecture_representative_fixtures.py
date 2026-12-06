@@ -15,10 +15,9 @@ from soil_analysis.models import (
     UserAttribute,
 )
 
-
 SOURCE_NOTE = (
     "農林水産省 作物統計およびe-Stat 作物統計調査の都道府県別作付・収穫量を参考にした"
-    "全国商圏ダッシュボード用代表作物"
+    "全国商圏ダッシュボード用代表作物サンプル"
 )
 
 PREFECTURE_REPRESENTATIVE_CROPS = {
@@ -71,16 +70,69 @@ PREFECTURE_REPRESENTATIVE_CROPS = {
     "沖縄県": ("さとうきび", "パイナップル", "マンゴー"),
 }
 
+# 都道府県庁所在地の代表点。GeoNLP「日本の都道府県」(CC BY 4.0) を参照。
+# https://geonlp.ex.nii.ac.jp/dictionary/geoshape-pref/
+PREFECTURE_SAMPLE_CENTERS = {
+    1: "43.06401,141.34693",
+    2: "40.82443,140.74018",
+    3: "39.70362,141.15230",
+    4: "38.26850,140.87178",
+    5: "39.71813,140.10260",
+    6: "38.24030,140.36293",
+    7: "37.75015,140.46750",
+    8: "36.34068,140.44408",
+    9: "36.56613,139.88351",
+    10: "36.39088,139.06073",
+    11: "35.85736,139.64900",
+    12: "35.60428,140.12313",
+    13: "35.68963,139.69178",
+    14: "35.44770,139.64259",
+    15: "37.90246,139.02334",
+    16: "36.69580,137.21081",
+    17: "36.59482,136.62535",
+    18: "36.06562,136.22128",
+    19: "35.66488,138.56906",
+    20: "36.65128,138.18094",
+    21: "35.39169,136.72271",
+    22: "34.97700,138.38132",
+    23: "35.18083,136.90658",
+    24: "34.73057,136.50889",
+    25: "35.00418,135.86860",
+    26: "35.02141,135.75563",
+    27: "34.68692,135.51931",
+    28: "34.69118,135.18325",
+    29: "34.68506,135.83282",
+    30: "34.22608,135.16767",
+    31: "35.50343,134.23840",
+    32: "35.47660,133.04866",
+    33: "34.66159,133.93487",
+    34: "34.39634,132.45937",
+    35: "34.18597,131.47150",
+    36: "34.06578,134.55961",
+    37: "34.34044,134.04330",
+    38: "33.84174,132.76611",
+    39: "33.56137,133.52954",
+    40: "33.60620,130.41802",
+    41: "33.24944,130.29920",
+    42: "32.74982,129.86860",
+    43: "32.78938,130.74200",
+    44: "33.23823,131.61243",
+    45: "31.91084,131.42372",
+    46: "31.56007,130.55820",
+    47: "26.21278,127.67946",
+}
+
 
 class Command(BaseCommand):
-    help = "47都道府県の代表作物つき圃場データを作成します。"
+    help = "都道府県庁所在地を座標に使う代表圃場サンプルを作成します。"
 
     def handle(self, *args, **options):
         """
-        JMA市区町村マスタをもとに、47都道府県それぞれへ代表圃場と作物台帳を作成します。
+        JMA市区町村マスタをもとに、47都道府県それぞれへ代表圃場サンプルと作物台帳を作成します。
 
         `weather_load_const_master` でJMAマスタを読み込み、会社・作型・時期・採土法の
-        参照マスタを投入した後に実行する想定です。代表作物は農林水産省 作物統計および
+        参照マスタを投入した後に実行する想定です。圃場座標は都道府県庁所在地の代表点で、
+        実在する圃場の位置ではありません。代表作物は農林水産省 作物統計および
         e-Stat 作物統計調査を参考にし、厳密な順位再現よりも全国市場VO上で
         都道府県らしさが出ることを優先します。
         """
@@ -203,10 +255,10 @@ class Command(BaseCommand):
                     pk=land_id,
                     defaults={
                         "name": (
-                            f"{prefecture_name}代表圃場{crop_index:02d}"
+                            f"【サンプル】{prefecture_name}代表圃場{crop_index:02d}"
                             f"（{crop_name}）"
                         ),
-                        "center": _get_prefecture_center(prefecture_index),
+                        "center": PREFECTURE_SAMPLE_CENTERS[prefecture_index],
                         "jma_city": city,
                         "area": 10.0 + crop_index,
                         "cultivation_type": references["cultivation_type"],
@@ -215,6 +267,7 @@ class Command(BaseCommand):
                         "remark": (
                             f"prefecture_code={prefecture_index:02d}; "
                             f"representative_crop_rank={crop_index}; "
+                            "sample=true; coordinate_source=prefectural_office; "
                             f"source={SOURCE_NOTE}"
                         ),
                     },
@@ -265,9 +318,3 @@ def _get_user_by_role(role: str, organization: str | None, role_label: str):
             f"代表圃場データの作成に必要な{role_label}が見つかりません: {condition}"
         )
     return user_attribute.user
-
-
-def _get_prefecture_center(prefecture_index: int) -> str:
-    latitude = 45.0 - prefecture_index * 0.45
-    longitude = 141.0 - prefecture_index * 0.35
-    return f"{latitude:.4f},{longitude:.4f}"

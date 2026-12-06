@@ -17,7 +17,7 @@
 | securities | 画面の cases、予約 URL は securities/tests.py | 書類検索と絞り込み、選択書類の予約・予約済み一覧 | 実際の EDINET 書類ダウンロード |
 | bank | 画面の cases、非画面 URL は bank/tests.py | 手入力・CSV による口座登録と一覧反映 | 認証・権限別状態 |
 | linebot_engine | API のみ、linebot_engine/tests.py で確認 | 画面なし | POST の振る舞い |
-| soil_analysis | 画面の cases、非画面 URL は soil_analysis/tests | 地図管理の権限別導線、定型コメントの登録・編集・削除、圃場の登録・更新（都道府県に連動した市区町村選択を含む） | 外部ジオコーディング・地図データの実取得、化学・硬度データの一括取込操作 |
+| soil_analysis | 画面の cases、非画面 URL は soil_analysis/tests | 地図管理の権限別導線、定型コメントの登録・編集・削除、圃場の登録・更新（都道府県に連動した市区町村選択を含む）、写真・圃場の紐づけ結果での表示座標とGoogleマップ目的地の一致 | 外部ジオコーディング・地図データの実取得、化学・硬度データの一括取込操作 |
 | gmarker | 画面の cases、非画面応答は Django テスト | 固定候補検索結果・レビュー表示、中心座標の登録と再表示 | Google Maps API による実地図表示 |
 | hospital | 画面の cases、非画面応答は Django テスト | 台帳の登録・更新・削除と詳細表示 | 権限別状態 |
 | vietnam_research | 画面の cases、非画面応答は Django テスト | いいね切替、スタッフによるウォッチリスト登録・編集・削除、一般ユーザーのアクセス拒否、ゲストの個人データ非表示 | 外部市場データ取得 |

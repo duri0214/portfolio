@@ -7,6 +7,7 @@ from soil_analysis.domain.service.prefecture_commercial_area import (
     PrefectureCommercialAreaService,
 )
 from soil_analysis.management.commands.generate_prefecture_representative_fixtures import (
+    PREFECTURE_SAMPLE_CENTERS,
     PREFECTURE_REPRESENTATIVE_CROPS,
 )
 from soil_analysis.models import (
@@ -46,6 +47,18 @@ class PrefectureRepresentativeFixtureCommandTest(TestCase):
             prefecture_code = f"prefecture_code={prefecture_index:02d}"
             prefecture_lands = Land.objects.filter(remark__contains=prefecture_code)
             self.assertEqual(prefecture_lands.count(), 3, prefecture_name)
+            self.assertEqual(
+                set(prefecture_lands.values_list("center", flat=True)),
+                {PREFECTURE_SAMPLE_CENTERS[prefecture_index]},
+                prefecture_name,
+            )
+            self.assertTrue(
+                all(
+                    name.startswith("【サンプル】")
+                    for name in prefecture_lands.values_list("name", flat=True)
+                ),
+                prefecture_name,
+            )
 
             crop_names = list(
                 LandLedger.objects.filter(land__in=prefecture_lands)
