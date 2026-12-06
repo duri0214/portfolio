@@ -26,14 +26,14 @@ class PhotoAssociationFixtureCommandTest(TestCase):
         owner = get_user_model().objects.create_user(username="photo-owner")
         category = CompanyCategory.objects.create(name="農業法人")
         company = Company.objects.create(
-            name="写真紐づけサンプル法人", category=category
+            id=1, name="写真紐づけサンプル法人", category=category
         )
         UserAttribute.objects.create(
             user=owner,
             role=UserAttribute.Role.OWNER,
             organization=company.name,
         )
-        CultivationType.objects.create(name="露地")
+        CultivationType.objects.create(id=1, name="露地")
         area = JmaArea.objects.create(code="220000", name="静岡県エリア")
         prefecture = JmaPrefecture.objects.create(
             code="220000", name="静岡県", jma_area=area
