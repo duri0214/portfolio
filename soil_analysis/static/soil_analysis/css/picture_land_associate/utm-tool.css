@@ -8,6 +8,10 @@
     display: none;
 }
 
+.utm-speech-status-badge[hidden] {
+    display: none;
+}
+
 .utm-speech-indicator span {
     width: 0.35rem;
     height: 0.35rem;

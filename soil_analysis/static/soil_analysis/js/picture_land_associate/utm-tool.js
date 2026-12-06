@@ -47,6 +47,7 @@
     const startButton = document.getElementById("utm-speech-start");
     const status = document.getElementById("utm-speech-status");
     const statusMessage = document.getElementById("utm-speech-status-message");
+    const statusBadge = document.getElementById("utm-speech-status-badge");
     const speechIndicator = document.getElementById("utm-speech-indicator");
     const transcriptOutput = document.getElementById("utm-speech-transcript");
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -55,17 +56,25 @@
         return;
     }
 
-    const setStatus = (message, isListening = false) => {
+    const setStatus = (message, isListening = false, errorLabel = "") => {
         statusMessage.textContent = message;
         if (speechIndicator) {
             speechIndicator.hidden = !isListening;
+        }
+        if (statusBadge) {
+            statusBadge.textContent = errorLabel;
+            statusBadge.hidden = !errorLabel;
         }
         status.classList.toggle("text-primary", isListening);
     };
 
     if (!SpeechRecognition) {
         startButton.disabled = true;
-        setStatus("このブラウザは音声認識に対応していません。座標を手入力してください。");
+        setStatus(
+            "このブラウザは音声認識に対応していません。座標を手入力してください。",
+            false,
+            "音声入力エラー"
+        );
         return;
     }
 
@@ -137,24 +146,19 @@
         normalized = replacePronunciations(normalized, digitPronunciations);
         normalized = normalized.replace(/[\s、,，。・:：;；/／\-‐‑]/g, "");
 
+        const eastingMatch = normalized.match(/E(?:ASTING)?([0-9]{5,7})/);
         const northingMatch = normalized.match(/N(?:ORTHING)?([0-9]{6,8})/);
         const gridZoneMatch = normalized.match(/([0-9]{1,2})([C-HJ-NP-X])/);
-        if (!gridZoneMatch || !northingMatch) {
+        if (!gridZoneMatch || !eastingMatch || !northingMatch) {
             return null;
         }
 
         const gridZoneEnd = gridZoneMatch.index + gridZoneMatch[0].length;
-        if (northingMatch.index <= gridZoneEnd) {
-            return null;
-        }
-        const betweenZoneAndNorthing = normalized.slice(
-            gridZoneEnd,
-            northingMatch.index
-        );
-        const eastingMatch =
-            betweenZoneAndNorthing.match(/E(?:ASTING)?([0-9]{5,7})/) ||
-            betweenZoneAndNorthing.match(/([0-9]{5,7})/);
-        if (!eastingMatch) {
+        const eastingEnd = eastingMatch.index + eastingMatch[0].length;
+        if (
+            eastingMatch.index < gridZoneEnd ||
+            northingMatch.index < eastingEnd
+        ) {
             return null;
         }
 
@@ -171,7 +175,11 @@
         try {
             recognition = new SpeechRecognition();
         } catch {
-            setStatus("音声入力を開始できませんでした。座標を手入力してください。");
+            setStatus(
+                "音声入力を開始できませんでした。座標を手入力してください。",
+                false,
+                "音声入力エラー"
+            );
             return;
         }
 
@@ -200,7 +208,11 @@
             }
 
             if (!coordinate) {
-                setStatus("読み上げた内容をUTM座標として認識できませんでした。画面の例に沿って読み上げるか、手入力してください。");
+                setStatus(
+                    "ゾーン・E・Nを読み取れませんでした。画面の例のとおりEも含めて読み上げるか、手入力してください。",
+                    false,
+                    "UTM認識エラー"
+                );
                 return;
             }
 
@@ -213,16 +225,28 @@
         recognition.addEventListener("error", (event) => {
             recognitionFailed = true;
             if (event.error === "not-allowed" || event.error === "service-not-allowed") {
-                setStatus("マイクの利用が許可されませんでした。手入力してください。");
+                setStatus(
+                    "マイクの利用が許可されませんでした。手入力してください。",
+                    false,
+                    "音声入力エラー"
+                );
             } else {
-                setStatus("音声を認識できませんでした。もう一度試すか、手入力してください。");
+                setStatus(
+                    "音声を認識できませんでした。もう一度試すか、手入力してください。",
+                    false,
+                    "音声入力エラー"
+                );
             }
         });
 
         recognition.addEventListener("end", () => {
             startButton.disabled = false;
             if (!resultReceived && !recognitionFailed) {
-                setStatus("音声を認識できませんでした。もう一度試すか、座標を手入力してください。");
+                setStatus(
+                    "音声を認識できませんでした。もう一度試すか、座標を手入力してください。",
+                    false,
+                    "音声入力エラー"
+                );
             }
         });
 
@@ -230,7 +254,11 @@
             recognition.start();
         } catch {
             startButton.disabled = false;
-            setStatus("音声入力を開始できませんでした。座標を手入力してください。");
+            setStatus(
+                "音声入力を開始できませんでした。座標を手入力してください。",
+                false,
+                "音声入力エラー"
+            );
         }
     });
 })();
