@@ -14,7 +14,7 @@ from django.core.exceptions import PermissionDenied
 from django.core.files.uploadedfile import UploadedFile
 from django.core.management import call_command
 from django.db import transaction
-from django.db.models import Prefetch, Sum, Count
+from django.db.models import Case, Count, IntegerField, Prefetch, Sum, Value, When
 from django.http import (
     HttpResponse,
     HttpResponseRedirect,
@@ -2333,9 +2333,17 @@ class AssociatePictureAndLandView(ListView):
     template_name = "soil_analysis/picture_land_associate/form.html"
     context_object_name = "land_list"
     success_url = reverse_lazy("soil:associate_picture_and_land_result")
+    paginate_by = 4
 
     def get_queryset(self):
-        return Land.objects.all().order_by("pk")
+        return Land.objects.all().order_by(
+            Case(
+                When(name__startswith="【サンプル】静岡ススムA", then=Value(0)),
+                default=Value(1),
+                output_field=IntegerField(),
+            ),
+            "pk",
+        )
 
     @staticmethod
     def get_dummy_photo_spots() -> list[XarvioCoord]:

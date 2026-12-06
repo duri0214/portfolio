@@ -166,6 +166,7 @@ python manage.py daily_fetch_farmland_statistics --dry-run
 - `generate_prefecture_representative_fixtures`: 47都道府県の代表作物つき圃場データを生成します。
   このバッチは `scripts/step2_import_data.*` の `# --- Soil Analysis ---` セクション内で、会社・作型・時期・採土法・JMA市区町村マスタの読み込み後に実行されます。
   生成する圃場はサンプルデータです。座標には都道府県庁所在地の代表点を使い、実在する圃場の位置ではないことを名前に表示します。
+- `generate_photo_association_fixtures`: 写真と圃場の紐づけ画面で使う静岡ススムA1〜A4の4圃場を生成します。都道府県代表圃場とは別のサンプルです。
 
 #### 都道府県別代表作物データ
 

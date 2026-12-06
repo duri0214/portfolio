@@ -204,7 +204,7 @@ def check_picture_land_association(page, live_server, data):
         "34.7434,137.6496",
     ]
     photo_coordinate = photo_coordinates[0]
-    association_land = data["association_land"]
+    association_land = data["association_lands"][0]
     land_coordinate = association_land.to_google().to_str()
     photo_latitude, photo_longitude = map(float, photo_coordinate.split(","))
     photo_spot = XarvioCoord(longitude=photo_longitude, latitude=photo_latitude)
@@ -213,6 +213,14 @@ def check_picture_land_association(page, live_server, data):
     )
 
     page.goto(live_server.url + "/soil_analysis/picture/land/associate")
+    expect(page.locator(".list-group-item")).to_have_count(4)
+    for land in data["association_lands"]:
+        expect(page.get_by_text(land.name, exact=False)).to_be_visible()
+    page.get_by_role("link", name="次へ").click()
+    expect(page.locator(".list-group-item")).to_have_count(3)
+    page.get_by_role("link", name="前へ").click()
+    expect(page.locator(".list-group-item")).to_have_count(4)
+
     for index, coordinate in enumerate(photo_coordinates, start=1):
         expect(
             page.get_by_role("radio", name=f"座標 {index}: {coordinate}")
@@ -221,7 +229,9 @@ def check_picture_land_association(page, live_server, data):
     submit_button = page.get_by_role("button", name="最も近い圃場を特定")
     with page.expect_response(
         lambda response: response.request.method == "POST"
-        and response.url.endswith("/soil_analysis/picture/land/associate")
+        and response.url.split("?", 1)[0].endswith(
+            "/soil_analysis/picture/land/associate"
+        )
     ) as post_response:
         submit_button.click()
     assert post_response.value.status == 200
@@ -249,14 +259,24 @@ def test_soil_analysis_pages(live_server, e2e_data):
     - 期待値: 権限別導線と各画面が動作し、未選択時のエラー表示と表示座標・ルート目的地の一致を確認する。
     """
     data = e2e_data
-    data["association_land"] = Land.objects.create(
-        name="E2E nearby photo field",
-        jma_city=data["city"],
-        center="34.7442,137.6490",
-        company=data["company"],
-        cultivation_type=data["cultivation"],
-        owner=data["land"].owner,
-    )
+    association_land_centers = [
+        "34.7441225,137.6487867",
+        "34.7438825,137.648955",
+        "34.7436191,137.6491226",
+        "34.7432844,137.6493423",
+    ]
+    data["association_lands"] = [
+        Land.objects.create(
+            name=f"【サンプル】静岡ススムA{index}",
+            jma_city=data["city"],
+            center=center,
+            area=11.0,
+            company=data["company"],
+            cultivation_type=data["cultivation"],
+            owner=data["land"].owner,
+        )
+        for index, center in enumerate(association_land_centers, start=1)
+    ]
     cases = [
         ("/soil_analysis/soil-map/municipality/01234", "page", 200, False),
         ("/soil_analysis/chemical/association/field_row/0", "page", 200, False),
