@@ -20,16 +20,26 @@
 
     const startButton = document.getElementById("utm-speech-start");
     const status = document.getElementById("utm-speech-status");
+    const statusMessage = document.getElementById("utm-speech-status-message");
+    const speechIndicator = document.getElementById("utm-speech-indicator");
     const transcriptOutput = document.getElementById("utm-speech-transcript");
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 
-    if (!startButton || !status) {
+    if (!startButton || !status || !statusMessage) {
         return;
     }
 
+    const setStatus = (message, isListening = false) => {
+        statusMessage.textContent = message;
+        if (speechIndicator) {
+            speechIndicator.hidden = !isListening;
+        }
+        status.classList.toggle("text-primary", isListening);
+    };
+
     if (!SpeechRecognition) {
         startButton.disabled = true;
-        status.textContent = "このブラウザは音声認識に対応していません。座標を手入力してください。";
+        setStatus("このブラウザは音声認識に対応していません。座標を手入力してください。");
         return;
     }
 
@@ -119,50 +129,70 @@
     };
 
     startButton.addEventListener("click", () => {
-        const recognition = new SpeechRecognition();
+        let recognition;
+        try {
+            recognition = new SpeechRecognition();
+        } catch {
+            setStatus("音声入力を開始できませんでした。座標を手入力してください。");
+            return;
+        }
+
         recognition.lang = "ja-JP";
         recognition.interimResults = false;
         recognition.maxAlternatives = 1;
+        let resultReceived = false;
+        let recognitionFailed = false;
+
+        startButton.disabled = true;
+        setStatus("マイクを起動しています…", true);
+        if (transcriptOutput) {
+            transcriptOutput.textContent = "";
+        }
 
         recognition.addEventListener("start", () => {
-            status.textContent = "ゾーン、E、Nの順に、英字名と数字を一字ずつ読み上げてください。";
-            transcriptOutput.textContent = "";
+            setStatus("マイクで聞き取り中です。ゾーン、E、Nの順に読み上げてください。", true);
         });
 
         recognition.addEventListener("result", (event) => {
+            resultReceived = true;
             const transcript = event.results[0][0].transcript;
             const coordinate = parseSpokenCoordinate(transcript);
-            transcriptOutput.textContent = `認識した内容: ${transcript}`;
+            if (transcriptOutput) {
+                transcriptOutput.textContent = `認識した内容: ${transcript}`;
+            }
 
             if (!coordinate) {
-                status.textContent = "ゾーン、E、Nを読み取れませんでした。画面の例に沿って読み上げるか、手入力してください。";
+                setStatus("読み上げた内容をUTM座標として認識できませんでした。画面の例に沿って読み上げるか、手入力してください。");
                 return;
             }
 
             gridZoneInput.value = coordinate.gridZone;
             eastingInput.value = coordinate.easting;
             northingInput.value = coordinate.northing;
-            status.textContent = "座標を入力欄に反映しました。値を確認・修正してから変換してください。";
+            setStatus("認識した座標を下のグリッドゾーン指定・E・N欄に反映しました。値を確認してから変換してください。");
         });
 
         recognition.addEventListener("error", (event) => {
+            recognitionFailed = true;
             if (event.error === "not-allowed" || event.error === "service-not-allowed") {
-                status.textContent = "マイクの利用が許可されませんでした。手入力をご利用ください。";
+                setStatus("マイクの利用が許可されませんでした。手入力してください。");
             } else {
-                status.textContent = "音声を認識できませんでした。もう一度試すか、手入力してください。";
+                setStatus("音声を認識できませんでした。もう一度試すか、手入力してください。");
             }
         });
 
         recognition.addEventListener("end", () => {
-            if (status.textContent.startsWith("聞き取り中")) {
-                status.textContent = "音声認識が終了しました。必要ならもう一度お試しください。";
+            startButton.disabled = false;
+            if (!resultReceived && !recognitionFailed) {
+                setStatus("音声を認識できませんでした。もう一度試すか、座標を手入力してください。");
             }
         });
 
         try {
             recognition.start();
         } catch {
-            status.textContent = "音声入力を開始できませんでした。座標を手入力してください。";
+            startButton.disabled = false;
+            setStatus("音声入力を開始できませんでした。座標を手入力してください。");
         }
     });
 })();

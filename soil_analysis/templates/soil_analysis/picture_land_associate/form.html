@@ -148,8 +148,11 @@
                                                 <i class="fas fa-microphone" aria-hidden="true"></i>
                                                 UTM座標を読み上げる
                                             </button>
-                                            <p id="utm-speech-status" class="small mb-1" aria-live="polite">
-                                                音声入力を使わず、座標を直接入力することもできます。
+                                            <p id="utm-speech-status" class="small mb-1 d-flex align-items-center" role="status" aria-live="polite">
+                                                <span id="utm-speech-indicator" class="utm-speech-indicator me-2" aria-hidden="true" hidden>
+                                                    <span></span><span></span><span></span>
+                                                </span>
+                                                <span id="utm-speech-status-message">音声入力を使わず、座標を直接入力することもできます。</span>
                                             </p>
                                             <p class="small text-muted" id="utm-speech-transcript"></p>
 
@@ -177,7 +180,14 @@
                                 </div>
 
                                 {% if utm_to_map_result %}
-                                    <div class="alert alert-success mt-4 mb-0">
+                                    <div class="alert alert-success mt-4 mb-0" role="status" aria-live="polite">
+                                        <p class="fw-semibold mb-2">
+                                            {% if utm_input_mode == 'sample' %}
+                                                選択したサンプルをGoogleマップ向けに変換しました。
+                                            {% else %}
+                                                入力したUTM座標をGoogleマップ向けに変換しました。
+                                            {% endif %}
+                                        </p>
                                         <p class="mb-2">変換した緯度・経度: <strong>{{ utm_to_map_result.coordinate }}</strong></p>
                                         <a href="{{ utm_to_map_result.map_url }}" target="_blank" rel="noopener noreferrer"
                                            class="btn btn-success btn-sm">Googleマップでピンを表示</a>
@@ -216,7 +226,8 @@
                                 </form>
 
                                 {% if geographic_to_utm_result %}
-                                    <div class="alert alert-success mt-4">
+                                    <div class="alert alert-success mt-4" role="status" aria-live="polite">
+                                        <p class="fw-semibold">緯度・経度をGPSウォッチ用UTMに変換しました。次の値を機器へ転記してください。</p>
                                         <strong>WGS84 UTM</strong>
                                         <p class="mb-1">グリッドゾーン指定: <strong>{{ geographic_to_utm_result.grid_zone_designator }}</strong>（{{ geographic_to_utm_result.hemisphere_label }}）</p>
                                         <p class="mb-1">E: {{ geographic_to_utm_result.easting }} m</p>
@@ -234,6 +245,10 @@
             </section>
         </div>
     </div>
+{% endblock %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'soil_analysis/css/picture_land_associate/utm-tool.css' %}">
 {% endblock %}
 
 {% block extra_js %}
