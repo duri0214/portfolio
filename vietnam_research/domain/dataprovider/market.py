@@ -86,14 +86,14 @@ class VietnamMarketDataProvider(MarketAbstract):
         )
         return Rss(entries, updated)
 
-    def watchlist(self) -> QuerySet:
+    def watchlist(self, user) -> QuerySet:
         """
         ウォッチリストを作成します
 
         Returns:
             QuerySet: Watchlistをベースに換算額などの計算を組み合わせたもの
         """
-        return self.repository.watchlist()
+        return self.repository.watchlist(user)
 
     def vnindex_timeline(self) -> dict:
         """

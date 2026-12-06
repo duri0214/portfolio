@@ -7,11 +7,24 @@ import pandas as pd
 from dateutil.relativedelta import relativedelta
 from django.core import management
 from django.core.management.base import CommandError
-from django.test import TestCase
+from django.test import SimpleTestCase, TestCase
+from django.urls import reverse
 from django.utils.timezone import now
 
 from securities.domain.valueobject.edinet import RequestData
 from securities.models import Company, ReportDocument
+
+
+class DownloadReserveMethodTests(SimpleTestCase):
+    def test_reserve_rejects_get(self):
+        """シナリオ:
+        - 入力: ダウンロード予約 URL への GET。
+        - 処理: URL を取得する。
+        - 期待値: GET は許可されず 405 が返る。
+        """
+        self.assertEqual(
+            self.client.get(reverse("sec:download_reserve")).status_code, 405
+        )
 
 
 class IndexViewTests(TestCase):

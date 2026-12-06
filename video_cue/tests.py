@@ -262,8 +262,11 @@ class StoredViewerTests(SimpleTestCase):
     def test_cancelled_range_closes_file_before_iteration(self):
         """入力: 配信開始前の切断。処理: 応答をclose。期待値: ファイルも閉じる。"""
         stream = (self.result_dir / "highlights.mp4").open("rb")
-        with patch.object(Path, "open", return_value=stream), patch.object(
-            ResultFiles, "read", return_value=Analysis.from_dict(sample())
+        with (
+            patch.object(Path, "open", return_value=stream),
+            patch.object(
+                ResultFiles, "read", return_value=Analysis.from_dict(sample())
+            ),
         ):
             response = views.media(self.request(HTTP_RANGE="bytes=2-4"), "0001")
         response.close()
@@ -278,6 +281,26 @@ class StoredViewerTests(SimpleTestCase):
 
 class UploadTests(SimpleTestCase):
     """隔離した media でアップロード契約と表示を検証する。"""
+
+    def test_upload_rejects_get(self):
+        """シナリオ:
+        - 入力: アップロード URL への GET。
+        - 処理: URL を取得する。
+        - 期待値: POST 専用のため 405 が返る。
+        """
+        self.assertEqual(
+            self.client.get("/video_cue/api/results/example/").status_code, 405
+        )
+
+    def test_private_media_is_not_served_directly(self):
+        """シナリオ:
+        - 入力: 開発用 media URL の解析結果。
+        - 処理: URL を取得する。
+        - 期待値: 直接配信されず 404 が返る。
+        """
+        self.assertEqual(
+            self.client.get("/media/video_cue/e2e/analysis.json").status_code, 404
+        )
 
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()

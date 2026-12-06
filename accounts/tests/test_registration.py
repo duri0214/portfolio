@@ -14,6 +14,14 @@ from lib.mail.mail_service import MailSendError
 class RegistrationViewTest(TestCase):
     """ログイン画面から開始する新規登録とメール認証の画面遷移を検証する。"""
 
+    def test_logout_rejects_get(self):
+        """シナリオ:
+        - 入力: ログアウト URL への GET。
+        - 処理: URL を取得する。
+        - 期待値: GET は許可されず、405 が返る。
+        """
+        self.assertEqual(self.client.get(reverse("logout")).status_code, 405)
+
     def _registration_data(self, email: str = "new-user@example.com") -> dict[str, str]:
         """パスワード規約を満たす新規登録フォームの入力値を返す。"""
         return {

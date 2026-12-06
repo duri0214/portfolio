@@ -52,7 +52,7 @@ class MarketRepository:
         return BasicInformation.objects.order_by("id").values("item", "description")
 
     @staticmethod
-    def watchlist() -> QuerySet:
+    def watchlist(user) -> QuerySet:
         """
         保有銘柄の時価換算や損益を計算したウォッチリストを取得します。
 
@@ -60,8 +60,11 @@ class MarketRepository:
         - VNDからJPYへの簡易換算（200VND = 1JPY）
         - 取得単価に対する騰落率（stocks_price_delta）の算出
 
+        Args:
+            user: ウォッチリストの所有者。
+
         Returns:
-            QuerySet: すでに保有している銘柄（already_has=1）のリスト。
+            QuerySet: 指定したユーザーが保有している銘柄（already_has=1）のリスト。
             以下のフィールドがアノテーションされます：
                 - closing_price: 現在の終値 (1VND単位)
                 - stocks_price_yen: 取得単価 (日本円換算)
@@ -73,7 +76,7 @@ class MarketRepository:
         ]
 
         return (
-            Watchlist.objects.filter(already_has=1)
+            Watchlist.objects.filter(user=user, already_has=1)
             .filter(symbol__industry__recorded_date=latest_date)
             .annotate(closing_price=Round(F("symbol__industry__closing_price") * 1000))
             .annotate(stocks_price_yen=F("stocks_price") / 200)

@@ -3,8 +3,38 @@ from urllib.parse import urlparse
 
 from django.contrib.auth import get_user_model
 from django.contrib.sessions.backends.db import SessionStore
-from django.urls import Resolver404, URLResolver, get_resolver, resolve
+from django.urls import Resolver404, URLResolver, get_resolver, resolve, reverse
 from playwright.sync_api import expect, sync_playwright
+
+BOOTSTRAP_ASSETS = {
+    "https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css": (
+        "bootstrap.min.css",
+        "text/css",
+    ),
+    "https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js": (
+        "bootstrap.bundle.min.js",
+        "application/javascript",
+    ),
+}
+
+
+def route_browser_request(route, live_server_url):
+    """固定した Bootstrap とテストサーバーのみ許可する。"""
+    url = route.request.url
+    if url in BOOTSTRAP_ASSETS:
+        filename, content_type = BOOTSTRAP_ASSETS[url]
+        route.fulfill(
+            path=str(Path(__file__).parent / "fixtures" / filename),
+            content_type=content_type,
+            headers={"Access-Control-Allow-Origin": "*"},
+        )
+    elif (
+        urlparse(url).netloc == urlparse(live_server_url).netloc
+        and urlparse(url).scheme == urlparse(live_server_url).scheme
+    ):
+        route.continue_()
+    else:
+        route.abort()
 
 
 def prepare():
@@ -46,8 +76,13 @@ def url_patterns(items, prefix=""):
             yield route
 
 
-def exercise(live_server, data, app, cases, extra_check=None):
-    """アプリの画面と既存の応答確認を実行する。"""
+def exercise(live_server, data, app, cases, extra_check=None, django_routes=()):
+    """画面をブラウザで確認し、Django テスト担当 URL と併せて棚卸しする。"""
+    # 引数を含む URL は具体的なパス、それ以外は URL 名で明示する。
+    django_covered = {
+        resolve(item if item.startswith("/") else reverse(item)).route
+        for item in django_routes
+    }
     visited = set()
     failures = []
 
@@ -74,13 +109,10 @@ def exercise(live_server, data, app, cases, extra_check=None):
             )
             page.route(
                 "**/*",
-                lambda route: (
-                    route.continue_()
-                    if route.request.url.startswith(live_server.url)
-                    else route.abort()
-                ),
+                lambda route: route_browser_request(route, live_server.url),
             )
             for path, mode, expected, admin in cases:
+                assert mode == "page", f"Unsupported browser case: {mode}"
                 session = data["admin_session"] if admin else data["session"]
                 context.add_cookies(
                     [
@@ -110,20 +142,17 @@ def exercise(live_server, data, app, cases, extra_check=None):
                     expect(page.locator("body")).to_be_visible()
                     if not page.locator("body").inner_text().strip():
                         failures.append(f"{path}: empty page")
-                else:
-                    response = context.request.get(live_server.url + path)
-                    record(response.url)
-                    if response.status != expected:
-                        failures.append(
-                            f"{path}: expected {expected}, got {response.status}"
-                        )
             if extra_check is not None:
                 extra_check(page, context, live_server)
-            missing = {
-                route
-                for route in url_patterns(get_resolver().url_patterns)
-                if url_owner(route) == app
-            } - visited
+            missing = (
+                {
+                    route
+                    for route in url_patterns(get_resolver().url_patterns)
+                    if url_owner(route) == app
+                }
+                - visited
+                - django_covered
+            )
             if missing:
                 failures.append(f"URL patterns missing: {sorted(missing)}")
             assert not failures, "\n".join(failures)

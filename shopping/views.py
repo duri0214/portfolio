@@ -49,7 +49,16 @@ from .models import Product, UserAttribute, BuyingHistory
 logger = logging.getLogger(__name__)
 
 
-class CreateSingleView(CreateView):
+class SuperuserRequiredMixin(UserPassesTestMixin):
+    """管理者専用画面へのアクセスを制限する。"""
+
+    raise_exception = True
+
+    def test_func(self):
+        return self.request.user.is_superuser
+
+
+class CreateSingleView(SuperuserRequiredMixin, CreateView):
     """単一商品登録"""
 
     model = Product
@@ -74,7 +83,7 @@ class CreateSingleView(CreateView):
         return reverse_lazy("shp:product_detail", kwargs={"pk": self.object.pk})
 
 
-class CreateBulkView(FormView):
+class CreateBulkView(SuperuserRequiredMixin, FormView):
     template_name = "shopping/product/create_bulk.html"
     form_class = ProductCreateFormBulk
     success_url = reverse_lazy("shp:index")
@@ -996,15 +1005,11 @@ class StorePlanningView(TemplateView):
         return f"https://www.e-stat.go.jp/stat-search/files?stat_infid={stat_inf_id}"
 
 
-class StorePlanningTargetStoreCreateView(UserPassesTestMixin, CreateView):
+class StorePlanningTargetStoreCreateView(SuperuserRequiredMixin, CreateView):
     """出店計画で選択するサンプル店舗候補を登録する。"""
 
-    raise_exception = True
     template_name = "shopping/store_planning_target_store/create.html"
     form_class = StorePlanningTargetStoreCreateForm
-
-    def test_func(self):
-        return self.request.user.is_superuser
 
     def form_valid(self, form):
         messages.success(self.request, "出店計画のサンプル店舗を登録しました。")
@@ -1252,7 +1257,7 @@ class PaymentCompleteView(DetailView):
         return context
 
 
-class ProductEditView(UpdateView):
+class ProductEditView(SuperuserRequiredMixin, UpdateView):
     template_name = "shopping/product/edit.html"
     form_class = ProductEditForm
     success_url = reverse_lazy("shp:index")
@@ -1272,7 +1277,7 @@ class StaffEditView(UpdateView):
     model = UserAttribute
 
 
-class StaffCreateView(CreateView):
+class StaffCreateView(SuperuserRequiredMixin, CreateView):
     template_name = "shopping/staff/create.html"
     form_class = StaffCreateForm
     success_url = reverse_lazy("shp:index")

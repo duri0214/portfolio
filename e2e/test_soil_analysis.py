@@ -2,6 +2,7 @@ from datetime import date
 from types import SimpleNamespace
 
 import pytest
+from playwright.sync_api import expect
 
 from soil_analysis.domain.service.municipality_soil_map import (
     MunicipalitySoilMapService,
@@ -20,6 +21,7 @@ from soil_analysis.models import (
     LandPeriod,
     SamplingMethod,
     LandLedger,
+    UserAttribute,
 )
 from support import exercise
 
@@ -35,6 +37,7 @@ def prepare_app(data, monkeypatch):
     region = JmaRegion.objects.create(code="03", name="E2E", jma_prefecture=prefecture)
     city = JmaCity.objects.create(code="04", name="E2E", jma_region=region)
     cultivation = CultivationType.objects.create(name="E2E")
+    UserAttribute.objects.create(user=user, role=UserAttribute.Role.OWNER)
     land = Land.objects.create(
         name="E2E",
         jma_city=city,
@@ -86,18 +89,105 @@ def prepare_app(data, monkeypatch):
         "company": company,
         "institution": institution,
         "land": land,
+        "city": city,
+        "cultivation": cultivation,
         "land_ledger": land_ledger,
         "prefecture": prefecture,
         "review_template": review_template,
     }
 
 
+def check_map_permissions(page, context, live_server, data):
+    path = live_server.url + "/soil_analysis/"
+    context.clear_cookies()
+    page.goto(path)
+    expect(page.get_by_role("button", name="地図データを管理")).to_be_disabled()
+    context.add_cookies(
+        [
+            {
+                "name": "sessionid",
+                "value": data["session"].session_key,
+                "url": live_server.url,
+            }
+        ]
+    )
+    page.reload()
+    expect(page.get_by_role("button", name="地図データを管理")).to_be_disabled()
+    context.add_cookies(
+        [
+            {
+                "name": "sessionid",
+                "value": data["admin_session"].session_key,
+                "url": live_server.url,
+            }
+        ]
+    )
+    page.reload()
+    page.get_by_role("link", name="地図データを管理").click()
+    assert "/soil_analysis/soil-map/upload" in page.url
+
+
+def check_review_templates(page, context, live_server, data):
+    page.goto(live_server.url + "/soil_analysis/review-templates/")
+    page.get_by_role("link", name="定型コメントを追加").click()
+    page.locator("#id_name").fill("画面テスト定型文")
+    page.locator("#id_comment").fill("登録したコメント")
+    page.get_by_role("button", name="追加する").click()
+    row = page.get_by_role("row").filter(has_text="画面テスト定型文")
+    expect(row).to_contain_text("登録したコメント")
+    row.get_by_role("link", name="編集").click()
+    page.locator("#id_comment").fill("更新したコメント")
+    page.get_by_role("button", name="保存する").click()
+    row = page.get_by_role("row").filter(has_text="画面テスト定型文")
+    expect(row).to_contain_text("更新したコメント")
+    row.get_by_role("link", name="削除").click()
+    page.get_by_role("button", name="削除する").click()
+    expect(page.get_by_role("row").filter(has_text="画面テスト定型文")).to_have_count(0)
+
+
+def check_soil_workflows(page, context, live_server, data):
+    check_map_permissions(page, context, live_server, data)
+    check_review_templates(page, context, live_server, data)
+    check_land_create_and_update(page, live_server, data)
+
+
+def check_land_create_and_update(page, live_server, data):
+    """画面から圃場を作成・更新し、市区町村の選択状態を保つ。"""
+    company = data["company"]
+    prefecture = data["prefecture"]
+    city = data["city"]
+    cultivation = data["cultivation"]
+    name = "E2E UI-created field"
+    page.goto(live_server.url + f"/soil_analysis/company/{company.pk}/land/create")
+    page.locator("#id_name").fill(name)
+    page.locator("#id_jma_prefecture").select_option(str(prefecture.pk))
+    city_option = page.locator(f'#id_jma_city option[value="{city.pk}"]')
+    expect(city_option).not_to_have_count(0)
+    page.locator("#id_jma_city").select_option(str(city.pk))
+    page.locator("#id_center").fill("35.5, 139.7")
+    page.locator("#id_area").fill("250")
+    page.locator("#id_cultivation_type").select_option(str(cultivation.pk))
+    page.locator("#id_owner").select_option(str(data["user"].pk))
+    page.locator("#land-create-form button[type='submit']").click()
+    expect(page.locator("h1")).to_contain_text(name)
+    expect(page.locator("body")).to_contain_text("35.5,139.7")
+
+    page.locator('a[href*="/land/"][href$="/edit/"]').click()
+    expect(page.locator("#id_jma_city")).to_have_value(str(city.pk))
+    updated_name = "E2E UI-updated field"
+    page.locator("#id_name").fill(updated_name)
+    page.locator("#id_center").fill("35.6,139.8")
+    page.locator("#land-create-form button[type='submit']").click()
+    expect(page.locator("h1")).to_contain_text(updated_name)
+    expect(page.locator("body")).to_contain_text("35.6,139.8")
+
+
 @pytest.mark.django_db(transaction=True)
 def test_soil_analysis_pages(live_server, e2e_data):
     """シナリオ:
     - 入力: 対象アプリの URL とテストデータ。
-    - 処理: URL を開く。
-    - 期待値: 画面と応答が期待どおりに返る。
+    - 処理: 地図管理の権限別導線と定型コメントの登録・編集・削除を操作する。
+    - 期待値: 権限に応じた導線が表示され、定型コメントが作成・更新・削除される。
     """
     data = e2e_data
     cases = [
@@ -195,35 +285,29 @@ def test_soil_analysis_pages(live_server, e2e_data):
             200,
             False,
         ),
-        ("/soil_analysis/land/geocode/address", "request", 405, False),
-        ("/soil_analysis/land/geocode/coordinate", "request", 405, False),
-        ("/soil_analysis/hardness/generate_csv", "request", 405, False),
-        ("/soil_analysis/hardness/delete_all", "request", 405, False),
-        ("/soil_analysis/chemical/delete_all/", "request", 405, False),
-        ("/soil_analysis/land-ledger/create-ajax/", "request", 200, False),
-        ("/soil_analysis/prefectures/", "request", 200, False),
-        (
-            f"/soil_analysis/prefecture/{data['prefecture'].pk}/cities",
-            "request",
-            200,
-            False,
-        ),
-        ("/soil_analysis/chemical/download_sample/", "request", 200, False),
-        ("/soil_analysis/chemical/association/field_row/1", "request", 404, False),
-        ("/soil_analysis/soil-map/municipality/invalid", "request", 404, False),
-        (
-            "/soil_analysis/soil-map/imports/00000000-0000-0000-0000-000000000000/step",
-            "request",
-            405,
-            True,
-        ),
-        (
-            "/soil_analysis/soil-map/municipality-areas/recalculate",
-            "request",
-            405,
-            True,
-        ),
         ("/soil_analysis/soil-map/upload", "page", 200, True),
         ("/soil_analysis/soil-map/municipality-boundary/upload", "page", 200, True),
     ]
-    exercise(live_server, data, "soil_analysis", cases)
+    exercise(
+        live_server,
+        data,
+        "soil_analysis",
+        cases,
+        extra_check=lambda page, context, server: check_soil_workflows(
+            page, context, server, data
+        ),
+        # 非画面応答は tests/test_http_responses.py 等で確認する。
+        django_routes=(
+            "soil:chemical_download_sample",
+            "soil:land_geocode_address",
+            "soil:land_geocode_coordinate",
+            "soil:hardness_generate_dummy_csv",
+            "soil:hardness_delete_all",
+            "soil:chemical_delete_all",
+            "soil:land_ledger_create_ajax",
+            "soil:prefectures",
+            f"/soil_analysis/prefecture/{data['prefecture'].pk}/cities",
+            "/soil_analysis/soil-map/imports/00000000-0000-0000-0000-000000000000/step",
+            "soil:municipality_soil_recalculate",
+        ),
+    )
