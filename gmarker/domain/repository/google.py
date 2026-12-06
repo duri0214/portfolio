@@ -46,6 +46,7 @@ class NearbyPlaceRepository:
     CATEGORY_SEARCH = 1
     PRESETS = 2
     DEFAULT_LOCATION = 9
+    DEFAULT_LOCATION_PREFIX = "default-location-"
 
     @staticmethod
     def find_places_with_reviews_by_category(category: int, review_limit: int = 5):
@@ -154,15 +155,28 @@ class NearbyPlaceRepository:
         """
         with transaction.atomic():
             nearby_place = NearbyPlaceRepository.get_default_location()
-            if nearby_place is None:
+            if (
+                nearby_place is None
+                or not nearby_place.place.place_id.startswith(
+                    NearbyPlaceRepository.DEFAULT_LOCATION_PREFIX
+                )
+                or NearbyPlace.objects.filter(place=nearby_place.place)
+                .exclude(pk=nearby_place.pk)
+                .exists()
+                or PlaceReview.objects.filter(place=nearby_place.place).exists()
+            ):
                 place = Place.objects.create(
-                    place_id=f"default-location-{uuid4()}",
+                    place_id=f"{NearbyPlaceRepository.DEFAULT_LOCATION_PREFIX}{uuid4()}",
                     name=name,
                     location=coord.to_str(),
                 )
-                return NearbyPlace.objects.create(
-                    category=NearbyPlaceRepository.DEFAULT_LOCATION, place=place
-                )
+                if nearby_place is None:
+                    return NearbyPlace.objects.create(
+                        category=NearbyPlaceRepository.DEFAULT_LOCATION, place=place
+                    )
+                nearby_place.place = place
+                nearby_place.save(update_fields=["place", "updated_at"])
+                return nearby_place
             nearby_place.place.location = coord.to_str()
             nearby_place.place.save(update_fields=["location", "updated_at"])
             return nearby_place
