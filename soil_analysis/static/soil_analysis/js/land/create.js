@@ -69,6 +69,7 @@ function updateAddressToCenterButton() {
 async function fetchCities(prefectureId) {
     const citySelect = document.getElementById("id_jma_city")
     if (!citySelect) return
+    const selectedCityId = citySelect.value
 
     // 都道府県が選択されていない間は市区町村を無効化したままスキップ
     if (!prefectureId) {
@@ -88,6 +89,10 @@ async function fetchCities(prefectureId) {
         const data = await response.json()
         // ステップ3: データセット＋セレクトボックス有効化
         setDropdownList(data.cities, citySelect)
+        if (data.cities.some(city => String(city.id) === selectedCityId)) {
+            citySelect.value = selectedCityId
+            updateAddressToCenterButton()
+        }
     } catch (error) {
         console.error('都市の取得に失敗しました:', error)
         disableCitySelect()

@@ -11,6 +11,7 @@ from vietnam_research.models import (
     ExchangeRate,
     Symbol,
     Market,
+    Industry,
     Watchlist,
 )
 
@@ -56,6 +57,12 @@ class TestView(TestCase):
     def tearDown(self):
         # stop patchers
         self._rss_patcher.stop()
+
+    def login_as_staff(self):
+        """ウォッチリスト管理を行うスタッフユーザーでログインする。"""
+        self.user.is_staff = True
+        self.user.save(update_fields=["is_staff"])
+        self.client.force_login(self.user)
 
     def test_show_index_page_without_budget_and_unit_price(self):
         """
@@ -343,7 +350,7 @@ class TestView(TestCase):
         """
         import datetime
 
-        self.client.login(username=self.user.username, password=self.password_plane)
+        self.login_as_staff()
         response = self.client.get(reverse("vnm:watchlist_create"))
         self.assertEqual(200, response.status_code)
         self.assertTemplateUsed(response, "vietnam_research/watchlist/create.html")
@@ -355,7 +362,7 @@ class TestView(TestCase):
         """
         ウォッチリスト登録後、ウォッチリストページにリダイレクトすることを検証
         """
-        self.client.login(username=self.user.username, password=self.password_plane)
+        self.login_as_staff()
         market = Market.objects.create(name="HOSE")
         symbol = Symbol.objects.create(
             code="VNM_REG", name="Vina-milk_REG", market=market
@@ -373,7 +380,7 @@ class TestView(TestCase):
         """
         ウォッチリスト編集後、ウォッチリストページにリダイレクトすることを検証
         """
-        self.client.login(username=self.user.username, password=self.password_plane)
+        self.login_as_staff()
         market = Market.objects.create(name="HOSE_EDIT")
         symbol = Symbol.objects.create(code="FPT_EDIT", name="FPT_EDIT", market=market)
         watchlist = Watchlist.objects.create(
@@ -398,7 +405,7 @@ class TestView(TestCase):
         """
         同じ銘柄を二重に登録できないことを検証
         """
-        self.client.login(username=self.user.username, password=self.password_plane)
+        self.login_as_staff()
         market = Market.objects.create(name="HOSE_DUP")
         symbol = Symbol.objects.create(
             code="VNM_DUP", name="Vina-milk_DUP", market=market
@@ -451,7 +458,7 @@ class TestView(TestCase):
         """
         ウォッチリストの削除機能が正常に動作することを検証
         """
-        self.client.login(username=self.user.username, password=self.password_plane)
+        self.login_as_staff()
         market = Market.objects.create(name="HOSE_DEL")
         symbol = Symbol.objects.create(code="FPT_DEL", name="FPT_DEL", market=market)
         watchlist = Watchlist.objects.create(
@@ -496,11 +503,15 @@ class TestView(TestCase):
         )
 
         # 自分としてログイン
-        self.client.login(username=self.user.username, password=self.password_plane)
+        self.login_as_staff()
 
         # 他人のウォッチリスト削除を試みる
         response = self.client.get(
             reverse("vnm:watchlist_delete", kwargs={"pk": watchlist.pk})
+        )
+        self.assertEqual(404, response.status_code)
+        response = self.client.get(
+            reverse("vnm:watchlist_edit", kwargs={"pk": watchlist.pk})
         )
         self.assertEqual(404, response.status_code)
 
@@ -508,4 +519,75 @@ class TestView(TestCase):
             reverse("vnm:watchlist_delete", kwargs={"pk": watchlist.pk})
         )
         self.assertEqual(404, response.status_code)
+        response = self.client.post(
+            reverse("vnm:watchlist_edit", kwargs={"pk": watchlist.pk}),
+            data={"symbol": symbol.pk, "stocks_price": 1},
+        )
+        self.assertEqual(404, response.status_code)
         self.assertTrue(Watchlist.objects.filter(pk=watchlist.pk).exists())
+
+    def test_watchlist_management_requires_staff(self):
+        """シナリオ:
+        - 入力: ログイン済みの一般ユーザーと本人のウォッチリスト。
+        - 処理: 登録・編集・削除 URL へ GET と POST でアクセスする。
+        - 期待値: 各操作は 403 となり、登録件数と元データが維持される。
+        """
+        market = Market.objects.create(name="HOSE_STAFF_ONLY")
+        symbol = Symbol.objects.create(
+            code="FPT_STAFF", name="FPT_STAFF_ONLY", market=market
+        )
+        watchlist = Watchlist.objects.create(user=self.user, symbol=symbol)
+        self.client.force_login(self.user)
+        targets = [
+            (reverse("vnm:watchlist_create"), {"symbol": symbol.pk}),
+            (
+                reverse("vnm:watchlist_edit", kwargs={"pk": watchlist.pk}),
+                {"symbol": symbol.pk},
+            ),
+            (
+                reverse("vnm:watchlist_delete", kwargs={"pk": watchlist.pk}),
+                {},
+            ),
+        ]
+        for url, data in targets:
+            for method in (self.client.get, self.client.post):
+                with self.subTest(url=url, method=method.__name__):
+                    self.assertEqual(method(url, data=data).status_code, 403)
+        self.client.logout()
+        self.assertEqual(
+            self.client.get(reverse("vnm:watchlist_create")).status_code, 302
+        )
+        self.assertEqual(Watchlist.objects.count(), 1)
+        watchlist.refresh_from_db()
+        self.assertEqual(watchlist.symbol_id, symbol.pk)
+
+    def test_watchlist_page_only_shows_authenticated_users_stocks(self):
+        """シナリオ:
+        - 入力: 2 ユーザーが同じ市場の別銘柄を保有する。
+        - 処理: 一般ユーザーとゲストでウォッチリスト画面を開く。
+        - 期待値: ログインユーザーには本人の銘柄だけ、ゲストには保有銘柄が表示されない。
+        """
+        other_user = User.objects.create_user(username="watchlist_other")
+        market = Market.objects.create(name="HOSE_ISOLATION")
+        symbols = [
+            Symbol.objects.create(code="OWN", name="本人銘柄", market=market),
+            Symbol.objects.create(code="OTHER", name="他人銘柄", market=market),
+        ]
+        for symbol in symbols:
+            Industry.objects.create(
+                symbol=symbol, recorded_date="2026-01-30", closing_price=100
+            )
+        Watchlist.objects.create(user=self.user, symbol=symbols[0], stocks_price=100)
+        Watchlist.objects.create(user=other_user, symbol=symbols[1], stocks_price=100)
+
+        self.client.force_login(self.user)
+        response = self.client.get(reverse("vnm:watchlist"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "OWN")
+        self.assertNotContains(response, "OTHER")
+
+        self.client.logout()
+        response = self.client.get(reverse("vnm:watchlist"))
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, "OWN")
+        self.assertNotContains(response, "OTHER")

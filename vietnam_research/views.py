@@ -3,6 +3,7 @@ import logging
 
 from django.contrib.auth import logout
 from django.contrib.auth.mixins import LoginRequiredMixin
+from django.contrib.auth.mixins import UserPassesTestMixin
 from django.contrib.auth.views import LoginView
 from django.core.exceptions import ObjectDoesNotExist
 from django.http.response import HttpResponse, HttpResponseBadRequest
@@ -218,7 +219,8 @@ class WatchlistView(TemplateView):
         """ウォッチリストのデータをコンテキストに追加します。"""
         context = super().get_context_data(**kwargs)
         market_retrieval_service = MarketRetrievalService()
-        watchlist_data = market_retrieval_service.watchlist_data()
+        user = self.request.user if self.request.user.is_authenticated else None
+        watchlist_data = market_retrieval_service.watchlist_data(user)
 
         context.update(watchlist_data)
         return context
@@ -279,7 +281,14 @@ class ArticleCreateView(LoginRequiredMixin, CreateView):
         return super().form_valid(form)
 
 
-class WatchlistRegister(CreateView):
+class StaffRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
+    """スタッフ専用画面へのアクセスを制限する。"""
+
+    def test_func(self):
+        return self.request.user.is_staff
+
+
+class WatchlistRegister(StaffRequiredMixin, CreateView):
     """
     ウォッチリスト銘柄登録ビュー。
     ログインユーザーが追跡したい銘柄と購入情報を登録します。
@@ -303,7 +312,7 @@ class WatchlistRegister(CreateView):
         return super().form_valid(form)
 
 
-class WatchlistEdit(UpdateView):
+class WatchlistEdit(StaffRequiredMixin, UpdateView):
     """
     ウォッチリスト銘柄編集ビュー。
     登録済みの銘柄情報（購入日、価格、数量など）を更新します。
@@ -316,10 +325,16 @@ class WatchlistEdit(UpdateView):
 
     def get_queryset(self, **kwargs):
         """対象のウォッチリスト項目を取得します。"""
-        return Watchlist.objects.filter(pk=self.kwargs["pk"])
+        return Watchlist.objects.filter(pk=self.kwargs["pk"], user=self.request.user)
+
+    def get_form_kwargs(self):
+        """フォームへ対象ユーザーを渡します。"""
+        kwargs = super().get_form_kwargs()
+        kwargs["user"] = self.request.user
+        return kwargs
 
 
-class WatchlistDelete(DeleteView):
+class WatchlistDelete(StaffRequiredMixin, DeleteView):
     """
     ウォッチリスト銘柄削除ビュー。
     登録済みの銘柄をウォッチリストから削除します。

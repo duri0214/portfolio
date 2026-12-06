@@ -1,4 +1,5 @@
 import pytest
+from django.urls import reverse
 
 from playwright.sync_api import expect
 
@@ -16,6 +17,17 @@ def check_catalog(page, context, live_server):
         page.goto(live_server.url + "/", wait_until="domcontentloaded")
         page.locator(f'.card-footer a[href="/{catalog.detail_path}"]').click()
         expect(page).to_have_url(live_server.url + "/" + catalog.detail_path)
+        if catalog.app_url_name:
+            app_path = reverse(catalog.app_url_name)
+            app_url = live_server.url + app_path
+        else:
+            app_path = catalog.external_url
+            app_url = catalog.external_url
+        app_link = page.get_by_role("link", name=f"{catalog.app_label}を開く").first
+        expect(app_link).to_have_attribute("href", app_path)
+        if catalog.app_url_name:
+            app_link.click()
+            expect(page).to_have_url(app_url)
 
 
 @pytest.mark.django_db(transaction=True)

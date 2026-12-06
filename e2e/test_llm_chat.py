@@ -5,6 +5,7 @@ from django.contrib.auth import get_user_model
 import pytest
 from playwright.sync_api import expect
 
+from lib.llm.valueobject.completion import StreamResponse
 from support import exercise
 
 
@@ -28,14 +29,37 @@ def prepare_app(data, monkeypatch):
     repository.return_value.count_collection_items.return_value = 0
     repository.return_value.list_collection_items.return_value = []
     monkeypatch.setattr("llm_chat.views.RokunoheMinutesRagRepository", repository)
+    monkeypatch.setattr(
+        "llm_chat.views.UseCaseFactory.create",
+        lambda *args, **kwargs: SimpleNamespace(
+            execute=lambda **execute_kwargs: iter(
+                [
+                    StreamResponse(content="固定応答です", finish_reason=None),
+                    StreamResponse(content="", finish_reason="stop"),
+                ]
+            )
+        ),
+    )
     return {}
 
 
 def check_admin_navigation(page, context, live_server, data):
     path = live_server.url + "/llm_chat/"
+    page.add_init_script("""
+        window.Cookies = window.Cookies || {
+            get(name) {
+                const cookie = document.cookie
+                    .split(";")
+                    .map((value) => value.trim())
+                    .find((value) => value.startsWith(`${name}=`));
+                return cookie ? decodeURIComponent(cookie.slice(name.length + 1)) : undefined;
+            },
+        };
+        """)
     context.clear_cookies()
     page.goto(path)
     expect(page.get_by_role("button", name="RAG PDF管理")).to_be_disabled()
+    expect(page.locator("#sendButton")).to_be_disabled()
     context.add_cookies(
         [
             {
@@ -47,6 +71,9 @@ def check_admin_navigation(page, context, live_server, data):
     )
     page.reload()
     expect(page.get_by_role("button", name="RAG PDF管理")).to_be_disabled()
+    page.locator("#id_question").fill("一般ユーザーからの画面テストの質問")
+    page.locator("#sendButton").click()
+    expect(page.get_by_text("固定応答です", exact=True)).to_be_visible(timeout=10000)
     context.add_cookies(
         [
             {
@@ -65,8 +92,8 @@ def check_admin_navigation(page, context, live_server, data):
 def test_llm_chat_pages(live_server, e2e_data):
     """シナリオ:
     - 入力: 対象アプリの URL とテストデータ。
-    - 処理: 権限別に管理画面への導線を確認する。
-    - 期待値: ゲストと一般ユーザーは無効、管理者は管理画面へ移動できる。
+    - 処理: 権限別の管理導線とチャットの有効状態を確認し、一般ユーザーとして固定応答を送信する。
+    - 期待値: ゲストはチャットと管理操作が無効、一般ユーザーはチャットでき管理操作は不可、管理者は管理画面へ移動できる。
     """
     data = e2e_data
     cases = [

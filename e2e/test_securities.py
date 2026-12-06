@@ -49,14 +49,24 @@ def check_document_search(page, context, live_server):
     search.clear()
     expect(first).to_be_visible()
     expect(second).to_be_visible()
+    first.locator(".report-checkbox").check()
+    page.get_by_role("button", name="ダウンロード予約する").click()
+    expect(first).to_have_count(0)
+    page.get_by_role("link", name="予約済みリスト").click()
+    expect(
+        page.locator("[data-report-document]").filter(has_text="サンプル商事")
+    ).to_be_visible()
+    expect(
+        page.locator("[data-report-document]").filter(has_text="テスト製造")
+    ).to_have_count(0)
 
 
 @pytest.mark.django_db(transaction=True)
 def test_securities_pages(live_server, e2e_data):
     """シナリオ:
     - 入力: 対象アプリの URL とテストデータ。
-    - 処理: 画面を開き、書類一覧の検索欄を操作する。
-    - 期待値: 一致しない行が非表示となり、検索解除で再表示される。
+    - 処理: 書類検索とダウンロード予約を画面操作する。
+    - 期待値: 検索対象だけを表示し、選択した書類が予約済み一覧へ移動する。
     """
     data = e2e_data
     cases = [

@@ -34,6 +34,10 @@ def prepare_app(data, monkeypatch):
             success=True, client_secret="e2e-secret", payment_id="e2e-payment"
         ),
     )
+    monkeypatch.setattr(
+        "shopping.views.StripePaymentService.confirm_payment",
+        lambda self, payment_id: SimpleNamespace(success=True, error_message=None),
+    )
     return {"product": product, "purchase": purchase, "shopping_staff": shopping_staff}
 
 
@@ -68,6 +72,19 @@ def check_store_permissions(page, context, live_server, data):
 
 
 def check_purchase_summary(page, context, live_server, data):
+    page.route(
+        "https://js.stripe.com/v3/",
+        lambda route: route.fulfill(
+            status=200,
+            content_type="application/javascript",
+            body=(
+                "window.Stripe = function () { return {"
+                "elements: function () { return {create: function () {"
+                "return {mount: function () {}};}};},"
+                "confirmPayment: async function () { return {}; }};};"
+            ),
+        ),
+    )
     context.add_cookies(
         [
             {
@@ -83,6 +100,11 @@ def check_purchase_summary(page, context, live_server, data):
     expect(page.get_by_role("heading", name="決済確認")).to_be_visible()
     expect(page.get_by_text("100円 × 2 = 200円")).to_be_visible()
     expect(page.get_by_text("220円", exact=True)).to_be_visible()
+    page.get_by_role("button", name="支払う").click()
+    expect(
+        page.get_by_role("heading", name="ご購入ありがとうございます！")
+    ).to_be_visible()
+    expect(page.get_by_text("購入が完了しました")).to_be_visible()
 
 
 def check_product_registration(page, context, live_server, data):
@@ -108,8 +130,8 @@ def check_shopping(page, context, live_server, data):
 def test_shopping_pages(live_server, e2e_data):
     """シナリオ:
     - 入力: 対象アプリの URL とテストデータ。
-    - 処理: 権限別導線、商品登録、購入確認画面への遷移を確認する。
-    - 期待値: 管理者が登録に進め、商品詳細と購入数量に応じた金額が表示される。
+    - 処理: 権限別導線、商品登録、商品購入から決済完了までを画面操作する。
+    - 期待値: 管理者が商品登録に進め、固定した決済成功応答後に購入完了を表示する。
     """
     data = e2e_data
     cases = [

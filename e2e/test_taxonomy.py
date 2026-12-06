@@ -11,6 +11,9 @@ from taxonomy.models import (
     Species,
     Breed,
 )
+from taxonomy.domain.service.llm_taxonomy_candidate_generation import (
+    LLMTaxonomyCandidateGenerationService,
+)
 
 
 def prepare_app(data, monkeypatch):
@@ -25,6 +28,32 @@ def prepare_app(data, monkeypatch):
     genus = Genus.objects.create(name="E2E", name_en="E2E", family=family)
     species = Species.objects.create(name="E2E", name_en="E2E", genus=genus)
     breed = Breed.objects.create(name="E2E", name_kana="E2E", species=species)
+    candidate_data = {
+        "kingdom_name": "E2E",
+        "kingdom_name_en": "E2E",
+        "phylum_name": "E2E",
+        "phylum_name_en": "E2E",
+        "classification_name": "E2E",
+        "classification_name_en": "E2E",
+        "family_name": "E2E",
+        "family_name_en": "E2E",
+        "genus_name": "E2E",
+        "genus_name_en": "E2E",
+        "species_name": "画面テスト種",
+        "species_name_en": "E2E Species",
+        "breed_name": "画面テスト候補",
+        "breed_name_kana": "ガメンテストコウホ",
+    }
+    monkeypatch.setattr(
+        LLMTaxonomyCandidateGenerationService,
+        "_generate_target_names",
+        classmethod(lambda cls: ["画面テスト対象"]),
+    )
+    monkeypatch.setattr(
+        LLMTaxonomyCandidateGenerationService,
+        "_generate_candidate_detail",
+        classmethod(lambda cls, target_name: [candidate_data]),
+    )
     return {"breed": breed}
 
 
@@ -56,14 +85,32 @@ def check_candidate_permissions(page, context, live_server, data):
     page.reload()
     page.get_by_role("link", name="LLM生成候補").click()
     expect(page).to_have_url(live_server.url + "/taxonomy/llm-candidates/")
+    page.get_by_role("button", name="今回のおすすめ候補を生成").click()
+    expect(page.locator("#llm-generation-job-panel")).to_be_visible()
+    expect(page.locator("#llm-generation-job-status")).to_have_text(
+        "完了", timeout=15000
+    )
+    expect(
+        page.get_by_role("button", name="レビュー待ちのLLM生成候補を開く")
+    ).to_be_enabled()
+    page.get_by_role("button", name="レビュー待ちのLLM生成候補を開く").click()
+    expect(page.get_by_text("画面テスト候補")).to_be_visible()
+    page.locator("#id_source_name").fill("画面テスト出典")
+    page.locator("#id_source_url").fill("https://example.test/taxon")
+    page.locator("#id_llm_note").fill("画面で内容を確認しました")
+    page.get_by_role("button", name="承認", exact=True).click()
+    expect(page.get_by_role("heading", name="画面テスト候補")).to_be_visible()
+    page.goto(live_server.url + "/taxonomy/llm-candidates/")
+    candidate_row = page.get_by_role("row").filter(has_text="画面テスト候補")
+    expect(candidate_row).to_contain_text("承認済み")
 
 
 @pytest.mark.django_db(transaction=True)
 def test_taxonomy_pages(live_server, e2e_data):
     """シナリオ:
     - 入力: 対象アプリの URL とテストデータ。
-    - 処理: 画面と分類候補の権限別導線を確認する。
-    - 期待値: ゲストと一般ユーザーは無効、管理者は候補画面へ移動できる。
+    - 処理: 固定応答で候補生成ジョブを完了し、候補の出典情報を編集して承認する。
+    - 期待値: ゲストと一般ユーザーは候補操作不可、管理者は生成進捗を確認して品種を承認できる。
     """
     data = e2e_data
     cases = [

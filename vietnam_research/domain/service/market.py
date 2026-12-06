@@ -126,17 +126,17 @@ class MarketRetrievalService:
         }
 
     @staticmethod
-    def watchlist_data():
+    def watchlist_data(user):
         """
         ウォッチリスト画面用のデータを取得します。
         ユーザーが登録した銘柄の最新情報を返します。
         """
         vietnam_market_data_provider = VietnamMarketDataProvider()
         return {
-            "watchlist": vietnam_market_data_provider.watchlist(),
+            "watchlist": vietnam_market_data_provider.watchlist(user),
         }
 
-    def to_dict(self):
+    def to_dict(self, user=None):
         """
         全てのマーケット情報を網羅した辞書を返します。
         ※レガシーなIndexViewで使用されていた形式を維持しています。
@@ -185,7 +185,7 @@ class MarketRetrievalService:
             "iip_timeline": json.dumps(vietnam_market_data_provider.iip_timeline()),
             "cpi_timeline": json.dumps(vietnam_market_data_provider.cpi_timeline()),
             "basic_info": self.repository.basic_info(),
-            "watchlist": vietnam_market_data_provider.watchlist(),
+            "watchlist": vietnam_market_data_provider.watchlist(user),
             "uptrend": json.dumps(vietnam_market_data_provider.uptrend()),
             "exchange_form": exchange_form,
             "rss": rss_context,

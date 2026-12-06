@@ -6,6 +6,11 @@ from support import exercise
 
 def check_order(page, context, live_server):
     page.goto(live_server.url + "/jp_stocks/create-order/")
+    page.locator("#quantity").fill("17")
+    page.get_by_role("button", name="注文を送信").click()
+    expect(page).to_have_url(live_server.url + "/jp_stocks/create-order/")
+    expect(page.locator("#price")).to_be_visible()
+
     page.locator("#price").fill("1234")
     page.locator("#quantity").fill("17")
     page.get_by_role("button", name="注文を送信").click()
