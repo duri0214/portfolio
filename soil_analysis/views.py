@@ -2344,10 +2344,10 @@ class AssociatePictureAndLandView(ListView):
         注: GPSが正確な撮影位置を取得できるようになったらここを置き換える
         """
         return [
-            XarvioCoord(longitude=138.5694, latitude=35.665),  # 山梨県代表圃場01付近
-            XarvioCoord(longitude=138.5692, latitude=35.6652),  # 山梨県代表圃場01付近
-            XarvioCoord(longitude=138.5688, latitude=35.6647),  # 山梨県代表圃場01付近
-            XarvioCoord(longitude=138.5697, latitude=35.6646),  # 山梨県代表圃場01付近
+            XarvioCoord(longitude=137.64905, latitude=34.74424),  # 静岡ススムA1用
+            XarvioCoord(longitude=137.64921, latitude=34.744),  # 静岡ススムA2用
+            XarvioCoord(longitude=137.64938, latitude=34.74374),  # 静岡ススムA3用
+            XarvioCoord(longitude=137.6496, latitude=34.7434),  # 静岡ススムA4用
         ]
 
     def get_context_data(self, **kwargs):

@@ -197,17 +197,27 @@ def check_land_create_and_update(page, live_server, data):
 
 def check_picture_land_association(page, live_server, data):
     """未選択時のエラー表示と、最寄り圃場とルート目的地の座標一致を確認する。"""
-    photo_coordinate = "35.665,138.5694"
-    representative_land = data["representative_land"]
-    land_coordinate = representative_land.center
+    photo_coordinates = [
+        "34.74424,137.64905",
+        "34.744,137.64921",
+        "34.74374,137.64938",
+        "34.7434,137.6496",
+    ]
+    photo_coordinate = photo_coordinates[0]
+    association_land = data["association_land"]
+    land_coordinate = association_land.to_google().to_str()
     photo_latitude, photo_longitude = map(float, photo_coordinate.split(","))
     photo_spot = XarvioCoord(longitude=photo_longitude, latitude=photo_latitude)
     assert (
-        PhotoProcessingService.calculate_distance(photo_spot, representative_land)
-        < 1000
+        PhotoProcessingService.calculate_distance(photo_spot, association_land) < 1000
     )
 
     page.goto(live_server.url + "/soil_analysis/picture/land/associate")
+    for index, coordinate in enumerate(photo_coordinates, start=1):
+        expect(
+            page.get_by_role("radio", name=f"座標 {index}: {coordinate}")
+        ).to_be_visible()
+
     submit_button = page.get_by_role("button", name="最も近い圃場を特定")
     with page.expect_response(
         lambda response: response.request.method == "POST"
@@ -221,7 +231,7 @@ def check_picture_land_association(page, live_server, data):
     submit_button.click()
 
     expect(page.get_by_role("heading", name="写真と圃場の紐づけ結果")).to_be_visible()
-    expect(page.get_by_text(representative_land.name, exact=True)).to_be_visible()
+    expect(page.get_by_text(association_land.name, exact=True)).to_be_visible()
     expect(page.get_by_text(f"位置: {land_coordinate}", exact=True)).to_be_visible()
 
     route_link = page.get_by_role("link", name="Googleマップでルートを確認する")
@@ -239,6 +249,14 @@ def test_soil_analysis_pages(live_server, e2e_data):
     - 期待値: 権限別導線と各画面が動作し、未選択時のエラー表示と表示座標・ルート目的地の一致を確認する。
     """
     data = e2e_data
+    data["association_land"] = Land.objects.create(
+        name="E2E nearby photo field",
+        jma_city=data["city"],
+        center="34.7442,137.6490",
+        company=data["company"],
+        cultivation_type=data["cultivation"],
+        owner=data["land"].owner,
+    )
     cases = [
         ("/soil_analysis/soil-map/municipality/01234", "page", 200, False),
         ("/soil_analysis/chemical/association/field_row/0", "page", 200, False),
