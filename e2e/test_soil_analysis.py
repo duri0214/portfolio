@@ -221,8 +221,11 @@ def check_picture_land_association(page, live_server, data):
     expect(page.locator(".list-group-item")).to_have_count(10)
     for land in data["association_lands"]:
         expect(page.get_by_text(land.name, exact=False)).to_be_visible()
-    page.locator(".pagination a.page-link").first.click()
-    page_two_count = page.locator(".list-group-item").count()
+    with page.expect_navigation(wait_until="domcontentloaded"):
+        page.locator(".pagination a.page-link").first.click()
+    page_two_items = page.locator(".list-group-item")
+    expect(page_two_items.first).to_be_visible()
+    page_two_count = page_two_items.count()
     assert 0 < page_two_count <= 10
     page.locator('.pagination a[href*="page=1"]').click()
     expect(page.locator(".list-group-item")).to_have_count(10)
