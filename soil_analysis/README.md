@@ -165,6 +165,7 @@ python manage.py daily_fetch_farmland_statistics --dry-run
 - `hardness_generate_dummy_csv`: 土壌硬度計測のダミーデータを生成します。
 - `generate_prefecture_representative_fixtures`: 47都道府県の代表作物つき圃場データを生成します。
   このバッチは `scripts/step2_import_data.*` の `# --- Soil Analysis ---` セクション内で、会社・作型・時期・採土法・JMA市区町村マスタの読み込み後に実行されます。
+  生成する圃場はサンプルデータです。座標には都道府県庁所在地の代表点を使い、実在する圃場の位置ではないことを名前に表示します。
 
 #### 都道府県別代表作物データ
 
@@ -173,6 +174,7 @@ python manage.py daily_fetch_farmland_statistics --dry-run
 
 - 農林水産省 作物統計: https://www.maff.go.jp/j/tokei/kouhyou/sakumotu/
 - e-Stat 作物統計調査: https://www.e-stat.go.jp/stat-search/files?toukei=00500215&tstat=000001013427
+- 座標: [GeoNLP「日本の都道府県」](https://geonlp.ex.nii.ac.jp/dictionary/geoshape-pref/)（CC BY 4.0）。所在地代表点を緯度,経度順に並べ、小数点以下5桁に丸めて使用します。
 
 
 ## 全国土壌図ZIPの取込契約
