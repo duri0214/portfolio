@@ -71,9 +71,13 @@ def check_admin_navigation(page, context, live_server, data):
     )
     page.reload()
     expect(page.get_by_role("button", name="RAG PDF管理")).to_be_disabled()
-    page.locator("#id_question").fill("一般ユーザーからの画面テストの質問")
-    page.locator("#sendButton").click()
-    expect(page.get_by_text("固定応答です", exact=True)).to_be_visible(timeout=10000)
+    with page.expect_navigation(wait_until="domcontentloaded", timeout=15000):
+        page.locator("#id_question").fill("一般ユーザーからの画面テストの質問")
+        page.locator("#sendButton").click()
+        expect(page.get_by_text("固定応答です", exact=True)).to_be_visible(
+            timeout=10000
+        )
+    expect(page.get_by_role("button", name="RAG PDF管理")).to_be_disabled()
     context.add_cookies(
         [
             {
@@ -83,7 +87,7 @@ def check_admin_navigation(page, context, live_server, data):
             }
         ]
     )
-    page.reload()
+    page.reload(wait_until="domcontentloaded")
     page.get_by_role("link", name="RAG PDF管理").click()
     assert "/llm_chat/openai-rag-pdfs/" in page.url
 
@@ -92,7 +96,7 @@ def check_admin_navigation(page, context, live_server, data):
 def test_llm_chat_pages(live_server, e2e_data):
     """シナリオ:
     - 入力: 対象アプリの URL とテストデータ。
-    - 処理: 権限別の管理導線とチャットの有効状態を確認し、一般ユーザーとして固定応答を送信する。
+    - 処理: 権限別の管理導線とチャットの有効状態を確認し、一般ユーザーとして固定応答を送信して自動再読み込みを待つ。
     - 期待値: ゲストはチャットと管理操作が無効、一般ユーザーはチャットでき管理操作は不可、管理者は管理画面へ移動できる。
     """
     data = e2e_data
