@@ -13,9 +13,20 @@ apply: always
 - コミット前の確認手順、失敗時の扱い、PR 作成時の本文・メタ情報設定は、`AGENTS.md` の常用フローに従う。作成可能な状態なら本文提示だけで止めず、追加確認なしで PR 作成または更新まで進める。
 - `git add`、`git commit`、`git push`、`git checkout`、`git reset` などが失敗した場合は、API 等で迂回せず、原因を切り分けてユーザーに確認する。
 - Issue/PR の作成、本文更新、コメント、メタ情報更新、状態確認などの GitHub 操作は、普段使っている `gh` CLI を使う。
-- GitHub API、GitHub App、MCP の GitHub 更新系ツールで Issue/PR を作成・更新・コメントしない。権限差や挙動差でチケット重複・意図しない更新が起きるため。
+- GitHub App、MCP の GitHub 更新系ツール、`gh` CLI を介さない API クライアントで Issue/PR を作成・更新・コメントしない。権限差や挙動差でチケット重複・意図しない更新が起きるため。
+- GitHub のネイティブ Issue status は、利用中の `gh` CLI が `gh issue edit` で設定できない場合に限り、公式 REST API を `gh api` で操作する。Issue status の状態確認も同 API を使い、GitHub App/MCP などへ切り替えない。
 - `gh` で GitHub 操作が失敗した場合も、API 等で迂回せず、原因を切り分けてユーザーに確認する。
 - PRレビューコメントの指摘を修正した場合は、PR全体への新規コメントではなく、原則として元のレビューコメントに対する返信として `gh` でコメントする。レビューコメント対応の詳細手順は `review` スキルに従う。
+
+## GitHub Issue status と Project Status
+- Issue の `state`（open/closed）、`state_reason`（completed/not_planned/duplicate/reopened）、ネイティブ `status`、Project item の `Status` フィールドは別の値として扱う。Project の列名や `gh issue view --json projectItems` の結果からネイティブ status を推測しない。
+- Issue statuses は public preview で追加・変更される。現在の選択肢は `gh api repos/<owner>/<repo>/planning-statuses` で確認する。`gh issue view --json status` が使えない `gh` CLI では、`gh api repos/<owner>/<repo>/issues/<番号> --jq '{state,state_reason,status}'` でネイティブ status を確認する。
+- 現在のネイティブ status は `Backlog`、`Todo`、`In progress`、`In review`、`Done`、`Not planned`、`Duplicate`。担当者の割り当てや PR のリンク・レビュー開始で status が自動更新され、Issue を再オープンすると通常 `Backlog` になる。`Done` は完了、`Not planned` は計画なし、`Duplicate` は重複として Issue を閉じるため、閉じる理由を使い分ける。
+- Project の `Status` は別管理のフィールドであり、Issue status と双方向同期する設定は Project ごとに異なる。同期が有効な場合、対応する値への移動が Issue を閉じたり再オープンしたりすることがある。同期設定とフィールド選択肢を確認せずに一致を前提にせず、変更後は Issue の `state` / `state_reason` / `status` と Project item の `Status` をそれぞれ再確認する。
+- `yoshi` Project の `Status` は `To do`、`In progress`、`Done` の3値で、ネイティブ Issue status と粒度が異なる。同期を暗黙に有効化せず、着手・完了・クローズ・再オープン時は Project Status とネイティブ status を別々に確認・更新する。Project の `Done` だけで、Issue が完了理由で閉じたか、計画なし・重複で閉じたかを判断しない。
+- Issue を再オープンしたときに Project item がアーカイブ済みで、再び作業対象として表示すべき場合は、Project item を復元してから Project Status を更新する。アーカイブ済み item はそのまま編集できないため、意図せずアーカイブ解除しないよう状態を確認する。
+- Project の built-in workflows と Issue status 同期は GitHub Project 側の設定であり、`.github/workflows/` の Actions 定義からは分からない。設定値を確認できない場合は同期・自動遷移を仮定せず、Issue と Project item の状態を個別に再取得する。
+- ネイティブ status の更新は `gh api repos/<owner>/<repo>/issues/<番号> --method PATCH -f status="In progress"` のように行い、`state` と `state_reason` を含めて反映を確認する。`Duplicate` にする場合は重複先も指定する。ステータス更新で Issue が意図せず閉じたり再オープンした場合は、原因を確認して状態を戻す。
 
 ## レスポンスエラーの可視化
 - API・外部サービス・画面処理で発生したエラーを、302などのリダイレクトや成功レスポンスに置き換えて握りつぶさない。
