@@ -26,7 +26,14 @@ def prepare_app(data, monkeypatch):
                         "peak_change_ratio": 0.05,
                         "clip_path": "events/event-001.mp4",
                         "highlight_start_seconds": 1,
-                    }
+                    },
+                    {
+                        "start_seconds": 5,
+                        "end_seconds": 5.5,
+                        "peak_change_ratio": 0.04,
+                        "clip_path": "events/event-002.mp4",
+                        "highlight_start_seconds": 3.3,
+                    },
                 ],
             }
         ),
@@ -58,14 +65,24 @@ def check_playback(page, context, live_server):
     page.wait_for_function("document.querySelector('#cue-video').currentTime >= 1.9")
     page.get_by_role("button", name="イベント 1 へ移動").click()
     page.wait_for_function("document.querySelector('#cue-video').currentTime < 1.2")
+    page.locator("#next-event").click()
+    page.wait_for_function("document.querySelector('#cue-video').currentTime >= 3.2")
+    expect(page.locator(".event-button").nth(1)).to_have_attribute(
+        "aria-current", "true"
+    )
+    page.locator("#previous-event").click()
+    page.wait_for_function("document.querySelector('#cue-video').currentTime < 1.2")
+    expect(page.locator(".event-button").first).to_have_attribute(
+        "aria-current", "true"
+    )
 
 
 @pytest.mark.django_db(transaction=True)
 def test_video_cue_pages(live_server, e2e_data):
     """シナリオ:
     - 入力: 対象アプリの URL とテストデータ。
-    - 処理: イベント選択、再生・停止、再生速度と位置の変更を行う。
-    - 期待値: 動画の再生状態・速度・位置が操作に従う。
+    - 処理: イベント選択、再生・停止、速度・位置変更、前後の移動を行う。
+    - 期待値: 動画の再生状態・速度・位置と選択中イベントが操作に従う。
     """
     data = e2e_data
     cases = [

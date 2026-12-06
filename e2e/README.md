@@ -12,7 +12,7 @@
 | home | カタログと紹介画面 | 画像読み込み、全紹介リンクの遷移 | 各紹介画面からアプリへの操作 |
 | jp_stocks | 注文・板 | 買い・売りの切替と注文の板への反映 | 入力エラー |
 | taxonomy | 分類画面、非画面 URL は taxonomy/tests | 品種登録・編集・削除、候補画面の権限別導線 | 候補の生成・承認操作 |
-| video_cue | 録画画面、非画面 URL は video_cue/tests.py | 権限別閲覧、固定動画のイベント選択・再生・停止・速度・位置変更 | 複数イベント間の移動 |
+| video_cue | 録画画面、非画面 URL は video_cue/tests.py | 権限別閲覧、固定動画のイベント移動・再生・停止・速度・位置変更 | 実際の録画データによる確認 |
 | welfare_services | 施設・空き状況 | 空き状況の登録と同月の更新 | 入力エラー、外部データ取得 |
 | securities | 画面の cases、予約 URL は securities/tests.py | 書類検索と行の表示・非表示 | 予約操作 |
 | bank | 画面の cases、非画面 URL は bank/tests.py | 手入力・CSV による口座登録と一覧反映 | 認証・権限別状態 |
