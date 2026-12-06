@@ -53,6 +53,8 @@ function updateAddressToCenterButton() {
     }
 }
 
+let cityRequestVersion = 0
+
 /**
  * 指定された都道府県 ID に基づいて都市データを取得し、それに応じて都市ドロップダウン オプションを設定します
  * 都道府県 ID が指定されていない場合、都市のドロップダウンはクリアされ無効化されます
@@ -67,6 +69,7 @@ function updateAddressToCenterButton() {
  * @param {string} prefectureId - 都道府県ID（空文字の場合は処理をスキップ）
  */
 async function fetchCities(prefectureId) {
+    const requestVersion = ++cityRequestVersion
     const citySelect = document.getElementById("id_jma_city")
     if (!citySelect) return
     const selectedCityId = citySelect.value
@@ -87,6 +90,8 @@ async function fetchCities(prefectureId) {
         // ステップ2: APIから市区町村データを取得（この間disabled状態が続く）
         const response = await fetch(`/soil_analysis/prefecture/${prefectureId}/cities`)
         const data = await response.json()
+        if (requestVersion !== cityRequestVersion) return
+
         // ステップ3: データセット＋セレクトボックス有効化
         setDropdownList(data.cities, citySelect)
         if (data.cities.some(city => String(city.id) === selectedCityId)) {
@@ -94,6 +99,8 @@ async function fetchCities(prefectureId) {
             updateAddressToCenterButton()
         }
     } catch (error) {
+        if (requestVersion !== cityRequestVersion) return
+
         console.error('都市の取得に失敗しました:', error)
         disableCitySelect()
     }
