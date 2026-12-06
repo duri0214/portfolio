@@ -1,0 +1,61 @@
+# PythonとpyprojでUTM座標を変換し、土壌分析アプリで地図を確認する
+
+古いUTM座標変換プログラムを調べたことをきっかけに、土壌分析アプリ soil_analysis に座標変換を追加しました。この記事では、UTMの読み方とPythonによる双方向変換、GPS機器の座標を地図につなぐ画面を紹介します。
+
+旧プログラムのコードや写真は掲載していません。旧版との数値互換性は検証していません。
+
+## WGS84とUTMは何が違う？
+
+WGS84は地球上の位置を表すための測地基準系です。緯度・経度は位置を角度で表し、UTMは地球をゾーンに分け、各ゾーンの位置を平面上の東距（E）と北距（N）でメートル単位に表します。ここで扱うのは、同じWGS84に基づく緯度・経度とUTMの表現の変換です。
+
+UTMは通常、経度6度ごとに分けた1〜60のゾーンを使います。数値だけでは位置が決まらないため、測地系、ゾーン、半球も確認します。ゾーン境界をまたぐ点では座標の数値をそのまま比較できません。詳しくは[PROJのUTM解説](https://proj.org/en/stable/operations/projections/utm.html)を参照してください。
+
+例えば `53S` の `53` はゾーン、`S` は緯度帯です。このSは南半球の略ではなく、北半球の緯度帯を表します。東距・北距も含めて入力元の表記を確認しましょう。
+
+## GPS機器でUTMを使う場面
+
+メートル単位の格子座標は、同じゾーン内で地図上の位置を読み取り、座標を共有するときに扱いやすい表現です。一方、ゾーンや測地系を取り違えると別の位置になります。UTMへの変換自体がGPSの測位精度を上げるわけではありません。
+
+[Garminの説明](https://support.garmin.com/ja-JP/?faq=1qHybd7N680TUvf8ubaOR8)にはハンディナビでのUTM表示例があります。対応形式は機種の説明書で確認してください。画面の表示形式と出力ファイルの形式も別です。例えば[GPX 1.1](https://www.topografix.com/GPX/1/1/)の位置はWGS84の十進度の緯度・経度なので、UTM変換を経由せず地図に渡せます。
+
+## pyprojで往復変換する
+
+Python環境で次を実行してpyprojをインストールし、作業ディレクトリに `utm_example.py` を保存します。例はPROJの公開例と同じ北半球ゾーン32を使います。
+
+```bash:console
+python -m pip install pyproj
+python utm_example.py
+```
+
+```python:utm_example.py
+from pyproj import Transformer
+from pyproj.enums import TransformDirection
+
+transformer = Transformer.from_crs(4326, 32632, always_xy=True)
+east, north = transformer.transform(12, 56, errcheck=True)
+longitude, latitude = transformer.transform(
+    east, north, direction=TransformDirection.INVERSE, errcheck=True
+)
+print(f"E={east:.2f}, N={north:.2f}")
+print(f"経度={longitude:.6f}, 緯度={latitude:.6f}")
+```
+
+出力はおよそ `E=687071.44, N=6210141.33`、逆変換は経度12、緯度56です。`always_xy=True` により入力・出力を経度、緯度の順に揃えます。EPSG:4326はWGS84の緯度・経度、32632はWGS84の北半球UTMゾーン32です。別のゾーンや南半球では変換先の座標参照系を変更します。数値が期待と違う場合は緯度と経度の順序、ゾーン、半球、測地系を確認してください。
+
+## soil_analysisでの実装
+
+アプリでは `GeographicCoordinate`、`UtmZone`、`UtmCoordinate` に値と条件を持たせ、変換をサービスに分けています。`to_utm` は呼び出し側が指定したゾーンを使い、`from_utm` は座標に保持したゾーンを使います。北半球はEPSG 32600＋ゾーン番号、南半球は32700＋ゾーン番号を選びます。緯度経度から標準ゾーンを選ぶ `zone_for_coordinate` もあり、ノルウェーとスヴァールバルの例外も扱います。
+
+ソースコード:
+
+https://github.com/duri0214/portfolio/blob/master/soil_analysis/domain/service/utm.py
+
+値の範囲や半球が不正なら例外になります。テストではPROJの北半球・南半球の公開例との比較、往復変換、ゾーン境界や不正値を確認しています。往復だけでは同じ誤りを両方向で繰り返す可能性があるため、公開値との比較も大切です。
+
+## 地図と圃場の確認につなぐ
+
+写真と圃場の紐づけ画面には「写真から圃場を探す」と「UTM座標を使う」のタブがあります。UTMタブではサンプル地点を選ぶか、グリッドゾーン・東距・北距を入力して緯度経度へ変換し、Googleマップで位置を開けます。音声入力にも対応し、認識した値を確認・修正してから変換できます。逆にGoogleマップからコピーした緯度・経度をUTMに変換する操作もあります。音声認識が利用できない環境では手入力を使います。
+
+写真タブでは撮影地点から最寄りの登録圃場を探します。代表圃場の仮座標が海上を指していた問題は、都道府県庁所在地の代表点を用いたサンプルと明示する修正で対応しました。サンプルは実在する圃場を示すものではありません。地図のピンが表示されても、入力座標や登録データの正しさは別途確かめる必要があります。
+
+今回の実装はWGS84を対象とし、旧測地系や任意の座標系の変換を提供するものではありません。機器やファイルの座標形式を確認し、必要な場合にUTM変換を使うことが出発点になります。
