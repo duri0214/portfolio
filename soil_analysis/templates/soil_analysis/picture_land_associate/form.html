@@ -107,19 +107,17 @@
                                                 <input class="form-check-input" type="radio" name="utm_input_mode"
                                                        id="utm-mode-sample" value="sample"
                                                        {% if utm_input_mode == 'sample' %}checked{% endif %}>
-                                                <label class="form-check-label" for="utm-mode-sample">ランドマークサンプル</label>
+                                                <label class="form-check-label" for="utm-mode-sample">サンプルの座標を使う</label>
                                             </div>
                                             <div class="form-check form-check-inline">
                                                 <input class="form-check-input" type="radio" name="utm_input_mode"
                                                        id="utm-mode-manual" value="manual"
                                                        {% if utm_input_mode == 'manual' %}checked{% endif %}>
-                                                <label class="form-check-label" for="utm-mode-manual">UTMを入力・読み上げ</label>
+                                                <label class="form-check-label" for="utm-mode-manual">GPSウォッチの座標を使う</label>
                                             </div>
                                         </div>
 
                                         <div id="utm-sample-mode-panel" {% if utm_input_mode != 'sample' %}hidden{% endif %}>
-                                            <h2 class="h5">ランドマークを選ぶ</h2>
-                                            <p class="small text-muted">選択したサンプルの座標を使います。手入力する場合は「UTMを入力・読み上げ」に切り替えてください。</p>
                                             <form method="post">
                                                 {% csrf_token %}
                                                 <input type="hidden" name="action" value="utm_sample_to_map">
@@ -140,7 +138,6 @@
                                         </div>
 
                                         <div id="utm-manual-mode-panel" {% if utm_input_mode != 'manual' %}hidden{% endif %}>
-                                            <h2 class="h5">UTM座標を入力または読み上げる</h2>
                                             <p class="small">
                                                 ゾーン、E、Nの順に、英字名と数字を一字ずつ読み上げます。例：
                                                 「ごよんエス、イー ゼロ さん はち ろく よん さん はち、エヌ さん きゅう よん ろく はち ゼロ はち」

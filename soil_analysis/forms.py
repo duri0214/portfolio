@@ -523,7 +523,7 @@ class UtmToMapForm(forms.Form):
         widget=forms.NumberInput(
             attrs={"class": "form-control", "step": "any", "inputmode": "decimal"}
         ),
-        help_text="機器の表示例: E0386438（Easting）",
+        help_text="Easting",
     )
     northing = forms.FloatField(
         label="N（m）",
@@ -532,7 +532,7 @@ class UtmToMapForm(forms.Form):
         widget=forms.NumberInput(
             attrs={"class": "form-control", "step": "any", "inputmode": "decimal"}
         ),
-        help_text="機器の表示例: N3946808（Northing）",
+        help_text="Northing",
     )
 
     def clean_grid_zone_designator(self) -> UtmGridZoneDesignator:
