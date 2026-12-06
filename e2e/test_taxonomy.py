@@ -28,12 +28,42 @@ def prepare_app(data, monkeypatch):
     return {"breed": breed}
 
 
+def check_candidate_permissions(page, context, live_server, data):
+    path = live_server.url + "/taxonomy/"
+    context.clear_cookies()
+    page.goto(path)
+    expect(page.get_by_role("button", name="LLM生成候補")).to_be_disabled()
+    context.add_cookies(
+        [
+            {
+                "name": "sessionid",
+                "value": data["session"].session_key,
+                "url": live_server.url,
+            }
+        ]
+    )
+    page.reload()
+    expect(page.get_by_role("button", name="LLM生成候補")).to_be_disabled()
+    context.add_cookies(
+        [
+            {
+                "name": "sessionid",
+                "value": data["admin_session"].session_key,
+                "url": live_server.url,
+            }
+        ]
+    )
+    page.reload()
+    page.get_by_role("link", name="LLM生成候補").click()
+    expect(page).to_have_url(live_server.url + "/taxonomy/llm-candidates/")
+
+
 @pytest.mark.django_db(transaction=True)
 def test_taxonomy_pages(live_server, e2e_data):
     """シナリオ:
     - 入力: 対象アプリの URL とテストデータ。
-    - 処理: URL を開く。
-    - 期待値: 画面と応答が期待どおりに返る。
+    - 処理: 画面と分類候補の権限別導線を確認する。
+    - 期待値: ゲストと一般ユーザーは無効、管理者は候補画面へ移動できる。
     """
     data = e2e_data
     cases = [
@@ -60,6 +90,9 @@ def test_taxonomy_pages(live_server, e2e_data):
         data,
         "taxonomy",
         cases,
+        extra_check=lambda page, context, server: check_candidate_permissions(
+            page, context, server, data
+        ),
         # tests/test_http_methods.py で GET の拒否を確認する。
         django_routes=(
             "/taxonomy/llm-candidates/jobs/1/step/",

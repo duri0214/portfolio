@@ -32,16 +32,30 @@ def prepare_app(data, monkeypatch):
         ),
         encoding="utf-8",
     )
-    (result_dir / "highlights.mp4").write_bytes(b"e2e-video")
+    (result_dir / "highlights.mp4").write_bytes(
+        (Path(__file__).parent / "fixtures" / "highlight.mp4").read_bytes()
+    )
     return {}
+
+
+def check_playback(page, context, live_server):
+    page.goto(live_server.url + "/video_cue/e2e/")
+    video = page.locator("#cue-video")
+    page.wait_for_function("document.querySelector('#cue-video').readyState >= 1")
+    page.locator(".event-button").first.click()
+    page.wait_for_function("document.querySelector('#cue-video').currentTime >= 0.9")
+    expect(page.locator(".event-button").first).to_have_attribute(
+        "aria-current", "true"
+    )
+    expect(video).to_have_attribute("src", "/video_cue/e2e/media/highlight/")
 
 
 @pytest.mark.django_db(transaction=True)
 def test_video_cue_pages(live_server, e2e_data):
     """シナリオ:
     - 入力: 対象アプリの URL とテストデータ。
-    - 処理: URL を開く。
-    - 期待値: 画面と応答が期待どおりに返る。
+    - 処理: 録画詳細を開き、イベントを選択する。
+    - 期待値: 動画が読み込まれ、該当位置へ移動する。
     """
     data = e2e_data
     cases = [
@@ -53,6 +67,7 @@ def test_video_cue_pages(live_server, e2e_data):
         data,
         "video_cue",
         cases,
+        extra_check=check_playback,
         # video_cue/tests.py の upload、直接配信拒否、動画配信を参照。
         django_routes=(
             "/video_cue/api/results/example/",
