@@ -13,8 +13,11 @@ def prepare_app(data, monkeypatch):
 def check_availability(page, context, live_server):
     page.goto(live_server.url + "/welfare_services/facility-availability/create/")
     page.locator("#id_facility").select_option(label="E2E")
-    page.locator("#id_year_month").fill("2025-02")
+    page.locator("#id_year_month").fill("2025-13")
     page.locator("#id_available_count").fill("2")
+    page.get_by_role("button", name="登録する").click()
+    expect(page.get_by_text("月は1～12の範囲で入力してください")).to_be_visible()
+    page.locator("#id_year_month").fill("2025-02")
     page.get_by_role("button", name="登録する").click()
     expect(page.get_by_role("heading", name="登録完了")).to_be_visible()
     page.goto(live_server.url + "/welfare_services/facilities/")
@@ -42,8 +45,8 @@ def check_availability(page, context, live_server):
 def test_welfare_services_pages(live_server, e2e_data):
     """シナリオ:
     - 入力: 対象アプリの URL とテストデータ。
-    - 処理: URL を開き、同月の空き状況を登録・更新する。
-    - 期待値: 画面と応答が返り、施設詳細に更新後の人数が1件表示される。
+    - 処理: 不正な年月を送信し、正しい年月で空き状況を登録・更新する。
+    - 期待値: 入力エラーが表示され、修正後は更新後の人数が1件表示される。
     """
     data = e2e_data
     cases = [
