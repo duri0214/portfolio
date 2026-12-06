@@ -5,7 +5,7 @@ from playwright.sync_api import expect, sync_playwright
 
 from apache_access.domain.service.dashboard import ApacheAccessDashboardService
 from lib.apache_access.domain.valueobject.traffic import TrafficNotFoundError
-from support import exercise
+from support import exercise, route_browser_request
 
 
 def prepare_app(data, monkeypatch):
@@ -73,12 +73,7 @@ def test_admin_log_error_page(live_server, e2e_data, monkeypatch):
             )
             page = context.new_page()
             page.route(
-                "**/*",
-                lambda route: (
-                    route.continue_()
-                    if route.request.url.startswith(live_server.url + "/")
-                    else route.abort()
-                ),
+                "**/*", lambda route: route_browser_request(route, live_server.url)
             )
             response = page.goto(live_server.url + "/apache_access/")
             assert response.status == 503

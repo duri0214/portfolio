@@ -1,7 +1,7 @@
 from playwright.sync_api import expect, sync_playwright
 import pytest
 
-from support import exercise
+from support import exercise, route_browser_request
 from taxonomy.models import (
     Kingdom,
     Phylum,
@@ -121,12 +121,7 @@ def test_create_breed_with_existing_hierarchy(live_server, e2e_data):
         try:
             page = browser.new_page()
             page.route(
-                "**/*",
-                lambda route: (
-                    route.continue_()
-                    if route.request.url.startswith(live_server.url + "/")
-                    else route.abort()
-                ),
+                "**/*", lambda route: route_browser_request(route, live_server.url)
             )
             page.goto(live_server.url + "/taxonomy/breeds/new/")
             for name, value in (

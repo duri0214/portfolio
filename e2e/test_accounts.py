@@ -1,7 +1,7 @@
 import pytest
 from playwright.sync_api import expect, sync_playwright
 
-from support import exercise
+from support import exercise, route_browser_request
 
 
 @pytest.mark.django_db(transaction=True)
@@ -26,12 +26,7 @@ def test_register_and_activate(live_server, e2e_data, settings, monkeypatch):
         try:
             page = browser.new_page()
             page.route(
-                "**/*",
-                lambda route: (
-                    route.continue_()
-                    if route.request.url.startswith(live_server.url + "/")
-                    else route.abort()
-                ),
+                "**/*", lambda route: route_browser_request(route, live_server.url)
             )
             page.goto(live_server.url + "/accounts/register/")
             page.locator("#id_email").fill("new@example.test")
@@ -62,12 +57,7 @@ def test_login_and_logout(live_server, e2e_data):
         try:
             page = browser.new_page()
             page.route(
-                "**/*",
-                lambda route: (
-                    route.continue_()
-                    if route.request.url.startswith(live_server.url + "/")
-                    else route.abort()
-                ),
+                "**/*", lambda route: route_browser_request(route, live_server.url)
             )
             page.goto(live_server.url + "/accounts/login/?next=/")
             page.locator('[name="username"]').fill("e2e")

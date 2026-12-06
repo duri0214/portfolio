@@ -7,7 +7,7 @@ from django.contrib.sessions.backends.db import SessionStore
 import pytest
 from playwright.sync_api import expect, sync_playwright
 
-from support import exercise
+from support import exercise, route_browser_request
 
 
 def prepare_app(data, monkeypatch):
@@ -105,12 +105,7 @@ def test_video_access_by_role(live_server, e2e_data):
         try:
             page = browser.new_page()
             page.route(
-                "**/*",
-                lambda route: (
-                    route.continue_()
-                    if route.request.url.startswith(live_server.url + "/")
-                    else route.abort()
-                ),
+                "**/*", lambda route: route_browser_request(route, live_server.url)
             )
             response = page.goto(live_server.url + "/video_cue/")
             assert response.status == 403
