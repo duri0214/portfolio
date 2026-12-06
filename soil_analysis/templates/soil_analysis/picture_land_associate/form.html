@@ -180,7 +180,7 @@
                                 </div>
 
                                 {% if utm_to_map_result %}
-                                    <div class="alert alert-success mt-4 mb-0" role="status" aria-live="polite">
+                                    <div id="utm-to-map-result" class="alert alert-success mt-4 mb-0" role="status" aria-live="polite">
                                         <p class="fw-semibold mb-2">
                                             {% if utm_input_mode == 'sample' %}
                                                 選択したサンプルをGoogleマップ向けに変換しました。
@@ -226,7 +226,7 @@
                                 </form>
 
                                 {% if geographic_to_utm_result %}
-                                    <div class="alert alert-success mt-4" role="status" aria-live="polite">
+                                    <div id="geographic-to-utm-result" class="alert alert-success mt-4" role="status" aria-live="polite">
                                         <p class="fw-semibold">緯度・経度をGPSウォッチ用UTMに変換しました。次の値を機器へ転記してください。</p>
                                         <strong>WGS84 UTM</strong>
                                         <p class="mb-1">グリッドゾーン指定: <strong>{{ geographic_to_utm_result.grid_zone_designator }}</strong>（{{ geographic_to_utm_result.hemisphere_label }}）</p>

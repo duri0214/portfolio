@@ -5,6 +5,15 @@
     const gridZoneInput = document.getElementById("id_grid_zone_designator");
     const eastingInput = document.getElementById("id_easting");
     const northingInput = document.getElementById("id_northing");
+    const coordinatesInput = document.getElementById("id_coordinates");
+    const utmToMapResult = document.getElementById("utm-to-map-result");
+    const geographicToUtmResult = document.getElementById("geographic-to-utm-result");
+
+    const clearResult = (result) => {
+        if (result) {
+            result.remove();
+        }
+    };
 
     const updateInputMode = () => {
         const selectedMode = document.querySelector('[name="utm_input_mode"]:checked');
@@ -14,9 +23,26 @@
     };
 
     inputModeRadios.forEach((radio) => {
-        radio.addEventListener("change", updateInputMode);
+        radio.addEventListener("change", () => {
+            updateInputMode();
+            clearResult(utmToMapResult);
+        });
     });
     updateInputMode();
+
+    document.querySelectorAll('[name="utm_sample_id"]').forEach((radio) => {
+        radio.addEventListener("change", () => clearResult(utmToMapResult));
+    });
+    [gridZoneInput, eastingInput, northingInput].forEach((input) => {
+        if (input) {
+            input.addEventListener("input", () => clearResult(utmToMapResult));
+        }
+    });
+    if (coordinatesInput) {
+        coordinatesInput.addEventListener("input", () =>
+            clearResult(geographicToUtmResult)
+        );
+    }
 
     const startButton = document.getElementById("utm-speech-start");
     const status = document.getElementById("utm-speech-status");
@@ -111,13 +137,24 @@
         normalized = replacePronunciations(normalized, digitPronunciations);
         normalized = normalized.replace(/[\s、,，。・:：;；/／\-‐‑]/g, "");
 
-        const eastingMatch = normalized.match(/E(?:ASTING)?([0-9]{5,7})/);
         const northingMatch = normalized.match(/N(?:ORTHING)?([0-9]{6,8})/);
-        const gridZonePrefix = eastingMatch
-            ? normalized.slice(0, eastingMatch.index)
-            : "";
-        const gridZoneMatch = gridZonePrefix.match(/([0-9]{1,2})([C-HJ-NP-X])/);
-        if (!gridZoneMatch || !eastingMatch || !northingMatch) {
+        const gridZoneMatch = normalized.match(/([0-9]{1,2})([C-HJ-NP-X])/);
+        if (!gridZoneMatch || !northingMatch) {
+            return null;
+        }
+
+        const gridZoneEnd = gridZoneMatch.index + gridZoneMatch[0].length;
+        if (northingMatch.index <= gridZoneEnd) {
+            return null;
+        }
+        const betweenZoneAndNorthing = normalized.slice(
+            gridZoneEnd,
+            northingMatch.index
+        );
+        const eastingMatch =
+            betweenZoneAndNorthing.match(/E(?:ASTING)?([0-9]{5,7})/) ||
+            betweenZoneAndNorthing.match(/([0-9]{5,7})/);
+        if (!eastingMatch) {
             return null;
         }
 
@@ -129,6 +166,7 @@
     };
 
     startButton.addEventListener("click", () => {
+        clearResult(utmToMapResult);
         let recognition;
         try {
             recognition = new SpeechRecognition();
