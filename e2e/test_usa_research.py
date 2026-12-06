@@ -27,14 +27,19 @@ def check_financial_registration(page, context, live_server):
         page.locator(f"#id_{name}").fill("1")
     page.get_by_role("button", name="保存する").click()
     expect(page.get_by_text("E2E", exact=True)).to_be_visible()
+    page.get_by_role("row").filter(has_text="E2E").get_by_role(
+        "link", name="詳細を見る"
+    ).click()
+    expect(page.get_by_role("heading", name="決算詳細: E2E")).to_be_visible()
+    expect(page.get_by_text("1Q", exact=True)).to_be_visible()
 
 
 @pytest.mark.django_db(transaction=True)
 def test_usa_research_pages(live_server, e2e_data):
     """シナリオ:
     - 入力: 対象アプリの URL とテストデータ。
-    - 処理: 決算を登録する。
-    - 期待値: 登録した銘柄が一覧に表示される。
+    - 処理: 決算を登録し、一覧から詳細を開く。
+    - 期待値: 銘柄が一覧に表示され、詳細に登録した四半期が表示される。
     """
     data = e2e_data
     cases = [
