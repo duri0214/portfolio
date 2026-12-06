@@ -10,12 +10,12 @@
 | home | カタログと紹介画面 | 画像読み込み、全紹介リンクの遷移 | 各紹介画面からアプリへの操作 |
 | jp_stocks | 注文・板 | 買い・売りの切替と注文の板への反映 | 入力エラー |
 | taxonomy | 分類画面、非画面 URL は taxonomy/tests | 品種登録・編集・削除、候補画面の権限別導線 | 候補の生成・承認操作 |
-| video_cue | 録画画面、非画面 URL は video_cue/tests.py | 権限別閲覧、固定動画のイベント選択・再生・停止 | 他のプレイヤー操作 |
+| video_cue | 録画画面、非画面 URL は video_cue/tests.py | 権限別閲覧、固定動画のイベント選択・再生・停止・速度・位置変更 | 複数イベント間の移動 |
 | welfare_services | 施設・空き状況 | 空き状況の登録と同月の更新 | 入力エラー、外部データ取得 |
 | securities | 画面の cases、予約 URL は securities/tests.py | 書類検索の非表示クラス切替 | 外部 Bootstrap 読込時の実際の非表示、予約操作 |
 | bank | 画面の cases、非画面 URL は bank/tests.py | 口座登録と一覧反映 | CSV 取込、認証・権限別状態 |
 | linebot_engine | API のみ、linebot_engine/tests.py で確認 | 画面なし | POST の振る舞い |
-| soil_analysis | 画面の cases、非画面 URL は soil_analysis/tests | 地図管理の権限別導線 | 主要フォーム操作 |
+| soil_analysis | 画面の cases、非画面 URL は soil_analysis/tests | 地図管理の権限別導線、定型コメントの登録・編集・削除 | その他の主要フォーム操作 |
 | gmarker | 画面の cases、非画面応答は Django テスト | 中心座標の登録と再表示 | 地図・候補検索操作 |
 | hospital | 画面の cases、非画面応答は Django テスト | 台帳の備考更新と詳細表示 | 登録・削除操作、権限別状態 |
 | vietnam_research | 画面の cases、非画面応答は Django テスト | 記事のいいね追加・解除、ゲストとスタッフの銘柄追加導線 | ウォッチリストの登録操作、一般ユーザーの状態 |

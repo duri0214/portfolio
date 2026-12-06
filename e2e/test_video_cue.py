@@ -52,14 +52,20 @@ def check_playback(page, context, live_server):
     page.wait_for_function("!document.querySelector('#cue-video').paused")
     page.locator("#toggle-play").click()
     page.wait_for_function("document.querySelector('#cue-video').paused")
+    page.get_by_label("再生速度").select_option("1.5")
+    assert video.evaluate("element => element.playbackRate") == 1.5
+    page.locator("#seek").fill("2")
+    page.wait_for_function("document.querySelector('#cue-video').currentTime >= 1.9")
+    page.get_by_role("button", name="イベント 1 へ移動").click()
+    page.wait_for_function("document.querySelector('#cue-video').currentTime < 1.2")
 
 
 @pytest.mark.django_db(transaction=True)
 def test_video_cue_pages(live_server, e2e_data):
     """シナリオ:
     - 入力: 対象アプリの URL とテストデータ。
-    - 処理: 録画詳細でイベントを選択し、再生と停止を行う。
-    - 期待値: 該当位置へ移動し、再生・停止が切り替わる。
+    - 処理: イベント選択、再生・停止、再生速度と位置の変更を行う。
+    - 期待値: 動画の再生状態・速度・位置が操作に従う。
     """
     data = e2e_data
     cases = [

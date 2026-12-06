@@ -123,12 +123,35 @@ def check_map_permissions(page, context, live_server, data):
     assert "/soil_analysis/soil-map/upload" in page.url
 
 
+def check_review_templates(page, context, live_server, data):
+    page.goto(live_server.url + "/soil_analysis/review-templates/")
+    page.get_by_role("link", name="定型コメントを追加").click()
+    page.locator("#id_name").fill("画面テスト定型文")
+    page.locator("#id_comment").fill("登録したコメント")
+    page.get_by_role("button", name="追加する").click()
+    row = page.get_by_role("row").filter(has_text="画面テスト定型文")
+    expect(row).to_contain_text("登録したコメント")
+    row.get_by_role("link", name="編集").click()
+    page.locator("#id_comment").fill("更新したコメント")
+    page.get_by_role("button", name="保存する").click()
+    row = page.get_by_role("row").filter(has_text="画面テスト定型文")
+    expect(row).to_contain_text("更新したコメント")
+    row.get_by_role("link", name="削除").click()
+    page.get_by_role("button", name="削除する").click()
+    expect(page.get_by_role("row").filter(has_text="画面テスト定型文")).to_have_count(0)
+
+
+def check_soil_workflows(page, context, live_server, data):
+    check_map_permissions(page, context, live_server, data)
+    check_review_templates(page, context, live_server, data)
+
+
 @pytest.mark.django_db(transaction=True)
 def test_soil_analysis_pages(live_server, e2e_data):
     """シナリオ:
     - 入力: 対象アプリの URL とテストデータ。
-    - 処理: 画面を開き、地図管理の権限別導線を確認する。
-    - 期待値: ゲストと一般ユーザーでは無効、管理者は管理画面へ移動できる。
+    - 処理: 地図管理の権限別導線と定型コメントの登録・編集・削除を操作する。
+    - 期待値: 権限に応じた導線が表示され、定型コメントが作成・更新・削除される。
     """
     data = e2e_data
     cases = [
@@ -234,7 +257,7 @@ def test_soil_analysis_pages(live_server, e2e_data):
         data,
         "soil_analysis",
         cases,
-        extra_check=lambda page, context, server: check_map_permissions(
+        extra_check=lambda page, context, server: check_soil_workflows(
             page, context, server, data
         ),
         # 非画面応答は tests/test_http_responses.py 等で確認する。
