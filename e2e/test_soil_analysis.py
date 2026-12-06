@@ -4,9 +4,11 @@ from types import SimpleNamespace
 import pytest
 from playwright.sync_api import expect
 
+from lib.geo.valueobject.coord import XarvioCoord
 from soil_analysis.domain.service.municipality_soil_map import (
     MunicipalitySoilMapService,
 )
+from soil_analysis.domain.service.photo_processing import PhotoProcessingService
 from soil_analysis.models import (
     Company,
     CompanyCategory,
@@ -198,17 +200,61 @@ def check_land_create_and_update(page, live_server, data):
 
 
 def check_picture_land_association(page, live_server, data):
-    """最寄り圃場の表示座標とGoogleマップの目的地が一致することを確認する。"""
-    photo_coordinate = "34.74424,137.64905"
-    representative_land = data["representative_land"]
-    land_coordinate = representative_land.center
+    """未選択時のエラー表示と、最寄り圃場とルート目的地の座標一致を確認する。"""
+    photo_coordinates = [
+        "34.74424,137.64905",
+        "34.744,137.64921",
+        "34.74374,137.64938",
+        "34.7434,137.6496",
+    ]
+    photo_coordinate = photo_coordinates[0]
+    association_land = data["association_lands"][0]
+    land_coordinate = association_land.to_google().to_str()
+    photo_latitude, photo_longitude = map(float, photo_coordinate.split(","))
+    photo_spot = XarvioCoord(longitude=photo_longitude, latitude=photo_latitude)
+    assert (
+        PhotoProcessingService.calculate_distance(photo_spot, association_land) < 1000
+    )
 
     page.goto(live_server.url + "/soil_analysis/picture/land/associate")
+    expect(page.locator("#land-page-size")).to_have_value("10")
+    expect(page.locator(".list-group-item")).to_have_count(10)
+    for land in data["association_lands"]:
+        expect(page.get_by_text(land.name, exact=False)).to_be_visible()
+    with page.expect_navigation(wait_until="domcontentloaded"):
+        page.locator(".pagination a.page-link").first.click()
+    page_two_items = page.locator(".list-group-item")
+    expect(page_two_items.first).to_be_visible()
+    page_two_count = page_two_items.count()
+    assert 0 < page_two_count <= 10
+    page.locator('.pagination a[href*="page=1"]').click()
+    expect(page.locator(".list-group-item")).to_have_count(10)
+    page.locator("#land-page-size").select_option("25")
+    page.locator("#land-page-size-form button[type='submit']").click()
+    expect(page.locator("#land-page-size")).to_have_value("25")
+    assert page.locator(".list-group-item").count() > 10
+
+    for index, coordinate in enumerate(photo_coordinates, start=1):
+        expect(
+            page.get_by_role("radio", name=f"座標 {index}: {coordinate}")
+        ).to_be_visible()
+
+    submit_button = page.get_by_role("button", name="最も近い圃場を特定")
+    with page.expect_response(
+        lambda response: response.request.method == "POST"
+        and response.url.split("?", 1)[0].endswith(
+            "/soil_analysis/picture/land/associate"
+        )
+    ) as post_response:
+        submit_button.click()
+    assert post_response.value.status == 200
+    expect(page.get_by_text("撮影地点を選択してください", exact=True)).to_be_visible()
+
     page.get_by_role("radio", name=f"座標 1: {photo_coordinate}").check()
-    page.get_by_role("button", name="最も近い圃場を特定").click()
+    submit_button.click()
 
     expect(page.get_by_role("heading", name="写真と圃場の紐づけ結果")).to_be_visible()
-    expect(page.get_by_text(representative_land.name, exact=True)).to_be_visible()
+    expect(page.get_by_text(association_land.name, exact=True)).to_be_visible()
     expect(page.get_by_text(f"位置: {land_coordinate}", exact=True)).to_be_visible()
 
     route_link = page.get_by_role("link", name="Googleマップでルートを確認する")
@@ -223,9 +269,37 @@ def test_soil_analysis_pages(live_server, e2e_data):
     """シナリオ:
     - 入力: 対象アプリの URL と圃場・利用者のテストデータ。
     - 処理: 地図管理、定型コメント、圃場登録と写真・圃場の紐づけを操作する。
-    - 期待値: 権限別導線と各画面の更新が動作し、表示座標とルート目的地が一致する。
+    - 期待値: 権限別導線と各画面が動作し、未選択時のエラー表示と表示座標・ルート目的地の一致を確認する。
     """
     data = e2e_data
+    association_land_centers = [
+        "34.7441225,137.6487867",
+        "34.7438825,137.648955",
+        "34.7436191,137.6491226",
+        "34.7432844,137.6493423",
+    ]
+    data["association_lands"] = [
+        Land.objects.create(
+            name=f"【サンプル】静岡ススムA{index}",
+            jma_city=data["city"],
+            center=center,
+            area=11.0,
+            company=data["company"],
+            cultivation_type=data["cultivation"],
+            owner=data["land"].owner,
+        )
+        for index, center in enumerate(association_land_centers, start=1)
+    ]
+    for index in range(10):
+        Land.objects.create(
+            name=f"Pagination test field {index + 1}",
+            jma_city=data["city"],
+            center=f"36.{index:06d},139.{index:06d}",
+            area=11.0,
+            company=data["company"],
+            cultivation_type=data["cultivation"],
+            owner=data["land"].owner,
+        )
     cases = [
         ("/soil_analysis/soil-map/municipality/01234", "page", 200, False),
         ("/soil_analysis/chemical/association/field_row/0", "page", 200, False),

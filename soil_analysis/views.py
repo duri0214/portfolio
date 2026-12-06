@@ -15,7 +15,7 @@ from django.core.exceptions import PermissionDenied
 from django.core.files.uploadedfile import UploadedFile
 from django.core.management import call_command
 from django.db import transaction
-from django.db.models import Prefetch, Sum, Count
+from django.db.models import Case, Count, IntegerField, Prefetch, Sum, Value, When
 from django.http import (
     HttpResponse,
     HttpResponseRedirect,
@@ -2342,9 +2342,26 @@ class AssociatePictureAndLandView(ListView):
     template_name = "soil_analysis/picture_land_associate/form.html"
     context_object_name = "land_list"
     success_url = reverse_lazy("soil:associate_picture_and_land_result")
+    paginate_by = 10
+    page_size_options = (10, 25, 50)
+
+    def get_paginate_by(self, queryset):
+        try:
+            page_size = int(self.request.GET.get("page_size", self.paginate_by))
+        except (TypeError, ValueError):
+            return self.paginate_by
+
+        return page_size if page_size in self.page_size_options else self.paginate_by
 
     def get_queryset(self):
-        return Land.objects.all().order_by("pk")
+        return Land.objects.all().order_by(
+            Case(
+                When(name__startswith="【サンプル】静岡ススムA", then=Value(0)),
+                default=Value(1),
+                output_field=IntegerField(),
+            ),
+            "pk",
+        )
 
     @staticmethod
     def get_dummy_photo_spots() -> list[XarvioCoord]:
@@ -2362,6 +2379,8 @@ class AssociatePictureAndLandView(ListView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["photo_spots"] = self.get_dummy_photo_spots()
+        context["page_size_options"] = self.page_size_options
+        context["selected_page_size"] = self.get_paginate_by(self.object_list)
         context["utm_samples"] = self.get_utm_samples()
         context.setdefault(
             "utm_input_mode",
@@ -2524,10 +2543,13 @@ class AssociatePictureAndLandView(ListView):
                     }
             return self.render_to_response(context)
 
-        if "photo_spot" not in request.POST:
-            return self.render_to_response(self.get_context_data())
+        photo_spot_index = request.POST.get("photo_spot")
+        if not photo_spot_index:
+            return self.render_to_response(
+                self.get_context_data(error_message="撮影地点を選択してください")
+            )
 
-        spot_index = int(request.POST["photo_spot"])
+        spot_index = int(photo_spot_index)
         photo_spots = self.get_dummy_photo_spots()
 
         photo_spot = PhotoSpot(photo_spots[spot_index])

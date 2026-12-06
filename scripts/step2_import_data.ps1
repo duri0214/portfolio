@@ -100,6 +100,7 @@ python manage.py loaddata soil_analysis\fixtures\rokunohe_land_registry.json
 
 python manage.py loaddata soil_analysis\fixtures\samplingmethod.json
 python manage.py generate_prefecture_representative_fixtures
+python manage.py generate_photo_association_fixtures
 
 # Weather data fetch
 try {

@@ -31,19 +31,22 @@
         </ul>
 
         <div class="tab-content" id="location-tool-tab-content">
-            <section class="tab-pane fade {% if active_tab == 'photo' %}show active{% endif %}"
+                        <section class="tab-pane fade {% if active_tab == 'photo' %}show active{% endif %}"
                      id="photo-panel" role="tabpanel" aria-labelledby="photo-tab" tabindex="0">
                 <div class="alert alert-info mb-4">
                     <p><strong>📸 写真のGPS位置情報について</strong></p>
                     <p>スマートフォンで撮影した写真のGPS情報は、GPSの精度や周囲の建物・樹木・地形、天候、利用可能な衛星の数などにより、実際の位置からずれることがあります。</p>
                     <p>このページでは写真をアップロードせず、あらかじめ設定した撮影位置から選択して最も近い圃場を探します。</p>
                 </div>
+                {% if error_message %}
+                    <div class="alert alert-danger" role="alert">{{ error_message }}</div>
+                {% endif %}
 
-                <form method="post">
-                    {% csrf_token %}
-                    <input type="hidden" name="action" value="associate">
-                    <div class="row mb-4">
-                        <div class="col-md-6">
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <form method="post">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="associate">
                             <h2 class="h4">写真（撮影位置）一覧</h2>
                             {% for photo_spot in photo_spots %}
                                 <div class="form-check">
@@ -55,21 +58,51 @@
                                     </label>
                                 </div>
                             {% endfor %}
-                        </div>
-                        <div class="col-md-6">
-                            <h2 class="h4">圃場一覧</h2>
-                            <div class="list-group">
-                                {% for land in land_list %}
-                                    <div class="list-group-item">{{ land.name }} {{ land.to_google.to_str }}</div>
-                                {% endfor %}
-                            </div>
-                        </div>
+                            <button type="submit" class="btn btn-primary mt-3">最も近い圃場を特定</button>
+                        </form>
                     </div>
-                    <button type="submit" class="btn btn-primary">最も近い圃場を特定</button>
-                </form>
+                    <div class="col-md-6">
+                        <h2 class="h4">圃場一覧</h2>
+                        <form id="land-page-size-form"
+                              method="get"
+                              class="d-flex justify-content-end align-items-center gap-2 mb-2">
+                            <label for="land-page-size" class="form-label mb-0">表示件数</label>
+                            <select id="land-page-size" name="page_size" class="form-select form-select-sm w-auto">
+                                {% for page_size in page_size_options %}
+                                    <option value="{{ page_size }}" {% if page_size == selected_page_size %}selected{% endif %}>{{ page_size }}件</option>
+                                {% endfor %}
+                            </select>
+                            <button type="submit" class="btn btn-outline-secondary btn-sm">変更</button>
+                        </form>
+                        <div class="list-group">
+                            {% for land in land_list %}
+                                <div class="list-group-item">{{ land.name }} {{ land.to_google.to_str }}</div>
+                            {% endfor %}
+                        </div>
+                        {% if is_paginated %}
+                            <nav aria-label="圃場一覧のページ" class="mt-2">
+                                <ul class="pagination pagination-sm mb-0">
+                                    {% if page_obj.has_previous %}
+                                        <li class="page-item">
+                                            <a class="page-link" href="?page_size={{ page_obj.paginator.per_page }}&amp;page={{ page_obj.previous_page_number }}">前へ</a>
+                                        </li>
+                                    {% endif %}
+                                    <li class="page-item disabled">
+                                        <span class="page-link">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+                                    </li>
+                                    {% if page_obj.has_next %}
+                                        <li class="page-item">
+                                            <a class="page-link" href="?page_size={{ page_obj.paginator.per_page }}&amp;page={{ page_obj.next_page_number }}">次へ</a>
+                                        </li>
+                                    {% endif %}
+                                </ul>
+                            </nav>
+                        {% endif %}
+                    </div>
+                </div>
             </section>
 
-            <section class="tab-pane fade {% if active_tab == 'utm' %}show active{% endif %}"
+<section class="tab-pane fade {% if active_tab == 'utm' %}show active{% endif %}"
                      id="utm-panel" role="tabpanel" aria-labelledby="utm-tab" tabindex="0">
                 <div class="alert alert-info">
                     <strong>WGS84のUTM座標と緯度・経度を相互変換できます。</strong>
