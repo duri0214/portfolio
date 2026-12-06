@@ -194,14 +194,23 @@ def check_land_create_and_update(page, live_server, data):
 
 
 def check_picture_land_association(page, live_server, data):
-    """最寄り圃場の表示座標とGoogleマップの目的地が一致することを確認する。"""
+    """未選択時のエラー表示と、最寄り圃場とルート目的地の座標一致を確認する。"""
     photo_coordinate = "34.74424,137.64905"
     representative_land = data["representative_land"]
     land_coordinate = representative_land.center
 
     page.goto(live_server.url + "/soil_analysis/picture/land/associate")
+    submit_button = page.get_by_role("button", name="最も近い圃場を特定")
+    with page.expect_response(
+        lambda response: response.request.method == "POST"
+        and response.url.endswith("/soil_analysis/picture/land/associate")
+    ) as post_response:
+        submit_button.click()
+    assert post_response.value.status == 200
+    expect(page.get_by_text("撮影地点を選択してください", exact=True)).to_be_visible()
+
     page.get_by_role("radio", name=f"座標 1: {photo_coordinate}").check()
-    page.get_by_role("button", name="最も近い圃場を特定").click()
+    submit_button.click()
 
     expect(page.get_by_role("heading", name="写真と圃場の紐づけ結果")).to_be_visible()
     expect(page.get_by_text(representative_land.name, exact=True)).to_be_visible()
@@ -219,7 +228,7 @@ def test_soil_analysis_pages(live_server, e2e_data):
     """シナリオ:
     - 入力: 対象アプリの URL と圃場・利用者のテストデータ。
     - 処理: 地図管理、定型コメント、圃場登録と写真・圃場の紐づけを操作する。
-    - 期待値: 権限別導線と各画面の更新が動作し、表示座標とルート目的地が一致する。
+    - 期待値: 権限別導線と各画面が動作し、未選択時のエラー表示と表示座標・ルート目的地の一致を確認する。
     """
     data = e2e_data
     cases = [

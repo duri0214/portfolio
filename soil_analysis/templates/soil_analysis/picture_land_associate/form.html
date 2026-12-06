@@ -11,6 +11,10 @@
         </nav>
         <h1>写真と圃場の自動紐づけ</h1>
 
+        {% if error_message %}
+            <div class="alert alert-danger" role="alert">{{ error_message }}</div>
+        {% endif %}
+
         <div class="alert alert-info mb-4">
             <p><strong>📸 写真のGPS位置情報について</strong></p>
             <p>

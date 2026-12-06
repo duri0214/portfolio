@@ -2356,10 +2356,14 @@ class AssociatePictureAndLandView(ListView):
         return context
 
     def post(self, request, *args, **kwargs):
-        if "photo_spot" not in request.POST:
-            return self.render_to_response(self.get_context_data())
+        photo_spot_index = request.POST.get("photo_spot")
+        if not photo_spot_index:
+            self.object_list = self.get_queryset()
+            return self.render_to_response(
+                self.get_context_data(error_message="撮影地点を選択してください")
+            )
 
-        spot_index = int(request.POST["photo_spot"])
+        spot_index = int(photo_spot_index)
         photo_spots = self.get_dummy_photo_spots()
 
         photo_spot = PhotoSpot(photo_spots[spot_index])
