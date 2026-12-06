@@ -25,7 +25,7 @@
 | ai_agent | 画面の cases、非画面 URL は Django テスト | 調査開始ボタンの権限別状態 | 調査の実行・結果操作 |
 | rental_shop | 画面の cases、非画面 URL は Django テスト | 会社選択による担当者の切替、請求書登録 | カートの貸出確定・権限別状態 |
 | llm_chat | 画面の cases、非画面 URL は llm_chat/tests | RAG 管理の権限別導線 | チャット送信、ゲスト用 ID 1 がない状態 |
-| shopping | 画面の cases | 権限別店舗登録導線、数量入力から決済金額確認 | 商品登録、外部決済の完了 |
+| shopping | 画面の cases | 権限別店舗登録導線、単品登録、数量入力から決済金額確認 | 外部決済の完了 |
 | apache_access | 画面の cases | 固定データによる権限別表示、取得失敗の説明 | 実ログ取得 |
 | usa_research | 画面の cases | 決算登録・一覧反映・詳細遷移、未認証時のログイン遷移 | 他の決算入力条件 |
 
