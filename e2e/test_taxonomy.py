@@ -75,8 +75,8 @@ def test_taxonomy_pages(live_server, e2e_data):
 def test_create_breed_with_existing_hierarchy(live_server, e2e_data):
     """シナリオ:
     - 入力: 既存の分類階層と新しい品種名。
-    - 処理: 階層を順に選択して品種を登録する。
-    - 期待値: 登録した品種の詳細画面が表示される。
+    - 処理: 階層を選択して品種を登録し、編集・削除する。
+    - 期待値: 登録・更新が詳細に反映され、削除後は一覧から消える。
     """
     species = e2e_data["breed"].species
     genus = species.genus
@@ -111,5 +111,17 @@ def test_create_breed_with_existing_hierarchy(live_server, e2e_data):
             page.get_by_role("button", name="登録", exact=True).click()
             expect(page.get_by_text("画面テスト品種").first).to_be_visible()
             assert "/taxonomy/breeds/new/" not in page.url
+            page.get_by_role("link", name="編集", exact=True).click()
+            page.locator("#id_remark").fill("更新した備考")
+            page.get_by_role("button", name="更新", exact=True).click()
+            expect(page.get_by_text("更新した備考")).to_be_visible()
+            page.get_by_role("link", name="一覧へ戻る").click()
+            row = page.get_by_role("row").filter(has_text="画面テスト品種")
+            row.get_by_role("link", name="削除", exact=True).click()
+            expect(page.get_by_role("heading", name="削除確認")).to_be_visible()
+            page.get_by_role("button", name="削除", exact=True).click()
+            expect(
+                page.get_by_role("row").filter(has_text="画面テスト品種")
+            ).to_have_count(0)
         finally:
             browser.close()

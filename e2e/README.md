@@ -9,7 +9,7 @@
 | accounts | 登録・認証 URL | 仮登録・認証、ログイン失敗・成功、ログアウト | 実メール送信 |
 | home | カタログと紹介画面 | 画像読み込み、全紹介リンクの遷移 | 各紹介画面からアプリへの操作 |
 | jp_stocks | 注文・板 | 注文登録と板への反映 | 売り注文・入力エラー |
-| taxonomy | 分類画面、非画面 URL は taxonomy/tests | 既存階層での品種登録 | 編集・削除、管理操作と権限 |
+| taxonomy | 分類画面、非画面 URL は taxonomy/tests | 既存階層での品種登録・編集・削除 | 管理操作と権限 |
 | video_cue | 録画画面、非画面 URL は video_cue/tests.py | ゲスト・一般ユーザー・スタッフ・管理者の閲覧可否 | 再生操作 |
 | welfare_services | 施設・空き状況 | 空き状況の登録と同月の更新 | 入力エラー、外部データ取得 |
 | securities | 画面の cases、予約 URL は securities/tests.py | 書類検索の非表示クラス切替 | 外部 Bootstrap 読込時の実際の非表示、予約操作 |
