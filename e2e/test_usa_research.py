@@ -32,14 +32,21 @@ def check_financial_registration(page, context, live_server):
     ).click()
     expect(page.get_by_role("heading", name="決算詳細: E2E")).to_be_visible()
     expect(page.get_by_text("1Q", exact=True)).to_be_visible()
+    context.clear_cookies()
+    page.goto(live_server.url + "/usa_research/financial_results/create/")
+    expect(page).to_have_url(
+        live_server.url
+        + "/accounts/login/?next=/usa_research/financial_results/create/"
+    )
+    expect(page.get_by_role("button", name="ログイン")).to_be_visible()
 
 
 @pytest.mark.django_db(transaction=True)
 def test_usa_research_pages(live_server, e2e_data):
     """シナリオ:
     - 入力: 対象アプリの URL とテストデータ。
-    - 処理: 決算を登録し、一覧から詳細を開く。
-    - 期待値: 銘柄が一覧に表示され、詳細に登録した四半期が表示される。
+    - 処理: 決算を登録して詳細を開き、未認証で登録画面を開く。
+    - 期待値: 詳細に四半期が表示され、未認証時はログイン画面に遷移する。
     """
     data = e2e_data
     cases = [
