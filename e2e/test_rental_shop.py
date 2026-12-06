@@ -40,7 +40,7 @@ def prepare_app(data, monkeypatch):
     BillingPerson.objects.create(
         company=other_company, name="別担当", email="other@example.test"
     )
-    billing_status = BillingStatus.objects.create(name="E2E")
+    billing_status = BillingStatus.objects.create(pk=1, name="E2E")
     invoice = Invoice.objects.create(
         company=rental_company,
         billing_person=billing_person,
@@ -66,14 +66,25 @@ def check_invoice_contacts(page, context, live_server):
     expect(contacts.locator("option")).to_have_text(["---------", "別担当"])
     company.select_option("")
     expect(contacts.locator("option")).to_have_text(["---------"])
+    company.select_option(label="別会社")
+    expect(contacts.locator("option")).to_have_text(["---------", "別担当"])
+    contacts.select_option(label="別担当")
+    page.locator("#id_rental_start_date").fill("2025-02-01")
+    page.locator("#id_rental_end_date").fill("2025-02-08")
+    page.get_by_role("button", name="送信").click()
+    expect(page.get_by_role("heading", name="請求書の詳細")).to_be_visible()
+    expect(page.get_by_role("row").filter(has_text="会社名")).to_contain_text("別会社")
+    expect(page.get_by_role("row").filter(has_text="請求側担当者")).to_contain_text(
+        "別担当"
+    )
 
 
 @pytest.mark.django_db(transaction=True)
 def test_rental_shop_pages(live_server, e2e_data):
     """シナリオ:
     - 入力: 対象アプリの URL とテストデータ。
-    - 処理: URL を開き、請求先の会社を切り替える。
-    - 期待値: 画面が表示され、選んだ会社の担当者だけが選択肢に表示される。
+    - 処理: 請求先を切り替え、請求書を登録する。
+    - 期待値: 担当者の選択肢が変わり、選んだ請求先が詳細画面に表示される。
     """
     data = e2e_data
     cases = [

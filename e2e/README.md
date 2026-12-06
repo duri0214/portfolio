@@ -21,7 +21,7 @@
 | vietnam_research | 画面の cases、非画面応答は Django テスト | 記事のいいね追加・解除、ゲストとスタッフの銘柄追加導線 | ウォッチリストの登録操作、一般ユーザーの状態 |
 | kokkai | 画面の cases、非画面 URL は Django テスト | 辞書管理の権限別導線 | 会議録検索・シナリオ操作 |
 | ai_agent | 画面の cases、非画面 URL は Django テスト | 調査開始ボタンの権限別状態 | 調査の実行・結果操作 |
-| rental_shop | 画面の cases、非画面 URL は Django テスト | 会社選択による請求担当者の切替 | 請求書の登録・権限別状態 |
+| rental_shop | 画面の cases、非画面 URL は Django テスト | 会社選択による担当者の切替、請求書登録 | カートの貸出確定・権限別状態 |
 | llm_chat | 画面の cases、非画面 URL は llm_chat/tests | RAG 管理の権限別導線 | チャット送信、ゲスト用 ID 1 がない状態 |
 | shopping | 画面の cases | 権限別店舗登録導線、数量入力から決済金額確認 | 商品登録、外部決済の完了 |
 | apache_access | 画面の cases | 固定データによる権限別表示、取得失敗の説明 | 実ログ取得 |
