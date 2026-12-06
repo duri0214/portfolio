@@ -52,7 +52,7 @@ print(f"経度={longitude:.6f}, 緯度={latitude:.6f}")
 
 ## soil_analysisでの実装
 
-アプリでは `GeographicCoordinate`、`UtmZone`、`UtmCoordinate` に値と条件を持たせ、変換をサービスに分けています。`to_utm` は呼び出し側が指定したゾーンを使い、`from_utm` は座標に保持したゾーンを使います。北半球はEPSG 32600＋ゾーン番号、南半球は32700＋ゾーン番号を選びます。緯度経度から標準ゾーンを選ぶ `zone_for_coordinate` もあり、ノルウェーとスヴァールバルの例外も扱います。
+アプリでは `GeographicCoordinate`、`UtmZone`、`UtmCoordinate` に値と条件を持たせ、変換をサービスに分けています。`to_utm` は呼び出し側が指定したゾーンを使い、`from_utm` は座標に保持したゾーンを使います。北半球はEPSG 32600＋ゾーン番号、南半球は32700＋ゾーン番号を選びます。緯度経度から標準ゾーンを選ぶ `zone_for_coordinate` も用意しています。
 
 ソースコード:
 
