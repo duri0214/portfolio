@@ -57,6 +57,7 @@ jobs:
       - run: uv run --locked pytest -c e2e/pytest.ini e2e --nomigrations
       - name: Assess visual stability
         run: |
+          export VISUAL_BASELINE=e2e/fixtures/home-linux.png
           VISUAL_PROBE_PATH=visual-results/home-1.png uv run --locked pytest -c e2e/pytest.ini e2e/visual_probe.py --nomigrations
           VISUAL_PROBE_PATH=visual-results/home-2.png uv run --locked pytest -c e2e/pytest.ini e2e/visual_probe.py --nomigrations
           cmp visual-results/home-1.png visual-results/home-2.png
