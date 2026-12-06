@@ -165,7 +165,7 @@ def check_soil_workflows(page, context, live_server, data):
 
 
 def check_land_create_and_update(page, live_server, data):
-    """画面から圃場を作成・更新し、市区町村の選択状態を保つ。"""
+    """都道府県の市区町村取得完了を待ってから圃場を作成・更新する。"""
     company = data["company"]
     prefecture = data["prefecture"]
     city = data["city"]
@@ -173,9 +173,13 @@ def check_land_create_and_update(page, live_server, data):
     name = "E2E UI-created field"
     page.goto(live_server.url + f"/soil_analysis/company/{company.pk}/land/create")
     page.locator("#id_name").fill(name)
-    page.locator("#id_jma_prefecture").select_option(str(prefecture.pk))
+    city_api_url = f"{live_server.url}/soil_analysis/prefecture/{prefecture.pk}/cities"
+    with page.expect_response(city_api_url) as city_response:
+        page.locator("#id_jma_prefecture").select_option(str(prefecture.pk))
+    assert city_response.value.status == 200
     city_option = page.locator(f'#id_jma_city option[value="{city.pk}"]')
-    expect(city_option).not_to_have_count(0)
+    expect(city_option).to_have_count(1, timeout=10000)
+    expect(page.locator("#id_jma_city")).to_be_enabled()
     page.locator("#id_jma_city").select_option(str(city.pk))
     page.locator("#id_center").fill("35.5, 139.7")
     page.locator("#id_area").fill("250")

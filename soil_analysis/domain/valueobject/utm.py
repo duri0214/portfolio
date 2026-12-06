@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from dataclasses import dataclass
 from math import isfinite
 
@@ -43,6 +45,62 @@ class UtmZone:
             raise ValueError("UTM zone must be an integer between 1 and 60")
         if type(self.northern) is not bool:
             raise ValueError("northern must be a boolean")
+
+
+@dataclass(frozen=True)
+class UtmGridZoneDesignator:
+    """UTMのゾーン番号と緯度帯を表すグリッドゾーン指定。
+
+    Attributes:
+        number (int): ゾーン番号（1〜60）。
+        band (str): 緯度帯の文字（C〜X、IとOを除く）。
+    """
+
+    number: int
+    band: str
+
+    BANDS = "CDEFGHJKLMNPQRSTUVWX"
+
+    def __post_init__(self):
+        if type(self.number) is not int or not 1 <= self.number <= 60:
+            raise ValueError("UTM zone must be an integer between 1 and 60")
+        if not isinstance(self.band, str) or self.band not in self.BANDS:
+            raise ValueError("UTM latitude band must be a valid letter from C to X")
+
+    @classmethod
+    def from_string(cls, value: str) -> UtmGridZoneDesignator:
+        """機器表示のグリッドゾーン指定（例: 53S）を値にする。"""
+        if not isinstance(value, str):
+            raise ValueError("UTM grid zone designator must be text")
+        normalized = "".join(value.upper().split())
+        if len(normalized) < 2 or len(normalized) > 3:
+            raise ValueError("UTM grid zone designator must look like 53S")
+        number_text, band = normalized[:-1], normalized[-1]
+        if not number_text.isdecimal():
+            raise ValueError("UTM grid zone designator must start with a zone number")
+        return cls(int(number_text), band)
+
+    @classmethod
+    def from_coordinate(
+        cls, coordinate: GeographicCoordinate, zone: UtmZone
+    ) -> UtmGridZoneDesignator:
+        """緯度から緯度帯を求め、指定ゾーンと組み合わせる。"""
+        if not isinstance(coordinate, GeographicCoordinate) or not isinstance(
+            zone, UtmZone
+        ):
+            raise ValueError("coordinate and zone must be valid UTM values")
+        if zone.northern != (coordinate.latitude >= 0):
+            raise ValueError("latitude does not match the UTM hemisphere")
+        band_index = min(int((coordinate.latitude + 80) // 8), len(cls.BANDS) - 1)
+        return cls(zone.number, cls.BANDS[band_index])
+
+    @property
+    def zone(self) -> UtmZone:
+        """緯度帯から半球を得て、変換サービスが使うゾーンを返す。"""
+        return UtmZone(self.number, self.band >= "N")
+
+    def __str__(self) -> str:
+        return f"{self.number}{self.band}"
 
 
 @dataclass(frozen=True)
