@@ -102,57 +102,80 @@
                                         </figure>
                                     </div>
                                     <div class="col-md-8">
-                                        <h2 class="h5">サンプルを選ぶ</h2>
-                                        <p class="small text-muted">有名な場所の座標を使ったサンプルです。選ぶと入力欄に値が入ります。</p>
-                                        {% for sample in utm_samples %}
-                                            <div class="form-check">
-                                                <input class="form-check-input" type="radio" name="utm_sample"
-                                                       id="utm-sample-{{ forloop.counter }}" value="{{ sample.id }}"
-                                                       {% if select_default_utm_sample and forloop.first %}checked{% endif %}
-                                                       data-grid-zone="{{ sample.grid_zone_designator }}"
-                                                       data-easting="{{ sample.easting }}"
-                                                       data-northing="{{ sample.northing }}">
-                                                <label class="form-check-label" for="utm-sample-{{ forloop.counter }}">
-                                                    {{ sample.label }}: {{ sample.grid_zone_designator }} / E{{ sample.easting }} / N{{ sample.northing }}
-                                                </label>
+                                        <div class="mb-3" role="radiogroup" aria-label="UTM座標の入力方法">
+                                            <div class="form-check form-check-inline">
+                                                <input class="form-check-input" type="radio" name="utm_input_mode"
+                                                       id="utm-mode-sample" value="sample"
+                                                       {% if utm_input_mode == 'sample' %}checked{% endif %}>
+                                                <label class="form-check-label" for="utm-mode-sample">ランドマークサンプル</label>
                                             </div>
-                                        {% endfor %}
+                                            <div class="form-check form-check-inline">
+                                                <input class="form-check-input" type="radio" name="utm_input_mode"
+                                                       id="utm-mode-manual" value="manual"
+                                                       {% if utm_input_mode == 'manual' %}checked{% endif %}>
+                                                <label class="form-check-label" for="utm-mode-manual">UTMを入力・読み上げ</label>
+                                            </div>
+                                        </div>
 
-                                        <hr>
-                                        <h2 class="h5">座標を入力または読み上げる</h2>
-                                        <p class="small">
-                                            ゾーン、E、Nの順に、英字名と数字を一字ずつ読み上げます。例：
-                                            「ごよんエス、イー ゼロ さん はち ろく よん さん はち、エヌ さん きゅう よん ろく はち ゼロ はち」
-                                            （54S / E0386438 / N3946808）
-                                        </p>
-                                        <button type="button" class="btn btn-outline-primary btn-sm mb-2"
-                                                id="utm-speech-start">
-                                            <i class="fas fa-microphone" aria-hidden="true"></i>
-                                            UTM座標を読み上げる
-                                        </button>
-                                        <p id="utm-speech-status" class="small mb-1" aria-live="polite">
-                                            音声入力を使わず、座標を直接入力することもできます。
-                                        </p>
-                                        <p class="small text-muted" id="utm-speech-transcript"></p>
+                                        <div id="utm-sample-mode-panel" {% if utm_input_mode != 'sample' %}hidden{% endif %}>
+                                            <h2 class="h5">ランドマークを選ぶ</h2>
+                                            <p class="small text-muted">選択したサンプルの座標を使います。手入力する場合は「UTMを入力・読み上げ」に切り替えてください。</p>
+                                            <form method="post">
+                                                {% csrf_token %}
+                                                <input type="hidden" name="action" value="utm_sample_to_map">
+                                                <input type="hidden" name="utm_input_mode" value="sample">
+                                                {% for sample in utm_samples %}
+                                                    <div class="form-check">
+                                                        <input class="form-check-input" type="radio" name="utm_sample_id"
+                                                               id="utm-sample-{{ forloop.counter }}" value="{{ sample.id }}"
+                                                               {% if sample.id == selected_utm_sample_id %}checked{% endif %} required>
+                                                        <label class="form-check-label" for="utm-sample-{{ forloop.counter }}">
+                                                            {{ sample.label }}: {{ sample.grid_zone_designator }} / E{{ sample.easting }} / N{{ sample.northing }}
+                                                        </label>
+                                                    </div>
+                                                {% endfor %}
+                                                {% if utm_sample_error %}<div class="alert alert-danger py-2">{{ utm_sample_error }}</div>{% endif %}
+                                                <button type="submit" class="btn btn-primary mt-3">選んだサンプルをGoogleマップで確認</button>
+                                            </form>
+                                        </div>
 
-                                        <form method="post">
-                                            {% csrf_token %}
-                                            <input type="hidden" name="action" value="utm_to_map">
-                                            {% for error in utm_to_map_form.non_field_errors %}
-                                                <div class="alert alert-danger py-2">{{ error }}</div>
-                                            {% endfor %}
-                                            {% for field in utm_to_map_form %}
-                                                <div class="mb-3">
-                                                    <label for="{{ field.id_for_label }}" class="form-label">{{ field.label }}</label>
-                                                    {{ field }}
-                                                    {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
-                                                    {% for error in field.errors %}
-                                                        <div class="invalid-feedback d-block">{{ error }}</div>
-                                                    {% endfor %}
-                                                </div>
-                                            {% endfor %}
-                                            <button type="submit" class="btn btn-primary">Googleマップで位置を確認</button>
-                                        </form>
+                                        <div id="utm-manual-mode-panel" {% if utm_input_mode != 'manual' %}hidden{% endif %}>
+                                            <h2 class="h5">UTM座標を入力または読み上げる</h2>
+                                            <p class="small">
+                                                ゾーン、E、Nの順に、英字名と数字を一字ずつ読み上げます。例：
+                                                「ごよんエス、イー ゼロ さん はち ろく よん さん はち、エヌ さん きゅう よん ろく はち ゼロ はち」
+                                                （54S / E0386438 / N3946808）
+                                            </p>
+                                            <button type="button" class="btn btn-outline-primary btn-sm mb-2"
+                                                    id="utm-speech-start">
+                                                <i class="fas fa-microphone" aria-hidden="true"></i>
+                                                UTM座標を読み上げる
+                                            </button>
+                                            <p id="utm-speech-status" class="small mb-1" aria-live="polite">
+                                                音声入力を使わず、座標を直接入力することもできます。
+                                            </p>
+                                            <p class="small text-muted" id="utm-speech-transcript"></p>
+
+                                            <form method="post">
+                                                {% csrf_token %}
+                                                <input type="hidden" name="action" value="utm_to_map">
+                                                <input type="hidden" name="utm_input_mode" value="manual">
+                                                {% for error in utm_to_map_form.non_field_errors %}
+                                                    <div class="alert alert-danger py-2">{{ error }}</div>
+                                                {% endfor %}
+                                                {% for field in utm_to_map_form %}
+                                                    <div class="mb-3">
+                                                        <label for="{{ field.id_for_label }}" class="form-label">{{ field.label }}</label>
+                                                        {{ field }}
+                                                        {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+                                                        {% for error in field.errors %}
+                                                            <div class="invalid-feedback d-block">{{ error }}</div>
+                                                        {% endfor %}
+                                                    </div>
+                                                {% endfor %}
+                                                <button type="submit" class="btn btn-primary">入力したUTM座標をGoogleマップで確認</button>
+                                            </form>
+                                        </div>
                                     </div>
                                 </div>
 

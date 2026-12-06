@@ -2363,18 +2363,17 @@ class AssociatePictureAndLandView(ListView):
         context = super().get_context_data(**kwargs)
         context["photo_spots"] = self.get_dummy_photo_spots()
         context["utm_samples"] = self.get_utm_samples()
-        context["select_default_utm_sample"] = self.request.method == "GET"
-        if "utm_to_map_form" not in context:
-            initial = {}
-            if context["select_default_utm_sample"] and context["utm_samples"]:
-                initial = {
-                    "grid_zone_designator": context["utm_samples"][0][
-                        "grid_zone_designator"
-                    ],
-                    "easting": context["utm_samples"][0]["easting"],
-                    "northing": context["utm_samples"][0]["northing"],
-                }
-            context["utm_to_map_form"] = UtmToMapForm(initial=initial)
+        context.setdefault(
+            "utm_input_mode",
+            self.request.POST.get("utm_input_mode", "sample"),
+        )
+        selected_sample_id = context.get("selected_utm_sample_id")
+        if selected_sample_id is None:
+            selected_sample_id = self.request.POST.get("utm_sample_id")
+        if selected_sample_id is None and context["utm_samples"]:
+            selected_sample_id = context["utm_samples"][0]["id"]
+        context["selected_utm_sample_id"] = selected_sample_id
+        context.setdefault("utm_to_map_form", UtmToMapForm())
         context.setdefault("geographic_to_utm_form", GeographicToUtmForm())
         context.setdefault("active_tab", "photo")
         return context
@@ -2427,12 +2426,39 @@ class AssociatePictureAndLandView(ListView):
     def post(self, request, *args, **kwargs):
         self.object_list = self.get_queryset()
         action = request.POST.get("action")
-        if action == "utm_to_map":
-            form = UtmToMapForm(request.POST)
+        if action in {"utm_to_map", "utm_sample_to_map"}:
+            is_sample_action = action == "utm_sample_to_map"
+            selected_sample_id = request.POST.get("utm_sample_id")
+            selected_sample = next(
+                (
+                    sample
+                    for sample in self.get_utm_samples()
+                    if sample["id"] == selected_sample_id
+                ),
+                None,
+            )
+            if is_sample_action and selected_sample:
+                form_data = {
+                    "grid_zone_designator": selected_sample["grid_zone_designator"],
+                    "easting": selected_sample["easting"],
+                    "northing": selected_sample["northing"],
+                }
+                form = UtmToMapForm(form_data)
+                manual_form = UtmToMapForm()
+            elif is_sample_action:
+                form = UtmToMapForm({})
+                manual_form = UtmToMapForm()
+            else:
+                form = UtmToMapForm(request.POST)
+                manual_form = form
             context = self.get_context_data(
-                utm_to_map_form=form,
+                utm_to_map_form=manual_form,
+                selected_utm_sample_id=selected_sample_id,
+                utm_input_mode="sample" if is_sample_action else "manual",
                 active_tab="utm",
             )
+            if is_sample_action and selected_sample is None:
+                context["utm_sample_error"] = "サンプルを選択してください。"
             if form.is_valid():
                 try:
                     grid_zone_designator = form.cleaned_data["grid_zone_designator"]
@@ -2449,10 +2475,13 @@ class AssociatePictureAndLandView(ListView):
                     if expected_grid_zone != grid_zone_designator:
                         raise ValueError("grid zone designator does not match")
                 except ValueError:
-                    form.add_error(
-                        None,
-                        "グリッドゾーン指定と座標値の組み合わせを確認してください。",
+                    error_message = (
+                        "グリッドゾーン指定と座標値の組み合わせを確認してください。"
                     )
+                    if is_sample_action:
+                        context["utm_sample_error"] = error_message
+                    else:
+                        form.add_error(None, error_message)
                 else:
                     google_coordinate = GoogleMapsCoord(
                         latitude=geographic_coordinate.latitude,

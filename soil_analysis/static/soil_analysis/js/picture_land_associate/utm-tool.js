@@ -1,35 +1,22 @@
 (() => {
-    const sampleRadios = document.querySelectorAll('[name="utm_sample"]');
+    const inputModeRadios = document.querySelectorAll('[name="utm_input_mode"]');
+    const sampleModePanel = document.getElementById("utm-sample-mode-panel");
+    const manualModePanel = document.getElementById("utm-manual-mode-panel");
     const gridZoneInput = document.getElementById("id_grid_zone_designator");
     const eastingInput = document.getElementById("id_easting");
     const northingInput = document.getElementById("id_northing");
 
-    const clearSampleSelection = () => {
-        sampleRadios.forEach((radio) => {
-            radio.checked = false;
-        });
+    const updateInputMode = () => {
+        const selectedMode = document.querySelector('[name="utm_input_mode"]:checked');
+        const mode = selectedMode ? selectedMode.value : "sample";
+        sampleModePanel.hidden = mode !== "sample";
+        manualModePanel.hidden = mode !== "manual";
     };
 
-    const applySample = (radio) => {
-        gridZoneInput.value = radio.dataset.gridZone;
-        eastingInput.value = radio.dataset.easting;
-        northingInput.value = radio.dataset.northing;
-    };
-
-    sampleRadios.forEach((radio) => {
-        radio.addEventListener("change", () => applySample(radio));
+    inputModeRadios.forEach((radio) => {
+        radio.addEventListener("change", updateInputMode);
     });
-
-    const selectedSample = document.querySelector('[name="utm_sample"]:checked');
-    if (selectedSample && gridZoneInput && eastingInput && northingInput) {
-        applySample(selectedSample);
-    }
-
-    [gridZoneInput, eastingInput, northingInput].forEach((input) => {
-        if (input) {
-            input.addEventListener("input", clearSampleSelection);
-        }
-    });
+    updateInputMode();
 
     const startButton = document.getElementById("utm-speech-start");
     const status = document.getElementById("utm-speech-status");
@@ -155,7 +142,6 @@
             gridZoneInput.value = coordinate.gridZone;
             eastingInput.value = coordinate.easting;
             northingInput.value = coordinate.northing;
-            clearSampleSelection();
             status.textContent = "座標を入力欄に反映しました。値を確認・修正してから変換してください。";
         });
 

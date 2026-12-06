@@ -33,15 +33,16 @@ class UtmCoordinateToolViewTest(TestCase):
             [sample["label"] for sample in response.context["utm_samples"]],
             ["東京タワー", "富士山頂", "金閣寺", "原爆ドーム"],
         )
-        self.assertEqual(
-            response.context["utm_to_map_form"].initial["grid_zone_designator"], "54S"
-        )
+        self.assertEqual(response.context["utm_input_mode"], "sample")
+        self.assertEqual(response.context["selected_utm_sample_id"], "landmark-1")
         html = response.content.decode()
         self.assertRegex(
             html,
-            r'<input[^>]+name="utm_sample"[^>]+checked(?:\s|>)',
+            r'<input[^>]+name="utm_sample_id"[^>]+checked(?:\s|>)',
         )
         self.assertNotRegex(html, r'<input[^>]+name="photo_spot"[^>]+checked')
+        self.assertIn('id="utm-sample-mode-panel"', html)
+        self.assertIn('id="utm-manual-mode-panel" hidden', html)
 
     @patch(
         "soil_analysis.views.AssociatePictureAndLandView.get_queryset", return_value=[]
@@ -97,7 +98,29 @@ class UtmCoordinateToolViewTest(TestCase):
         self.assertAlmostEqual(longitude, expected.longitude, places=6)
         self.assertIn("google.com/maps/search/", result["map_url"])
         self.assertEqual(response.context["active_tab"], "utm")
-        self.assertFalse(response.context["select_default_utm_sample"])
+        self.assertEqual(response.context["utm_input_mode"], "manual")
+
+    def test_selected_landmark_sample_converts_without_manual_coordinates(self):
+        """
+        シナリオ:
+        - 入力: 東京タワーのランドマークサンプルを選択した状態。
+        - 操作: 選択したサンプルをGoogleマップで確認する。
+        - 期待値: サーバー側でサンプル座標を解決し、手入力フォームを空のまま表示する。
+        """
+        response = self.client.post(
+            self.url,
+            {"action": "utm_sample_to_map", "utm_sample_id": "landmark-1"},
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["utm_input_mode"], "sample")
+        self.assertEqual(response.context["selected_utm_sample_id"], "landmark-1")
+        result = response.context["utm_to_map_result"]
+        latitude, longitude = map(float, result["coordinate"].split(","))
+        self.assertAlmostEqual(latitude, 35.6586, places=5)
+        self.assertAlmostEqual(longitude, 139.7454, places=5)
+        self.assertFalse(response.context["utm_to_map_form"].is_bound)
+        self.assertIn('id="utm-manual-mode-panel" hidden', response.content.decode())
 
     def test_google_maps_coordinate_converts_to_utm(self):
         """
