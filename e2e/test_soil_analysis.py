@@ -213,13 +213,19 @@ def check_picture_land_association(page, live_server, data):
     )
 
     page.goto(live_server.url + "/soil_analysis/picture/land/associate")
-    expect(page.locator(".list-group-item")).to_have_count(4)
+    expect(page.locator("#land-page-size")).to_have_value("10")
+    expect(page.locator(".list-group-item")).to_have_count(10)
     for land in data["association_lands"]:
         expect(page.get_by_text(land.name, exact=False)).to_be_visible()
-    page.get_by_role("link", name="次へ").click()
-    expect(page.locator(".list-group-item")).to_have_count(3)
-    page.get_by_role("link", name="前へ").click()
-    expect(page.locator(".list-group-item")).to_have_count(4)
+    page.locator(".pagination a.page-link").first.click()
+    page_two_count = page.locator(".list-group-item").count()
+    assert 0 < page_two_count <= 10
+    page.locator('.pagination a[href*="page=1"]').click()
+    expect(page.locator(".list-group-item")).to_have_count(10)
+    page.locator("#land-page-size").select_option("25")
+    page.locator("#land-page-size-form button[type='submit']").click()
+    expect(page.locator("#land-page-size")).to_have_value("25")
+    assert page.locator(".list-group-item").count() > 10
 
     for index, coordinate in enumerate(photo_coordinates, start=1):
         expect(
@@ -277,6 +283,16 @@ def test_soil_analysis_pages(live_server, e2e_data):
         )
         for index, center in enumerate(association_land_centers, start=1)
     ]
+    for index in range(10):
+        Land.objects.create(
+            name=f"Pagination test field {index + 1}",
+            jma_city=data["city"],
+            center=f"36.{index:06d},139.{index:06d}",
+            area=11.0,
+            company=data["company"],
+            cultivation_type=data["cultivation"],
+            owner=data["land"].owner,
+        )
     cases = [
         ("/soil_analysis/soil-map/municipality/01234", "page", 200, False),
         ("/soil_analysis/chemical/association/field_row/0", "page", 200, False),

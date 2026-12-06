@@ -31,11 +31,10 @@
                 このページでは「写真の位置に最も近い圃場を紐づける」機能を提供することに注力し、写真アップロード機能ではなく、あらかじめ設定した撮影位置から選択する方式を採用しています。これにより、位置情報のずれによる誤った紐づけを防ぎ、正確な圃場管理を実現します。</p>
         </div>
 
-        <form method="post">
-            {% csrf_token %}
-
-            <div class="row mb-4">
-                <div class="col-md-6">
+        <div class="row mb-4">
+            <div class="col-md-6">
+                <form method="post">
+                    {% csrf_token %}
                     <h3>写真（撮影位置）一覧</h3>
                     {% for photo_spot in photo_spots %}
                         <div class="form-check">
@@ -47,40 +46,48 @@
                             </label>
                         </div>
                     {% endfor %}
-                </div>
-
-                <div class="col-md-6">
-                    <h3>圃場一覧</h3>
-                    <div class="list-group">
-                        {% for land in land_list %}
-                            <div class="list-group-item">
-                                {{ land.name }} {{ land.to_google.to_str }}
-                            </div>
-                        {% endfor %}
-                    </div>
-                    {% if is_paginated %}
-                        <nav aria-label="圃場一覧のページ" class="mt-2">
-                            <ul class="pagination pagination-sm mb-0">
-                                {% if page_obj.has_previous %}
-                                    <li class="page-item">
-                                        <a class="page-link" href="?page={{ page_obj.previous_page_number }}">前へ</a>
-                                    </li>
-                                {% endif %}
-                                <li class="page-item disabled">
-                                    <span class="page-link">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
-                                </li>
-                                {% if page_obj.has_next %}
-                                    <li class="page-item">
-                                        <a class="page-link" href="?page={{ page_obj.next_page_number }}">次へ</a>
-                                    </li>
-                                {% endif %}
-                            </ul>
-                        </nav>
-                    {% endif %}
-                </div>
+                    <button type="submit" class="btn btn-primary">最も近い圃場を特定</button>
+                </form>
             </div>
 
-            <button type="submit" class="btn btn-primary">最も近い圃場を特定</button>
-        </form>
+            <div class="col-md-6">
+                <h3>圃場一覧</h3>
+                <form id="land-page-size-form" method="get" class="d-flex align-items-center gap-2 mb-2">
+                    <label for="land-page-size" class="form-label mb-0">表示件数</label>
+                    <select id="land-page-size" name="page_size" class="form-select form-select-sm w-auto">
+                        {% for page_size in page_size_options %}
+                            <option value="{{ page_size }}" {% if page_size == selected_page_size %}selected{% endif %}>{{ page_size }}件</option>
+                        {% endfor %}
+                    </select>
+                    <button type="submit" class="btn btn-outline-secondary btn-sm">変更</button>
+                </form>
+                <div class="list-group">
+                    {% for land in land_list %}
+                        <div class="list-group-item">
+                            {{ land.name }} {{ land.to_google.to_str }}
+                        </div>
+                    {% endfor %}
+                </div>
+                {% if is_paginated %}
+                    <nav aria-label="圃場一覧のページ" class="mt-2">
+                        <ul class="pagination pagination-sm mb-0">
+                            {% if page_obj.has_previous %}
+                                <li class="page-item">
+                                    <a class="page-link" href="?page_size={{ page_obj.paginator.per_page }}&amp;page={{ page_obj.previous_page_number }}">前へ</a>
+                                </li>
+                            {% endif %}
+                            <li class="page-item disabled">
+                                <span class="page-link">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+                            </li>
+                            {% if page_obj.has_next %}
+                                <li class="page-item">
+                                    <a class="page-link" href="?page_size={{ page_obj.paginator.per_page }}&amp;page={{ page_obj.next_page_number }}">次へ</a>
+                                </li>
+                            {% endif %}
+                        </ul>
+                    </nav>
+                {% endif %}
+            </div>
+        </div>
     </div>
 {% endblock %}

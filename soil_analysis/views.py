@@ -2333,7 +2333,16 @@ class AssociatePictureAndLandView(ListView):
     template_name = "soil_analysis/picture_land_associate/form.html"
     context_object_name = "land_list"
     success_url = reverse_lazy("soil:associate_picture_and_land_result")
-    paginate_by = 4
+    paginate_by = 10
+    page_size_options = (10, 25, 50)
+
+    def get_paginate_by(self, queryset):
+        try:
+            page_size = int(self.request.GET.get("page_size", self.paginate_by))
+        except (TypeError, ValueError):
+            return self.paginate_by
+
+        return page_size if page_size in self.page_size_options else self.paginate_by
 
     def get_queryset(self):
         return Land.objects.all().order_by(
@@ -2361,6 +2370,8 @@ class AssociatePictureAndLandView(ListView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["photo_spots"] = self.get_dummy_photo_spots()
+        context["page_size_options"] = self.page_size_options
+        context["selected_page_size"] = self.get_paginate_by(self.object_list)
         return context
 
     def post(self, request, *args, **kwargs):
