@@ -66,25 +66,17 @@ https://github.com/duri0214/portfolio/blob/master/soil_analysis/domain/service/u
 
 ![東京タワーなどのUTMサンプルを選択できる座標変換画面](https://qiita-image-store.s3.ap-northeast-1.amazonaws.com/0/94562/aa220d6f-66cc-4d6f-a3a6-af2965fb87a6.png)
 
-*UTM座標ツールのサンプル選択画面*
-
 東京タワーのサンプルを選んで変換すると、緯度・経度とGoogleマップでピンを表示するリンクが現れます。
 
 ![東京タワーのUTMサンプルを緯度・経度に変換した結果](https://qiita-image-store.s3.ap-northeast-1.amazonaws.com/0/94562/b483482c-c32f-43e9-b6fe-56f31abb385d.png)
-
-*サンプルUTM座標の変換結果*
 
 GPSウォッチの座標を使うモードでは手入力のほか、音声入力にも対応します。認識した値を確認・修正してから変換できます。音声認識が利用できない環境では手入力を使います。
 
 ![グリッドゾーンと東距・北距の入力欄および音声入力ボタン](https://qiita-image-store.s3.ap-northeast-1.amazonaws.com/0/94562/3115e5da-1fdb-47f2-85ce-b2b924992d39.png)
 
-*UTM座標の手入力・音声入力画面*
-
 逆にGoogleマップからコピーした「緯度, 経度」を貼り付けると、機器へ転記できるグリッドゾーンと東距・北距を表示できます。
 
 ![緯度・経度をUTMグリッドゾーンと東距・北距に変換した結果](https://qiita-image-store.s3.ap-northeast-1.amazonaws.com/0/94562/721c5aed-443e-40c7-b4e7-033bb58d53f1.png)
-
-*緯度・経度からUTMへの変換結果*
 
 写真タブでは撮影地点から最寄りの登録圃場を探します。代表圃場の仮座標が海上を指していた問題は、都道府県庁所在地の代表点を用いたサンプルと明示する修正で対応しました。サンプルは実在する圃場を示すものではありません。地図のピンが表示されても、入力座標や登録データの正しさは別途確かめる必要があります。
 
