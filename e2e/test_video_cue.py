@@ -48,14 +48,18 @@ def check_playback(page, context, live_server):
         "aria-current", "true"
     )
     expect(video).to_have_attribute("src", "/video_cue/e2e/media/highlight/")
+    page.locator("#toggle-play").click()
+    page.wait_for_function("!document.querySelector('#cue-video').paused")
+    page.locator("#toggle-play").click()
+    page.wait_for_function("document.querySelector('#cue-video').paused")
 
 
 @pytest.mark.django_db(transaction=True)
 def test_video_cue_pages(live_server, e2e_data):
     """シナリオ:
     - 入力: 対象アプリの URL とテストデータ。
-    - 処理: 録画詳細を開き、イベントを選択する。
-    - 期待値: 動画が読み込まれ、該当位置へ移動する。
+    - 処理: 録画詳細でイベントを選択し、再生と停止を行う。
+    - 期待値: 該当位置へ移動し、再生・停止が切り替わる。
     """
     data = e2e_data
     cases = [
