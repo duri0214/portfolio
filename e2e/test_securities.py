@@ -43,12 +43,12 @@ def check_document_search(page, context, live_server):
     expect(second).to_be_visible()
     search.fill("e00001")
     expect(first).to_be_visible()
-    expect(second).to_have_class("d-none")
+    expect(second).to_be_hidden()
     search.fill("一致しない")
-    expect(page.locator("#document-search-empty")).not_to_have_class("d-none")
+    expect(page.locator("#document-search-empty")).to_be_visible()
     search.clear()
     expect(first).to_be_visible()
-    expect(second).not_to_have_class("d-none")
+    expect(second).to_be_visible()
 
 
 @pytest.mark.django_db(transaction=True)
@@ -56,7 +56,7 @@ def test_securities_pages(live_server, e2e_data):
     """シナリオ:
     - 入力: 対象アプリの URL とテストデータ。
     - 処理: 画面を開き、書類一覧の検索欄を操作する。
-    - 期待値: 非表示クラスが一致しない行に設定され、検索解除で外れる。
+    - 期待値: 一致しない行が非表示となり、検索解除で再表示される。
     """
     data = e2e_data
     cases = [

@@ -4,6 +4,8 @@
 
 画面 URL と期待 HTTP 状態は各 `test_<アプリ>.py` の `cases` を参照する。`test_url_coverage.py` は API 専用アプリを除きアプリに画面テストファイルがあること、`exercise` は Django 管理画面を除く URL パターンについてテスト内でアクセスしたか `django_routes` に明示したことを確認する。`django_routes` は別途 Django テストで確認する非画面 URL の名前または具体的なパスであり、そのテストが存在・成功することは `exercise` 自体では保証しない。これらは各画面の認証状態や操作の網羅を意味しない。
 
+`exercise` では Bootstrap 5.3.0 の CSS と JavaScript を `fixtures/` の固定コピーで返し、その他の外部通信を遮断する。コピーはテンプレートの SRI と照合済みで、ライセンスは同ディレクトリに置く。独立したブラウザテストでは引き続き外部通信を遮断する。外部フォントやアイコンは固定していないため、実環境と描画が完全に一致するわけではない。
+
 | 対象 | 画面・応答 | 追加の操作・権限確認 | 未確認 |
 | --- | --- | --- | --- |
 | accounts | 登録・認証 URL | 仮登録・認証、ログイン失敗・成功、ログアウト | 実メール送信 |
@@ -12,8 +14,8 @@
 | taxonomy | 分類画面、非画面 URL は taxonomy/tests | 品種登録・編集・削除、候補画面の権限別導線 | 候補の生成・承認操作 |
 | video_cue | 録画画面、非画面 URL は video_cue/tests.py | 権限別閲覧、固定動画のイベント選択・再生・停止・速度・位置変更 | 複数イベント間の移動 |
 | welfare_services | 施設・空き状況 | 空き状況の登録と同月の更新 | 入力エラー、外部データ取得 |
-| securities | 画面の cases、予約 URL は securities/tests.py | 書類検索の非表示クラス切替 | 外部 Bootstrap 読込時の実際の非表示、予約操作 |
-| bank | 画面の cases、非画面 URL は bank/tests.py | 口座登録と一覧反映 | CSV 取込、認証・権限別状態 |
+| securities | 画面の cases、予約 URL は securities/tests.py | 書類検索と行の表示・非表示 | 予約操作 |
+| bank | 画面の cases、非画面 URL は bank/tests.py | 手入力・CSV による口座登録と一覧反映 | 認証・権限別状態 |
 | linebot_engine | API のみ、linebot_engine/tests.py で確認 | 画面なし | POST の振る舞い |
 | soil_analysis | 画面の cases、非画面 URL は soil_analysis/tests | 地図管理の権限別導線、定型コメントの登録・編集・削除 | その他の主要フォーム操作 |
 | gmarker | 画面の cases、非画面応答は Django テスト | 中心座標の登録と再表示 | 地図・候補検索操作 |
@@ -27,4 +29,4 @@
 | apache_access | 画面の cases | 固定データによる権限別表示、取得失敗の説明 | 実ログ取得 |
 | usa_research | 画面の cases | 決算登録・一覧反映・詳細遷移、未認証時のログイン遷移 | 他の決算入力条件 |
 
-画像比較は未実施。実行環境の固定と安定性を評価して必要な画面を選ぶ。テストの実行方法と時間はルート README を参照する。
+画像比較は未実施。フォントなどの実行環境の固定と安定性を評価して必要な画面を選ぶ。テストの実行方法と時間はルート README を参照する。
