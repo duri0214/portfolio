@@ -6,58 +6,252 @@
         <nav style="--bs-breadcrumb-divider: '>';" aria-label="breadcrumb">
             <ol class="breadcrumb">
                 <li class="breadcrumb-item"><a href="{% url 'soil:home' %}">Home</a></li>
-                <li class="breadcrumb-item active" aria-current="page">Picture Land Associate</li>
+                <li class="breadcrumb-item active" aria-current="page">写真と圃場の位置ツール</li>
             </ol>
         </nav>
-        <h1>写真と圃場の自動紐づけ</h1>
+        <h1>写真と圃場の位置ツール</h1>
 
-        <div class="alert alert-info mb-4">
-            <p><strong>📸 写真のGPS位置情報について</strong></p>
-            <p>
-                スマートフォンで撮影した写真のGPS情報は以下の理由により実際の位置から最大100m程度ずれることがあります：</p>
-            <ul>
-                <li>GPS技術自体の精度限界（一般的に5〜10m、条件によってはそれ以上）</li>
-                <li>周囲の建物、樹木、地形による信号の遮断や反射</li>
-                <li>天候や大気条件による信号品質の低下</li>
-                <li>利用可能な衛星の数や配置</li>
-                <li>スマートフォンのGPSチップやアンテナの性能差</li>
-            </ul>
-            <p>さらに、このずれは一定方向や距離ではなくランダム要素を含むため、単純な補正が困難です。</p>
-            <p>
-                このページでは「写真の位置に最も近い圃場を紐づける」機能を提供することに注力し、写真アップロード機能ではなく、あらかじめ設定した撮影位置から選択する方式を採用しています。これにより、位置情報のずれによる誤った紐づけを防ぎ、正確な圃場管理を実現します。</p>
-        </div>
+        <ul class="nav nav-tabs mb-4" id="location-tool-tabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link {% if active_tab == 'photo' %}active{% endif %}"
+                        id="photo-tab" data-bs-toggle="tab" data-bs-target="#photo-panel"
+                        type="button" role="tab" aria-controls="photo-panel"
+                        aria-selected="{% if active_tab == 'photo' %}true{% else %}false{% endif %}">
+                    写真から圃場を探す
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link {% if active_tab == 'utm' %}active{% endif %}"
+                        id="utm-tab" data-bs-toggle="tab" data-bs-target="#utm-panel"
+                        type="button" role="tab" aria-controls="utm-panel"
+                        aria-selected="{% if active_tab == 'utm' %}true{% else %}false{% endif %}">
+                    UTM座標を使う
+                </button>
+            </li>
+        </ul>
 
-        <form method="post">
-            {% csrf_token %}
-
-            <div class="row mb-4">
-                <div class="col-md-6">
-                    <h3>写真（撮影位置）一覧</h3>
-                    {% for photo_spot in photo_spots %}
-                        <div class="form-check">
-                            <input class="form-check-input" type="radio" name="photo_spot"
-                                   id="photo_spot_{{ forloop.counter }}"
-                                   value="{{ forloop.counter0 }}">
-                            <label class="form-check-label" for="photo_spot_{{ forloop.counter }}">
-                                座標 {{ forloop.counter }}: {{ photo_spot.to_google.to_str }}
-                            </label>
-                        </div>
-                    {% endfor %}
+        <div class="tab-content" id="location-tool-tab-content">
+            <section class="tab-pane fade {% if active_tab == 'photo' %}show active{% endif %}"
+                     id="photo-panel" role="tabpanel" aria-labelledby="photo-tab" tabindex="0">
+                <div class="alert alert-info mb-4">
+                    <p><strong>📸 写真のGPS位置情報について</strong></p>
+                    <p>スマートフォンで撮影した写真のGPS情報は、GPSの精度や周囲の建物・樹木・地形、天候、利用可能な衛星の数などにより、実際の位置からずれることがあります。</p>
+                    <p>このページでは写真をアップロードせず、あらかじめ設定した撮影位置から選択して最も近い圃場を探します。</p>
                 </div>
 
-                <div class="col-md-6">
-                    <h3>圃場一覧</h3>
-                    <div class="list-group">
-                        {% for land in land_list %}
-                            <div class="list-group-item">
-                                {{ land.name }} {{ land.to_google.to_str }}
+                <form method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="associate">
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <h2 class="h4">写真（撮影位置）一覧</h2>
+                            {% for photo_spot in photo_spots %}
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="photo_spot"
+                                           id="photo_spot_{{ forloop.counter }}"
+                                           value="{{ forloop.counter0 }}">
+                                    <label class="form-check-label" for="photo_spot_{{ forloop.counter }}">
+                                        座標 {{ forloop.counter }}: {{ photo_spot.to_google.to_str }}
+                                    </label>
+                                </div>
+                            {% endfor %}
+                        </div>
+                        <div class="col-md-6">
+                            <h2 class="h4">圃場一覧</h2>
+                            <div class="list-group">
+                                {% for land in land_list %}
+                                    <div class="list-group-item">{{ land.name }} {{ land.to_google.to_str }}</div>
+                                {% endfor %}
                             </div>
-                        {% endfor %}
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary">最も近い圃場を特定</button>
+                </form>
+            </section>
+
+            <section class="tab-pane fade {% if active_tab == 'utm' %}show active{% endif %}"
+                     id="utm-panel" role="tabpanel" aria-labelledby="utm-tab" tabindex="0">
+                <div class="alert alert-info">
+                    <strong>WGS84のUTM座標と緯度・経度を相互変換できます。</strong>
+                    GPS機器に表示されたグリッドゾーン指定とE・Nの値を入力してください。座標の値はメートル単位です。
+                    グリッドゾーン指定の末尾は緯度帯です。たとえば日本の53Sは北半球の緯度帯Sを表します。
+                </div>
+
+                <div class="row g-4">
+                    <div class="col-lg-7">
+                        <div class="card h-100">
+                            <div class="card-header">GPSウォッチのUTM → Googleマップ</div>
+                            <div class="card-body">
+                                <div class="row g-3 align-items-start">
+                                    <div class="col-md-4 text-center">
+                                        <figure class="m-0">
+                                            <svg viewBox="0 0 150 230" class="img-fluid" role="img"
+                                                 aria-labelledby="gps-watch-title gps-watch-description">
+                                                <title id="gps-watch-title">UTM座標を表示するGPSウォッチ</title>
+                                                <desc id="gps-watch-description">グリッドゾーン指定、E、Nが表示されたGPSウォッチのイラスト</desc>
+                                                <rect x="50" y="2" width="50" height="48" rx="15" fill="#34495e"/>
+                                                <rect x="50" y="180" width="50" height="48" rx="15" fill="#34495e"/>
+                                                <rect x="24" y="37" width="102" height="158" rx="28" fill="#263238" stroke="#607d8b" stroke-width="5"/>
+                                                <rect x="36" y="55" width="78" height="122" rx="12" fill="#d9f2e6"/>
+                                                <text x="75" y="79" text-anchor="middle" font-size="12" font-weight="bold" fill="#173d2b">GPS / UTM</text>
+                                                <text x="75" y="104" text-anchor="middle" font-size="13" fill="#173d2b">{{ utm_samples.0.grid_zone_designator }}</text>
+                                                <text x="75" y="130" text-anchor="middle" font-size="10" fill="#173d2b">E {{ utm_samples.0.easting }}</text>
+                                                <text x="75" y="151" text-anchor="middle" font-size="10" fill="#173d2b">N {{ utm_samples.0.northing }}</text>
+                                            </svg>
+                                            <figcaption class="small text-muted mt-2">GPSウォッチの表示イメージ</figcaption>
+                                        </figure>
+                                    </div>
+                                    <div class="col-md-8">
+                                        <div class="mb-3" role="radiogroup" aria-label="UTM座標の入力方法">
+                                            <div class="form-check form-check-inline">
+                                                <input class="form-check-input" type="radio" name="utm_input_mode"
+                                                       id="utm-mode-sample" value="sample"
+                                                       {% if utm_input_mode == 'sample' %}checked{% endif %}>
+                                                <label class="form-check-label" for="utm-mode-sample">サンプルの座標を使う</label>
+                                            </div>
+                                            <div class="form-check form-check-inline">
+                                                <input class="form-check-input" type="radio" name="utm_input_mode"
+                                                       id="utm-mode-manual" value="manual"
+                                                       {% if utm_input_mode == 'manual' %}checked{% endif %}>
+                                                <label class="form-check-label" for="utm-mode-manual">GPSウォッチの座標を使う</label>
+                                            </div>
+                                        </div>
+
+                                        <div id="utm-sample-mode-panel" {% if utm_input_mode != 'sample' %}hidden{% endif %}>
+                                            <form method="post">
+                                                {% csrf_token %}
+                                                <input type="hidden" name="action" value="utm_sample_to_map">
+                                                <input type="hidden" name="utm_input_mode" value="sample">
+                                                {% for sample in utm_samples %}
+                                                    <div class="form-check">
+                                                        <input class="form-check-input" type="radio" name="utm_sample_id"
+                                                               id="utm-sample-{{ forloop.counter }}" value="{{ sample.id }}"
+                                                               {% if sample.id == selected_utm_sample_id %}checked{% endif %} required>
+                                                        <label class="form-check-label" for="utm-sample-{{ forloop.counter }}">
+                                                            {{ sample.label }}: {{ sample.grid_zone_designator }} / E{{ sample.easting }} / N{{ sample.northing }}
+                                                        </label>
+                                                    </div>
+                                                {% endfor %}
+                                                {% if utm_sample_error %}<div class="alert alert-danger py-2">{{ utm_sample_error }}</div>{% endif %}
+                                                <button type="submit" class="btn btn-primary mt-3">選んだサンプルをGoogleマップで確認</button>
+                                            </form>
+                                        </div>
+
+                                        <div id="utm-manual-mode-panel" {% if utm_input_mode != 'manual' %}hidden{% endif %}>
+                                            <p class="small">
+                                                ゾーン、E、Nの順に、英字名と数字を一字ずつ読み上げます。例：
+                                                「ごよんエス、イー ゼロ さん はち ろく よん さん はち、エヌ さん きゅう よん ろく はち ゼロ はち」
+                                                （54S / E0386438 / N3946808）
+                                            </p>
+                                            <button type="button" class="btn btn-outline-primary btn-sm mb-2"
+                                                    id="utm-speech-start">
+                                                <i class="fas fa-microphone" aria-hidden="true"></i>
+                                                UTM座標を読み上げる
+                                            </button>
+                                            <p id="utm-speech-status" class="small mb-1 d-flex align-items-center" role="status" aria-live="polite">
+                                                <span id="utm-speech-indicator" class="utm-speech-indicator me-2" aria-hidden="true" hidden>
+                                                    <span></span><span></span><span></span>
+                                                </span>
+                                                <span id="utm-speech-status-badge" class="badge text-bg-danger me-2 utm-speech-status-badge" hidden></span>
+                                                <span id="utm-speech-status-message">音声入力を使わず、座標を直接入力することもできます。</span>
+                                            </p>
+                                            <p class="small text-muted" id="utm-speech-transcript"></p>
+
+                                            <form method="post">
+                                                {% csrf_token %}
+                                                <input type="hidden" name="action" value="utm_to_map">
+                                                <input type="hidden" name="utm_input_mode" value="manual">
+                                                {% for error in utm_to_map_form.non_field_errors %}
+                                                    <div class="alert alert-danger py-2">{{ error }}</div>
+                                                {% endfor %}
+                                                {% for field in utm_to_map_form %}
+                                                    <div class="mb-3">
+                                                        <label for="{{ field.id_for_label }}" class="form-label">{{ field.label }}</label>
+                                                        {{ field }}
+                                                        {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+                                                        {% for error in field.errors %}
+                                                            <div class="invalid-feedback d-block">{{ error }}</div>
+                                                        {% endfor %}
+                                                    </div>
+                                                {% endfor %}
+                                                <button type="submit" class="btn btn-primary">入力したUTM座標をGoogleマップで確認</button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {% if utm_to_map_result %}
+                                    <div id="utm-to-map-result" class="alert alert-success mt-4 mb-0" role="status" aria-live="polite">
+                                        <p class="fw-semibold mb-2">
+                                            {% if utm_input_mode == 'sample' %}
+                                                選択したサンプルをGoogleマップ向けに変換しました。
+                                            {% else %}
+                                                入力したUTM座標をGoogleマップ向けに変換しました。
+                                            {% endif %}
+                                        </p>
+                                        <p class="mb-2">変換した緯度・経度: <strong>{{ utm_to_map_result.coordinate }}</strong></p>
+                                        <a href="{{ utm_to_map_result.map_url }}" target="_blank" rel="noopener noreferrer"
+                                           class="btn btn-success btn-sm">Googleマップでピンを表示</a>
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-5">
+                        <div class="card h-100">
+                            <div class="card-header">Googleマップから座標を貼り付け → GPSウォッチ</div>
+                            <div class="card-body">
+                                <p>Googleマップで任意の場所を右クリックし、表示された座標をクリックしてコピーします。スマートフォンでは地図上を長押しして座標を表示してください。</p>
+                                <p class="small text-muted">コピーした「緯度, 経度」を貼り付けると、GPS機器へ転記するグリッドゾーン指定とE/Nを表示します。</p>
+                                <p>
+                                    <a href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer"
+                                       class="btn btn-outline-secondary btn-sm">Googleマップで場所を選ぶ</a>
+                                </p>
+                                <form method="post">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="action" value="geographic_to_utm">
+                                    {% for error in geographic_to_utm_form.non_field_errors %}
+                                        <div class="alert alert-danger py-2">{{ error }}</div>
+                                    {% endfor %}
+                                    {% for field in geographic_to_utm_form %}
+                                        <div class="mb-3">
+                                            <label for="{{ field.id_for_label }}" class="form-label">{{ field.label }}</label>
+                                            {{ field }}
+                                            {% for error in field.errors %}
+                                                <div class="invalid-feedback d-block">{{ error }}</div>
+                                            {% endfor %}
+                                        </div>
+                                    {% endfor %}
+                                    <button type="submit" class="btn btn-outline-primary">GPSウォッチ用UTMへ変換</button>
+                                </form>
+
+                                {% if geographic_to_utm_result %}
+                                    <div id="geographic-to-utm-result" class="alert alert-success mt-4" role="status" aria-live="polite">
+                                        <p class="fw-semibold">緯度・経度をGPSウォッチ用UTMに変換しました。次の値を機器へ転記してください。</p>
+                                        <strong>WGS84 UTM</strong>
+                                        <p class="mb-1">グリッドゾーン指定: <strong>{{ geographic_to_utm_result.grid_zone_designator }}</strong>（{{ geographic_to_utm_result.hemisphere_label }}）</p>
+                                        <p class="mb-1">E: {{ geographic_to_utm_result.easting }} m</p>
+                                        <p class="mb-0">N: {{ geographic_to_utm_result.northing }} m</p>
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
                     </div>
                 </div>
-            </div>
 
-            <button type="submit" class="btn btn-primary">最も近い圃場を特定</button>
-        </form>
+                <p class="small text-muted mt-3">
+                    音声認識はブラウザの機能を使います。ブラウザによっては音声がブラウザ提供のサービスへ送信される場合があります。音声認識が使えない場合やマイクを許可しない場合は、手入力できます。
+                </p>
+            </section>
+        </div>
     </div>
+{% endblock %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'soil_analysis/css/picture_land_associate/utm-tool.css' %}">
+{% endblock %}
+
+{% block extra_js %}
+    <script src="{% static 'soil_analysis/js/picture_land_associate/utm-tool.js' %}"></script>
 {% endblock %}

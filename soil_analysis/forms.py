@@ -2,6 +2,11 @@ from django import forms
 from django.contrib.auth import get_user_model
 from django.forms import ClearableFileInput
 
+from soil_analysis.domain.valueobject.utm import (
+    GeographicCoordinate,
+    UtmGridZoneDesignator,
+)
+
 from .models import (
     Company,
     CompanyCategory,
@@ -494,3 +499,81 @@ class LandLedgerCreateForm(forms.ModelForm):
                 )
 
         return cleaned_data
+
+
+class UtmToMapForm(forms.Form):
+    """GPS機器から読み取ったUTM座標を受け付けるフォーム。"""
+
+    grid_zone_designator = forms.CharField(
+        label="グリッドゾーン指定",
+        max_length=5,
+        initial="53S",
+        widget=forms.TextInput(
+            attrs={
+                "class": "form-control",
+                "placeholder": "例: 53S",
+                "autocapitalize": "characters",
+            }
+        ),
+    )
+    easting = forms.FloatField(
+        label="E（m）",
+        min_value=100000,
+        max_value=900000,
+        widget=forms.NumberInput(
+            attrs={"class": "form-control", "step": "any", "inputmode": "decimal"}
+        ),
+        help_text="Easting",
+    )
+    northing = forms.FloatField(
+        label="N（m）",
+        min_value=0,
+        max_value=10000000,
+        widget=forms.NumberInput(
+            attrs={"class": "form-control", "step": "any", "inputmode": "decimal"}
+        ),
+        help_text="Northing",
+    )
+
+    def clean_grid_zone_designator(self) -> UtmGridZoneDesignator:
+        value = self.cleaned_data["grid_zone_designator"]
+        try:
+            return UtmGridZoneDesignator.from_string(value)
+        except ValueError as error:
+            raise forms.ValidationError(
+                "ゾーン番号と緯度帯を入力してください（例: 53S）。"
+            ) from error
+
+
+class GeographicToUtmForm(forms.Form):
+    """Googleマップからコピーした「緯度, 経度」を受け付けるフォーム。"""
+
+    coordinates = forms.CharField(
+        label="緯度, 経度",
+        max_length=64,
+        widget=forms.TextInput(
+            attrs={
+                "class": "form-control",
+                "placeholder": "例: 35.6586, 139.7454",
+                "inputmode": "decimal",
+                "autocomplete": "off",
+            }
+        ),
+    )
+
+    def clean_coordinates(self) -> GeographicCoordinate:
+        value = self.cleaned_data["coordinates"].replace("，", ",")
+        parts = value.split(",")
+        if len(parts) != 2:
+            raise forms.ValidationError(
+                "Googleマップからコピーした「緯度, 経度」を貼り付けてください。"
+            )
+
+        try:
+            latitude = float(parts[0].strip())
+            longitude = float(parts[1].strip())
+            return GeographicCoordinate(longitude=longitude, latitude=latitude)
+        except ValueError as error:
+            raise forms.ValidationError(
+                "有効な緯度・経度を「緯度, 経度」の順に入力してください。"
+            ) from error

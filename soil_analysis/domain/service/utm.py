@@ -25,6 +25,26 @@ def to_utm(coordinate: GeographicCoordinate, zone: UtmZone) -> UtmCoordinate:
     return UtmCoordinate(easting, northing, zone)
 
 
+def zone_for_coordinate(coordinate: GeographicCoordinate) -> UtmZone:
+    """経度からUTMゾーンを選び、緯度から半球を決める。"""
+    longitude = coordinate.longitude
+    latitude = coordinate.latitude
+    if 56 <= latitude < 64 and 3 <= longitude < 12:
+        number = 32
+    elif 72 <= latitude <= 84 and 0 <= longitude < 42:
+        if longitude < 9:
+            number = 31
+        elif longitude < 21:
+            number = 33
+        elif longitude < 33:
+            number = 35
+        else:
+            number = 37
+    else:
+        number = min(60, int((longitude + 180) // 6) + 1)
+    return UtmZone(number, latitude >= 0)
+
+
 def from_utm(coordinate: UtmCoordinate) -> GeographicCoordinate:
     """WGS84 UTM座標を緯度経度に変換する。"""
     longitude, latitude = _transformer(coordinate.zone).transform(
