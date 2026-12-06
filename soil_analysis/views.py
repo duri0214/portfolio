@@ -7,6 +7,7 @@ import re
 import shutil
 import xml.etree.ElementTree as et
 from pathlib import Path
+from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
@@ -99,6 +100,7 @@ from soil_analysis.domain.service.shape_import_job import (
     ShapeImportJobService,
 )
 from soil_analysis.domain.service.photo_processing import PhotoProcessingService
+from soil_analysis.domain.service.utm import from_utm, to_utm, zone_for_coordinate
 from soil_analysis.domain.service.land_review_comment_generation import (
     LandReviewCommentGenerationService,
 )
@@ -106,6 +108,11 @@ from soil_analysis.domain.dataprovider.land_review_comment_generator import (
     LandReviewCommentGenerationError,
 )
 from soil_analysis.domain.valueobject.photo_processing.photo_spot import PhotoSpot
+from soil_analysis.domain.valueobject.utm import (
+    GeographicCoordinate,
+    UtmCoordinate,
+    UtmGridZoneDesignator,
+)
 from soil_analysis.domain.valueobject.report.chemical_assessment import (
     ChemicalAssessmentVO,
 )
@@ -130,6 +137,8 @@ from soil_analysis.forms import (
     LandReviewTemplateForm,
     MunicipalityBoundaryUploadForm,
     SoilMapUploadForm,
+    GeographicToUtmForm,
+    UtmToMapForm,
 )
 from soil_analysis.models import (
     Company,
@@ -2353,9 +2362,124 @@ class AssociatePictureAndLandView(ListView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["photo_spots"] = self.get_dummy_photo_spots()
+        context.setdefault("utm_to_map_form", UtmToMapForm())
+        context.setdefault("geographic_to_utm_form", GeographicToUtmForm())
+        context.setdefault("active_tab", "photo")
+        context["utm_samples"] = self.get_utm_samples(context["photo_spots"])
         return context
 
+    @staticmethod
+    def get_utm_samples(photo_spots: list[XarvioCoord]) -> list[dict[str, str]]:
+        """写真地点を機器表示に似たUTMサンプルとして画面に表示する。"""
+        samples = []
+        for index, photo_spot in enumerate(photo_spots, start=1):
+            coordinate = GeographicCoordinate(
+                longitude=photo_spot.longitude,
+                latitude=photo_spot.latitude,
+            )
+            zone = zone_for_coordinate(coordinate)
+            utm_coordinate = to_utm(coordinate, zone)
+            grid_zone_designator = UtmGridZoneDesignator.from_coordinate(
+                coordinate, zone
+            )
+            samples.append(
+                {
+                    "label": f"撮影地点{index}",
+                    "grid_zone_designator": str(grid_zone_designator),
+                    "easting": AssociatePictureAndLandView._format_utm_meters(
+                        utm_coordinate.easting
+                    ),
+                    "northing": AssociatePictureAndLandView._format_utm_meters(
+                        utm_coordinate.northing
+                    ),
+                }
+            )
+        return samples
+
+    @staticmethod
+    def _format_utm_meters(value: float) -> str:
+        """UTM距離をメートル単位に丸め、最低7桁で表示する。"""
+        return f"{round(value):07d}"
+
+    @staticmethod
+    def _map_url(coordinate: GoogleMapsCoord) -> str:
+        query = urlencode({"api": "1", "query": coordinate.to_str()})
+        return f"https://www.google.com/maps/search/?{query}"
+
     def post(self, request, *args, **kwargs):
+        self.object_list = self.get_queryset()
+        action = request.POST.get("action")
+        if action == "utm_to_map":
+            form = UtmToMapForm(request.POST)
+            context = self.get_context_data(
+                utm_to_map_form=form,
+                active_tab="utm",
+            )
+            if form.is_valid():
+                try:
+                    grid_zone_designator = form.cleaned_data["grid_zone_designator"]
+                    utm_coordinate = UtmCoordinate(
+                        easting=form.cleaned_data["easting"],
+                        northing=form.cleaned_data["northing"],
+                        zone=grid_zone_designator.zone,
+                    )
+                    geographic_coordinate = from_utm(utm_coordinate)
+                    expected_grid_zone = UtmGridZoneDesignator.from_coordinate(
+                        geographic_coordinate,
+                        zone_for_coordinate(geographic_coordinate),
+                    )
+                    if expected_grid_zone != grid_zone_designator:
+                        raise ValueError("grid zone designator does not match")
+                except ValueError:
+                    form.add_error(
+                        None,
+                        "グリッドゾーン指定と座標値の組み合わせを確認してください。",
+                    )
+                else:
+                    google_coordinate = GoogleMapsCoord(
+                        latitude=geographic_coordinate.latitude,
+                        longitude=geographic_coordinate.longitude,
+                    )
+                    context["utm_to_map_result"] = {
+                        "coordinate": (
+                            f"{google_coordinate.latitude:.6f}, "
+                            f"{google_coordinate.longitude:.6f}"
+                        ),
+                        "map_url": self._map_url(google_coordinate),
+                    }
+            return self.render_to_response(context)
+
+        if action == "geographic_to_utm":
+            form = GeographicToUtmForm(request.POST)
+            context = self.get_context_data(
+                geographic_to_utm_form=form,
+                active_tab="utm",
+            )
+            if form.is_valid():
+                try:
+                    geographic_coordinate = GeographicCoordinate(
+                        longitude=form.cleaned_data["longitude"],
+                        latitude=form.cleaned_data["latitude"],
+                    )
+                    zone = zone_for_coordinate(geographic_coordinate)
+                    utm_coordinate = to_utm(geographic_coordinate, zone)
+                    grid_zone_designator = UtmGridZoneDesignator.from_coordinate(
+                        geographic_coordinate, zone
+                    )
+                except ValueError:
+                    form.add_error(
+                        None,
+                        "UTMに変換できるWGS84の緯度・経度を入力してください。",
+                    )
+                else:
+                    context["geographic_to_utm_result"] = {
+                        "grid_zone_designator": str(grid_zone_designator),
+                        "hemisphere_label": "北半球" if zone.northern else "南半球",
+                        "easting": self._format_utm_meters(utm_coordinate.easting),
+                        "northing": self._format_utm_meters(utm_coordinate.northing),
+                    }
+            return self.render_to_response(context)
+
         if "photo_spot" not in request.POST:
             return self.render_to_response(self.get_context_data())
 
@@ -2365,7 +2489,7 @@ class AssociatePictureAndLandView(ListView):
         photo_spot = PhotoSpot(photo_spots[spot_index])
 
         service = PhotoProcessingService()
-        nearest_land = service.find_nearest_land(photo_spot, list(self.get_queryset()))
+        nearest_land = service.find_nearest_land(photo_spot, list(self.object_list))
 
         # セッションに結果を保存
         self.request.session["nearest_land_id"] = nearest_land.id

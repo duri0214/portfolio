@@ -2,6 +2,8 @@ from django import forms
 from django.contrib.auth import get_user_model
 from django.forms import ClearableFileInput
 
+from soil_analysis.domain.valueobject.utm import UtmGridZoneDesignator
+
 from .models import (
     Company,
     CompanyCategory,
@@ -494,3 +496,66 @@ class LandLedgerCreateForm(forms.ModelForm):
                 )
 
         return cleaned_data
+
+
+class UtmToMapForm(forms.Form):
+    """GPS機器から読み取ったUTM座標を受け付けるフォーム。"""
+
+    grid_zone_designator = forms.CharField(
+        label="グリッドゾーン指定",
+        max_length=5,
+        initial="53S",
+        widget=forms.TextInput(
+            attrs={
+                "class": "form-control",
+                "placeholder": "例: 53S",
+                "autocapitalize": "characters",
+            }
+        ),
+    )
+    easting = forms.FloatField(
+        label="東距（m）",
+        min_value=100000,
+        max_value=900000,
+        widget=forms.NumberInput(
+            attrs={"class": "form-control", "step": "any", "inputmode": "decimal"}
+        ),
+    )
+    northing = forms.FloatField(
+        label="北距（m）",
+        min_value=0,
+        max_value=10000000,
+        widget=forms.NumberInput(
+            attrs={"class": "form-control", "step": "any", "inputmode": "decimal"}
+        ),
+    )
+
+    def clean_grid_zone_designator(self) -> UtmGridZoneDesignator:
+        value = self.cleaned_data["grid_zone_designator"]
+        try:
+            return UtmGridZoneDesignator.from_string(value)
+        except ValueError as error:
+            raise forms.ValidationError(
+                "ゾーン番号と緯度帯を入力してください（例: 53S）。"
+            ) from error
+
+
+class GeographicToUtmForm(forms.Form):
+    """Googleマップ形式のWGS84緯度経度を受け付けるフォーム。"""
+
+    latitude = forms.FloatField(
+        label="緯度",
+        min_value=-80,
+        max_value=84,
+        widget=forms.NumberInput(
+            attrs={"class": "form-control", "step": "any", "inputmode": "decimal"}
+        ),
+    )
+    longitude = forms.FloatField(
+        label="経度",
+        min_value=-180,
+        max_value=180,
+        widget=forms.NumberInput(
+            attrs={"class": "form-control", "step": "any", "inputmode": "decimal"}
+        ),
+    )
