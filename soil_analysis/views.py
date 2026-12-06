@@ -2475,10 +2475,7 @@ class AssociatePictureAndLandView(ListView):
             )
             if form.is_valid():
                 try:
-                    geographic_coordinate = GeographicCoordinate(
-                        longitude=form.cleaned_data["longitude"],
-                        latitude=form.cleaned_data["latitude"],
-                    )
+                    geographic_coordinate = form.cleaned_data["coordinates"]
                     zone = zone_for_coordinate(geographic_coordinate)
                     utm_coordinate = to_utm(geographic_coordinate, zone)
                     grid_zone_designator = UtmGridZoneDesignator.from_coordinate(

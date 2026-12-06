@@ -25,6 +25,7 @@ class UtmCoordinateToolViewTest(TestCase):
         self.assertContains(response, "写真から圃場を探す")
         self.assertContains(response, "UTM座標を使う")
         self.assertContains(response, "GPSウォッチのUTM")
+        self.assertContains(response, "Googleマップで場所を選ぶ")
         self.assertContains(response, "UTM座標を読み上げる")
         self.assertContains(response, "utm-tool.js")
         self.assertEqual(len(response.context["utm_samples"]), 4)
@@ -113,8 +114,7 @@ class UtmCoordinateToolViewTest(TestCase):
             self.url,
             {
                 "action": "geographic_to_utm",
-                "latitude": coordinate.latitude,
-                "longitude": coordinate.longitude,
+                "coordinates": f"{coordinate.latitude}, {coordinate.longitude}",
             },
         )
 
@@ -124,6 +124,26 @@ class UtmCoordinateToolViewTest(TestCase):
         self.assertEqual(result["hemisphere_label"], "北半球")
         self.assertEqual(result["easting"], f"{round(expected_utm.easting):07d}")
         self.assertEqual(result["northing"], f"{round(expected_utm.northing):07d}")
+        self.assertEqual(response.context["active_tab"], "utm")
+
+    def test_google_maps_coordinate_form_rejects_an_invalid_coordinate_pair(self):
+        """
+        シナリオ:
+        - 入力: 緯度と経度がカンマで分けられていない文字列。
+        - 操作: Googleマップ座標からUTMへの変換を送信する。
+        - 期待値: 変換せず、コピーした座標の入力形式を案内する。
+        """
+        response = self.client.post(
+            self.url,
+            {
+                "action": "geographic_to_utm",
+                "coordinates": "34.74424 137.64905",
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.context["geographic_to_utm_form"].errors)
+        self.assertNotIn("geographic_to_utm_result", response.context)
         self.assertEqual(response.context["active_tab"], "utm")
 
     def test_utm_input_rejects_a_grid_band_that_does_not_match_the_coordinate(self):

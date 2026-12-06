@@ -2,7 +2,10 @@ from django import forms
 from django.contrib.auth import get_user_model
 from django.forms import ClearableFileInput
 
-from soil_analysis.domain.valueobject.utm import UtmGridZoneDesignator
+from soil_analysis.domain.valueobject.utm import (
+    GeographicCoordinate,
+    UtmGridZoneDesignator,
+)
 
 from .models import (
     Company,
@@ -543,21 +546,34 @@ class UtmToMapForm(forms.Form):
 
 
 class GeographicToUtmForm(forms.Form):
-    """Googleマップ形式のWGS84緯度経度を受け付けるフォーム。"""
+    """Googleマップからコピーした「緯度, 経度」を受け付けるフォーム。"""
 
-    latitude = forms.FloatField(
-        label="緯度",
-        min_value=-80,
-        max_value=84,
-        widget=forms.NumberInput(
-            attrs={"class": "form-control", "step": "any", "inputmode": "decimal"}
+    coordinates = forms.CharField(
+        label="緯度, 経度",
+        max_length=64,
+        widget=forms.TextInput(
+            attrs={
+                "class": "form-control",
+                "placeholder": "例: 35.6586, 139.7454",
+                "inputmode": "decimal",
+                "autocomplete": "off",
+            }
         ),
     )
-    longitude = forms.FloatField(
-        label="経度",
-        min_value=-180,
-        max_value=180,
-        widget=forms.NumberInput(
-            attrs={"class": "form-control", "step": "any", "inputmode": "decimal"}
-        ),
-    )
+
+    def clean_coordinates(self) -> GeographicCoordinate:
+        value = self.cleaned_data["coordinates"].replace("，", ",")
+        parts = value.split(",")
+        if len(parts) != 2:
+            raise forms.ValidationError(
+                "Googleマップからコピーした「緯度, 経度」を貼り付けてください。"
+            )
+
+        try:
+            latitude = float(parts[0].strip())
+            longitude = float(parts[1].strip())
+            return GeographicCoordinate(longitude=longitude, latitude=latitude)
+        except ValueError as error:
+            raise forms.ValidationError(
+                "有効な緯度・経度を「緯度, 経度」の順に入力してください。"
+            ) from error
