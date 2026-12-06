@@ -4,9 +4,11 @@ from types import SimpleNamespace
 import pytest
 from playwright.sync_api import expect
 
+from lib.geo.valueobject.coord import XarvioCoord
 from soil_analysis.domain.service.municipality_soil_map import (
     MunicipalitySoilMapService,
 )
+from soil_analysis.domain.service.photo_processing import PhotoProcessingService
 from soil_analysis.models import (
     Company,
     CompanyCategory,
@@ -195,9 +197,15 @@ def check_land_create_and_update(page, live_server, data):
 
 def check_picture_land_association(page, live_server, data):
     """未選択時のエラー表示と、最寄り圃場とルート目的地の座標一致を確認する。"""
-    photo_coordinate = "34.74424,137.64905"
+    photo_coordinate = "35.665,138.5694"
     representative_land = data["representative_land"]
     land_coordinate = representative_land.center
+    photo_latitude, photo_longitude = map(float, photo_coordinate.split(","))
+    photo_spot = XarvioCoord(longitude=photo_longitude, latitude=photo_latitude)
+    assert (
+        PhotoProcessingService.calculate_distance(photo_spot, representative_land)
+        < 1000
+    )
 
     page.goto(live_server.url + "/soil_analysis/picture/land/associate")
     submit_button = page.get_by_role("button", name="最も近い圃場を特定")
