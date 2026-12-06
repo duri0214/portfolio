@@ -28,6 +28,19 @@ class UtmCoordinateToolViewTest(TestCase):
         self.assertContains(response, "UTM座標を読み上げる")
         self.assertContains(response, "utm-tool.js")
         self.assertEqual(len(response.context["utm_samples"]), 4)
+        self.assertEqual(
+            [sample["label"] for sample in response.context["utm_samples"]],
+            ["東京タワー", "富士山頂", "金閣寺", "原爆ドーム"],
+        )
+        self.assertEqual(
+            response.context["utm_to_map_form"].initial["grid_zone_designator"], "54S"
+        )
+        html = response.content.decode()
+        self.assertRegex(
+            html,
+            r'<input[^>]+name="utm_sample"[^>]+checked(?:\s|>)',
+        )
+        self.assertNotRegex(html, r'<input[^>]+name="photo_spot"[^>]+checked')
 
     @patch(
         "soil_analysis.views.AssociatePictureAndLandView.get_queryset", return_value=[]
@@ -83,6 +96,7 @@ class UtmCoordinateToolViewTest(TestCase):
         self.assertAlmostEqual(longitude, expected.longitude, places=6)
         self.assertIn("google.com/maps/search/", result["map_url"])
         self.assertEqual(response.context["active_tab"], "utm")
+        self.assertFalse(response.context["select_default_utm_sample"])
 
     def test_google_maps_coordinate_converts_to_utm(self):
         """

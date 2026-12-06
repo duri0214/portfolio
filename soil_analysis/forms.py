@@ -514,20 +514,22 @@ class UtmToMapForm(forms.Form):
         ),
     )
     easting = forms.FloatField(
-        label="東距（m）",
+        label="E（m）",
         min_value=100000,
         max_value=900000,
         widget=forms.NumberInput(
             attrs={"class": "form-control", "step": "any", "inputmode": "decimal"}
         ),
+        help_text="機器の表示例: E0386438（Easting）",
     )
     northing = forms.FloatField(
-        label="北距（m）",
+        label="N（m）",
         min_value=0,
         max_value=10000000,
         widget=forms.NumberInput(
             attrs={"class": "form-control", "step": "any", "inputmode": "decimal"}
         ),
+        help_text="機器の表示例: N3946808（Northing）",
     )
 
     def clean_grid_zone_designator(self) -> UtmGridZoneDesignator:

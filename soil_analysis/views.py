@@ -2362,20 +2362,37 @@ class AssociatePictureAndLandView(ListView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["photo_spots"] = self.get_dummy_photo_spots()
-        context.setdefault("utm_to_map_form", UtmToMapForm())
+        context["utm_samples"] = self.get_utm_samples()
+        context["select_default_utm_sample"] = self.request.method == "GET"
+        if "utm_to_map_form" not in context:
+            initial = {}
+            if context["select_default_utm_sample"] and context["utm_samples"]:
+                initial = {
+                    "grid_zone_designator": context["utm_samples"][0][
+                        "grid_zone_designator"
+                    ],
+                    "easting": context["utm_samples"][0]["easting"],
+                    "northing": context["utm_samples"][0]["northing"],
+                }
+            context["utm_to_map_form"] = UtmToMapForm(initial=initial)
         context.setdefault("geographic_to_utm_form", GeographicToUtmForm())
         context.setdefault("active_tab", "photo")
-        context["utm_samples"] = self.get_utm_samples(context["photo_spots"])
         return context
 
     @staticmethod
-    def get_utm_samples(photo_spots: list[XarvioCoord]) -> list[dict[str, str]]:
-        """写真地点を機器表示に似たUTMサンプルとして画面に表示する。"""
+    def get_utm_samples() -> list[dict[str, str]]:
+        """日本の有名な場所をUTM座標のサンプルとして画面に表示する。"""
+        landmarks = [
+            ("東京タワー", 35.6586, 139.7454),
+            ("富士山頂", 35.3606, 138.7274),
+            ("金閣寺", 35.0394, 135.7292),
+            ("原爆ドーム", 34.3955, 132.4536),
+        ]
         samples = []
-        for index, photo_spot in enumerate(photo_spots, start=1):
+        for index, (label, latitude, longitude) in enumerate(landmarks, start=1):
             coordinate = GeographicCoordinate(
-                longitude=photo_spot.longitude,
-                latitude=photo_spot.latitude,
+                longitude=longitude,
+                latitude=latitude,
             )
             zone = zone_for_coordinate(coordinate)
             utm_coordinate = to_utm(coordinate, zone)
@@ -2384,7 +2401,8 @@ class AssociatePictureAndLandView(ListView):
             )
             samples.append(
                 {
-                    "label": f"撮影地点{index}",
+                    "id": f"landmark-{index}",
+                    "label": label,
                     "grid_zone_designator": str(grid_zone_designator),
                     "easting": AssociatePictureAndLandView._format_utm_meters(
                         utm_coordinate.easting

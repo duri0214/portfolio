@@ -73,7 +73,7 @@
                      id="utm-panel" role="tabpanel" aria-labelledby="utm-tab" tabindex="0">
                 <div class="alert alert-info">
                     <strong>WGS84のUTM座標と緯度・経度を相互変換できます。</strong>
-                    UTMの東距・北距はメートル単位です。GPS機器に表示されたグリッドゾーン指定と座標を入力してください。
+                    GPS機器に表示されたグリッドゾーン指定とE・Nの値を入力してください。座標の値はメートル単位です。
                     グリッドゾーン指定の末尾は緯度帯です。たとえば日本の53Sは北半球の緯度帯Sを表します。
                 </div>
 
@@ -88,7 +88,7 @@
                                             <svg viewBox="0 0 150 230" class="img-fluid" role="img"
                                                  aria-labelledby="gps-watch-title gps-watch-description">
                                                 <title id="gps-watch-title">UTM座標を表示するGPSウォッチ</title>
-                                                <desc id="gps-watch-description">グリッドゾーン指定、東距、北距が表示されたGPSウォッチのイラスト</desc>
+                                                <desc id="gps-watch-description">グリッドゾーン指定、E、Nが表示されたGPSウォッチのイラスト</desc>
                                                 <rect x="50" y="2" width="50" height="48" rx="15" fill="#34495e"/>
                                                 <rect x="50" y="180" width="50" height="48" rx="15" fill="#34495e"/>
                                                 <rect x="24" y="37" width="102" height="158" rx="28" fill="#263238" stroke="#607d8b" stroke-width="5"/>
@@ -103,23 +103,28 @@
                                     </div>
                                     <div class="col-md-8">
                                         <h2 class="h5">サンプルを選ぶ</h2>
-                                        <p class="small text-muted">既存の撮影地点をUTMに変換したサンプルです。</p>
+                                        <p class="small text-muted">有名な場所の座標を使ったサンプルです。選ぶと入力欄に値が入ります。</p>
                                         {% for sample in utm_samples %}
                                             <div class="form-check">
                                                 <input class="form-check-input" type="radio" name="utm_sample"
-                                                       id="utm-sample-{{ forloop.counter }}"
+                                                       id="utm-sample-{{ forloop.counter }}" value="{{ sample.id }}"
+                                                       {% if select_default_utm_sample and forloop.first %}checked{% endif %}
                                                        data-grid-zone="{{ sample.grid_zone_designator }}"
                                                        data-easting="{{ sample.easting }}"
                                                        data-northing="{{ sample.northing }}">
                                                 <label class="form-check-label" for="utm-sample-{{ forloop.counter }}">
-                                                    {{ sample.label }}: {{ sample.grid_zone_designator }}、東距 {{ sample.easting }} m、北距 {{ sample.northing }} m
+                                                    {{ sample.label }}: {{ sample.grid_zone_designator }} / E{{ sample.easting }} / N{{ sample.northing }}
                                                 </label>
                                             </div>
                                         {% endfor %}
 
                                         <hr>
                                         <h2 class="h5">座標を入力または読み上げる</h2>
-                                        <p class="small">例：「グリッドゾーン指定53エス、東距369000、北距3849000」</p>
+                                        <p class="small">
+                                            ゾーン、E、Nの順に、英字名と数字を一字ずつ読み上げます。例：
+                                            「ごよんエス、イー ゼロ さん はち ろく よん さん はち、エヌ さん きゅう よん ろく はち ゼロ はち」
+                                            （54S / E0386438 / N3946808）
+                                        </p>
                                         <button type="button" class="btn btn-outline-primary btn-sm mb-2"
                                                 id="utm-speech-start">
                                             <i class="fas fa-microphone" aria-hidden="true"></i>
@@ -140,6 +145,7 @@
                                                 <div class="mb-3">
                                                     <label for="{{ field.id_for_label }}" class="form-label">{{ field.label }}</label>
                                                     {{ field }}
+                                                    {% if field.help_text %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
                                                     {% for error in field.errors %}
                                                         <div class="invalid-feedback d-block">{{ error }}</div>
                                                     {% endfor %}
@@ -188,8 +194,8 @@
                                     <div class="alert alert-success mt-4">
                                         <strong>WGS84 UTM</strong>
                                         <p class="mb-1">グリッドゾーン指定: <strong>{{ geographic_to_utm_result.grid_zone_designator }}</strong>（{{ geographic_to_utm_result.hemisphere_label }}）</p>
-                                        <p class="mb-1">東距: {{ geographic_to_utm_result.easting }} m</p>
-                                        <p class="mb-0">北距: {{ geographic_to_utm_result.northing }} m</p>
+                                        <p class="mb-1">E: {{ geographic_to_utm_result.easting }} m</p>
+                                        <p class="mb-0">N: {{ geographic_to_utm_result.northing }} m</p>
                                     </div>
                                 {% endif %}
                             </div>
