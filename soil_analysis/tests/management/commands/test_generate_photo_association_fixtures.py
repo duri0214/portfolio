@@ -42,7 +42,7 @@ class PhotoAssociationFixtureCommandTest(TestCase):
             code="220010", name="静岡県地域", jma_prefecture=prefecture
         )
         city = JmaCity.objects.create(
-            code="22001100", name="浜松市中央区", jma_region=region
+            code="2201100", name="浜松市中央区", jma_region=region
         )
 
         call_command("generate_photo_association_fixtures", verbosity=0)
