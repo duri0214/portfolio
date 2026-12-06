@@ -21,6 +21,7 @@ apply: always
 ## GitHub Issue status と Project Status
 - Issue の `state`（open/closed）、`state_reason`（completed/not_planned/duplicate/reopened）、ネイティブ `status`、Project item の `Status` フィールドは別の値として扱う。Project の列名や `gh issue view --json projectItems` の結果からネイティブ status を推測しない。
 - Issue statuses は public preview で追加・変更される。現在の選択肢は `gh api repos/<owner>/<repo>/planning-statuses` で確認する。`gh issue view --json status` が使えない `gh` CLI では、`gh api repos/<owner>/<repo>/issues/<番号> --jq '{state,state_reason,status}'` でネイティブ status を確認する。
+- `planning-statuses` が `404` を返すリポジトリではネイティブ Issue status が利用できないため、更新を試さず Issue の `state` / `state_reason` と Project Status で運用する。`404` 以外の失敗は原因を調べ、未確認のまま続行しない。
 - 現在のネイティブ status は `Backlog`、`Todo`、`In progress`、`In review`、`Done`、`Not planned`、`Duplicate`。担当者の割り当てや PR のリンク・レビュー開始で status が自動更新され、Issue を再オープンすると通常 `Backlog` になる。`Done` は完了、`Not planned` は計画なし、`Duplicate` は重複として Issue を閉じるため、閉じる理由を使い分ける。
 - Project の `Status` は別管理のフィールドであり、Issue status と双方向同期する設定は Project ごとに異なる。同期が有効な場合、対応する値への移動が Issue を閉じたり再オープンしたりすることがある。同期設定とフィールド選択肢を確認せずに一致を前提にせず、変更後は Issue の `state` / `state_reason` / `status` と Project item の `Status` をそれぞれ再確認する。
 - `yoshi` Project の `Status` は `To do`、`In progress`、`Done` の3値で、ネイティブ Issue status と粒度が異なる。同期を暗黙に有効化せず、着手・完了・クローズ・再オープン時は Project Status とネイティブ status を別々に確認・更新する。Project の `Done` だけで、Issue が完了理由で閉じたか、計画なし・重複で閉じたかを判断しない。
