@@ -72,7 +72,8 @@ def check_admin_navigation(page, context, live_server, data):
     page.reload()
     expect(page.get_by_role("button", name="RAG PDF管理")).to_be_disabled()
     page.locator("#id_question").fill("一般ユーザーからの画面テストの質問")
-    page.locator("#sendButton").click()
+    with page.expect_navigation(wait_until="domcontentloaded"):
+        page.locator("#sendButton").click()
     expect(page.get_by_text("固定応答です", exact=True)).to_be_visible(timeout=10000)
     context.add_cookies(
         [
