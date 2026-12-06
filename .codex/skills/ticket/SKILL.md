@@ -10,7 +10,7 @@ description: GitHub Issue を日本語で整理・作成する。「issue書い�
 - ユーザーから「issue書いて」「チケット作って」などの依頼があった場合は、`gh issue create` で GitHub Issue を作成する。
 - ユーザーから明示的に「本文だけ」「下書きだけ」と依頼された場合のみ、Markdown のコードブロック（生md）で Issue 本文を生成する。
 - Issue 作成依頼は作成許可として扱い、作成内容とメタ情報を一意に判断できる場合は追加確認なしで `gh issue create` まで実行する。
-- 親チケットは、現在ブランチ名の先頭番号、現在ブランチの open PR、または会話で明示された open Issue を起点に推定する。親候補の判定と設定方法は「Issue 作成時のメタ情報設定」の **Parent issue** に従う。
+- 親チケットは、今回の依頼と関連する現在ブランチの Issue、open PR、または会話で明示された open Issue から推定する。作業中ブランチや open Issue が今回の依頼と無関係なら親にしない。親候補の判定と設定方法は「Issue 作成時のメタ情報設定」の **Parent issue** に従う。
 - 親チケットとして作成または更新する Issue のタイトルは、先頭に `親チケット｜` を付ける。
 - 会話の流れ、現在ブランチ、関連 Issue/PR、変更予定ファイルから対象アプリを推定できる場合は、確認なしで既存の `app: <slug>` ラベルを付ける。推定が外れていた場合はユーザーが後で直せるため、作成後の報告で付けたラベルを明記する。
 
@@ -47,10 +47,11 @@ description: GitHub Issue を日本語で整理・作成する。「issue書い�
 
 GitHub Issue を実際に作成する場合は、本文生成に加えて以下をできるだけ設定すること。設定できない項目があっても、Issue 作成自体は止めないこと。
 
-- **Parent issue**: 現在ブランチ名の先頭番号、現在ブランチの open PR、または会話で明示された open Issue を起点 Issue として確認する。起点 Issue に GitHub Sub-issues の親がある場合は、その親を新規 Issue の親として扱い、起点 Issue 自身を親にしない。起点 Issue が open で親を辿れない場合だけ、起点 Issue 自身を新規 Issue の親として扱う。本文上の `親チケット: #<番号>` と GitHub Sub-issues の親が食い違う場合は、GitHub Sub-issues の親を優先する。現在ブランチが `master` / `main` の場合、または現在ブランチに紐づく Issue/PR が closed/merged の場合は、そこから親を引き継がず親なしの新規チケットとして扱う。親候補を一意に決められる場合は追加確認なしで本文に `親チケット: #<番号>` を含め、Issue 作成後に GitHub の Sub-issues 機能で親子関係を設定する。親候補がない場合は親なしで作成する。親候補が複数あり一意に決められない場合だけユーザーに確認する。設定できない場合は、本文上の参照だけは残し、失敗理由を報告する。
+- **Parent issue**: 現在ブランチ名の先頭番号、現在ブランチの open PR、または会話で明示された open Issue を起点 Issue として確認する。まず起点が今回の依頼と関連するかを確かめ、無関係なら親候補にしない。関連する起点 Issue に GitHub Sub-issues の親がある場合は、その親を新規 Issue の親として扱い、起点 Issue 自身を親にしない。起点 Issue が open で親を辿れない場合だけ、起点 Issue 自身を新規 Issue の親として扱う。本文上の `親チケット: #<番号>` と GitHub Sub-issues の親が食い違う場合は、GitHub Sub-issues の親を優先する。現在ブランチが `master` / `main` の場合、または現在ブランチに紐づく Issue/PR が closed/merged の場合は、そこから親を引き継がず親なしの新規チケットとして扱う。関連する親候補を一意に決められる場合は追加確認なしで本文に `親チケット: #<番号>` を含め、Issue 作成後に GitHub の Sub-issues 機能で親子関係を設定する。親候補がない場合は親なしで作成する。親候補が複数あり一意に決められない場合だけユーザーに確認する。設定できない場合は、本文上の参照だけは残し、失敗理由を報告する。
 - **Assignee**: `gh api user --jq .login` などで自分自身の GitHub ユーザー名を取得し、Issue の assignee に自分自身を設定する。
+- **Issue status**: 通常フローは `Todo` → `In progress` → `In review` → `Done`。起票時はネイティブ Issue status を `Todo` にし、yoshi Project item が対象ならその `Status` も `Todo` にする。着手時は `In progress`、レビュー開始時は `In review`、完了時は `Done` にする。Issue を再オープンした場合は `Todo` に戻す。GitHub の自動遷移後も現在の段階を確認し、必要なら明示的に更新する。ネイティブ Issue status が利用可能か `gh api repos/<owner>/<repo>/planning-statuses` で確認し、`gh api repos/<owner>/<repo>/issues/<番号> --jq '{state,state_reason,status}'` で状態を読む。planning-statuses が `404` の場合はネイティブ status を更新せず、Project item の `Status` だけを更新する。他の失敗は原因を調べる。ネイティブ status の更新には `gh api repos/<owner>/<repo>/issues/<番号> --method PATCH -f status="<status>"` を使い、`gh issue view --json status` が使えない CLI では REST の応答で再確認する。
 - **Label**: 依頼内容や対象アプリから適切な label を推測できる場合は確認なしで設定する。`.codex/rules/` または `.codex/skills/` 配下の変更が主目的の場合は、既存の `rules-skills` ラベルを付ける。アプリラベルは `.codex/rules/portfolio.md` の「GitHub Issue/PR ラベル運用」を参照し、既存の `app: <slug>` ラベルを優先する。判断できない場合は省略する。ラベルを付けた場合も省略した場合も、作成後の報告に含める。
-- **Projects**: `gh project list --owner duri0214 --format json` などで Project 一覧を取得し、取得できた Project が1件だけなら、その Project の `title` を使って Issue に設定する。Project 名を固定文字列で決め打ちしないこと。Project 操作の権限が不足している場合は、`gh auth refresh -s read:project -s project` が必要なことを伝える。
+- **Projects**: `gh project list --owner duri0214 --format json` などで Project 一覧を取得し、依頼内容に該当する Project を選ぶ。該当 Project が一つだけなら、その `title` を使って Issue に設定する。Project 名を固定文字列で決め打ちしないこと。`yoshi` の場合、Project item の `Status` を `gh project item-edit <Project番号> --owner <owner> --url <Issue URL> --field Status --value "Todo"` で起票時に `Todo` にする。通常の遷移時も Issue status と Project item の `Status` を別々に更新・確認する。Project 操作の権限が不足している場合は、`gh auth refresh -s read:project -s project` が必要なことを伝える。
 
 ## 確認が必要な場合
 
