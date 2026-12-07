@@ -9,22 +9,38 @@
                         <li class="breadcrumb-item">
                             <a href="{% url 'hsp:nurse_workday_list' %}">勤務予定</a>
                         </li>
-                        <li class="breadcrumb-item active" aria-current="page">2週間パターン</li>
+                        <li class="breadcrumb-item active" aria-current="page">ナーススケジューリング</li>
                     </ol>
                 </nav>
 
+                <div class="card border-0 bg-light mb-4">
+                    <div class="card-body">
+                        <h1 class="h3">ナーススケジューリング</h1>
+                        <p>
+                            勤務可能曜日と必要人数を入力すると、2週間分の割当を計算します。
+                            初期値は月・火・木・金で、2週目は木曜を水曜に入れ替えます。
+                            選択した看護師全員に同じ曜日パターンを適用します。
+                        </p>
+                        <p class="small text-muted">勤務枠は日単位で、1日に同じ看護師を重複して割り当てません。</p>
+                        <div class="font-monospace">
+                            <div>x<sub>n,d</sub> ∈ {0, 1}</div>
+                            <div>各勤務日 d：Σ<sub>n</sub> x<sub>n,d</sub> = k</div>
+                            <div>各看護師 n：floor(kD/N) ≤ Σ<sub>d</sub> x<sub>n,d</sub> ≤ ceil(kD/N)</div>
+                        </div>
+                        <p class="small text-muted mb-0 mt-2">
+                            n は看護師、d は日付、k は1勤務日に必要な人数、D は対象勤務日数、N は看護師数です。
+                            勤務可能日以外は割当対象になりません。
+                        </p>
+                    </div>
+                </div>
+
                 <div class="card shadow-sm border-0">
                     <div class="card-body p-4">
-                        <h1 class="h3 mb-2">2週間パターンを登録</h1>
-                        <p class="text-muted">
-                            基本の勤務曜日を選び、2週目に休みにする曜日と勤務する曜日を指定します。
-                            初期値では、月・火・木・金の勤務から2週目の木曜を水曜に入れ替えます。
-                        </p>
                         <form method="post">
                             {% csrf_token %}
                             {% for field in form %}
                                 <div class="mb-3">
-                                    {% if field.name == "first_week_workdays" %}
+                                    {% if field.name == "nurses" or field.name == "first_week_workdays" %}
                                         <fieldset>
                                             <legend class="form-label">{{ field.label }}</legend>
                                             <div class="row row-cols-2 row-cols-sm-4">
@@ -41,6 +57,13 @@
                                                 {% endfor %}
                                             </div>
                                         </fieldset>
+                                    {% elif field.name == "required_nurses_per_workday" %}
+                                        <label for="{{ field.id_for_label }}" class="form-label">
+                                            {{ field.label }}
+                                        </label>
+                                        <div class="d-flex align-items-center gap-2">
+                                            総勤務枠数 = {{ field }} 人/日 × D 日
+                                        </div>
                                     {% else %}
                                         <label for="{{ field.id_for_label }}" class="form-label">
                                             {{ field.label }}
@@ -57,7 +80,7 @@
                             {% endfor %}
                             <div class="d-flex gap-2 mt-4">
                                 <button type="submit" class="btn btn-primary">
-                                    2週間分を作成
+                                    勤務表を計算して登録
                                 </button>
                                 <a href="{% url 'hsp:nurse_workday_list' %}"
                                    class="btn btn-outline-secondary">戻る</a>

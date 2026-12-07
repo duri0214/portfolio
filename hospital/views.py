@@ -1,5 +1,6 @@
 from datetime import timedelta
 
+from django.contrib import messages
 from django.http import HttpResponse
 from django.urls import reverse_lazy
 from django.views import View
@@ -13,6 +14,7 @@ from django.views.generic import (
 )
 
 from config.settings import MEDIA_ROOT
+from hospital.domain.service.nurse_schedule import NurseScheduleSolverService
 from hospital.domain.service.export_report import (
     ExportBillingService,
     VotingManagementService,
@@ -21,7 +23,7 @@ from hospital.forms import (
     ElectionLedgerCreateForm,
     ElectionLedgerUpdateForm,
     NurseWorkdayForm,
-    NurseWorkdayPatternForm,
+    NurseScheduleForm,
 )
 from hospital.models import ElectionLedger, Election, NurseWorkday
 
@@ -84,28 +86,46 @@ class NurseWorkdayCreateView(CreateView):
     success_url = reverse_lazy("hsp:nurse_workday_list")
 
 
-class NurseWorkdayPatternCreateView(FormView):
-    form_class = NurseWorkdayPatternForm
-    template_name = "hospital/nurse_workday/pattern_form.html"
+class NurseWorkdayScheduleCreateView(FormView):
+    form_class = NurseScheduleForm
+    template_name = "hospital/nurse_workday/solve.html"
     success_url = reverse_lazy("hsp:nurse_workday_list")
 
     def form_valid(self, form):
-        nurse = form.cleaned_data["nurse"]
+        nurses = list(form.cleaned_data["nurses"])
         work_dates = form.get_work_dates()
         start_date = form.cleaned_data["start_date"]
         if NurseWorkday.objects.filter(
-            nurse=nurse,
+            nurse__in=nurses,
             work_date__gte=start_date,
             work_date__lt=start_date + timedelta(days=14),
         ).exists():
             form.add_error(
                 None,
-                "この期間には勤務予定があります。既存の予定を確認してから登録してください。",
+                "選択した看護師には、この2週間の勤務予定があります。既存の予定を確認してください。",
+            )
+            return self.form_invalid(form)
+
+        required_nurses = form.cleaned_data["required_nurses_per_workday"]
+        assignments = NurseScheduleSolverService.solve(
+            nurses, work_dates, required_nurses
+        )
+        if assignments is None:
+            form.add_error(
+                None,
+                "条件を満たす勤務表を作成できませんでした。入力条件を見直してください。",
             )
             return self.form_invalid(form)
 
         NurseWorkday.objects.bulk_create(
-            [NurseWorkday(nurse=nurse, work_date=work_date) for work_date in work_dates]
+            [
+                NurseWorkday(nurse=nurse, work_date=work_date)
+                for nurse, work_date in assignments
+            ]
+        )
+        messages.success(
+            self.request,
+            f"勤務表を作成しました。{len(work_dates)}日 × {required_nurses}人 = {len(assignments)}件です。",
         )
         return super().form_valid(form)
 

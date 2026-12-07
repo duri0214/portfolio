@@ -13,16 +13,37 @@
             <div>
                 <h1 class="h2">看護師の勤務予定</h1>
                 <p class="text-muted mb-0">
-                    2週間分の予定を作成し、必要に応じて日付ごとに変更できます。
+                    勤務可能曜日と必要人数から2週間分を自動作成し、日付ごとに調整できます。
                 </p>
             </div>
             <div class="d-flex flex-wrap gap-2">
-                <a href="{% url 'hsp:nurse_workday_pattern_create' %}" class="btn btn-primary">
-                    2週間パターンを登録
+                <a href="{% url 'hsp:nurse_workday_schedule_create' %}" class="btn btn-primary">
+                    勤務表を自動作成
                 </a>
                 <a href="{% url 'hsp:nurse_workday_create' %}" class="btn btn-outline-primary">
                     勤務日を個別に追加
                 </a>
+            </div>
+        </div>
+
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags }}" role="status">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+
+        <div class="card border-0 bg-light mb-4">
+            <div class="card-body">
+                <h2 class="h5">OR-Tools CP-SATで解く勤務割当</h2>
+                <p class="mb-2">
+                    <code>x<sub>n,d</sub> ∈ {0, 1}</code>：看護師 n が日 d に勤務する場合は1
+                </p>
+                <p class="mb-2">
+                    <code>Σ<sub>n</sub> x<sub>n,d</sub> = k</code>：勤務日に必要な人数 k を割り当てる
+                </p>
+                <p class="mb-0">
+                    <code>floor(kD/N) ≤ Σ<sub>d</sub> x<sub>n,d</sub> ≤ ceil(kD/N)</code>：勤務回数を均等にする
+                </p>
             </div>
         </div>
 
@@ -51,7 +72,7 @@
                     {% empty %}
                         <tr>
                             <td colspan="3" class="text-center text-muted py-4">
-                                勤務予定はまだありません。「2週間パターンを登録」から作成できます。
+                                勤務予定はまだありません。「勤務表を自動作成」から作成できます。
                             </td>
                         </tr>
                     {% endfor %}

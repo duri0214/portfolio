@@ -43,6 +43,7 @@ dependencies = [
     "stripe==14.2.0b1",
     "yfinance==1.0",
     "seaborn>=0.13.2",
+    "ortools>=9.15.6755",
 ]
 
 [dependency-groups]
