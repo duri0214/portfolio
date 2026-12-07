@@ -1,8 +1,11 @@
+from datetime import timedelta
+
 from django.http import HttpResponse
 from django.urls import reverse_lazy
 from django.views import View
 from django.views.generic import (
     CreateView,
+    FormView,
     ListView,
     UpdateView,
     DeleteView,
@@ -18,6 +21,7 @@ from hospital.forms import (
     ElectionLedgerCreateForm,
     ElectionLedgerUpdateForm,
     NurseWorkdayForm,
+    NurseWorkdayPatternForm,
 )
 from hospital.models import ElectionLedger, Election, NurseWorkday
 
@@ -78,6 +82,32 @@ class NurseWorkdayCreateView(CreateView):
     form_class = NurseWorkdayForm
     template_name = "hospital/nurse_workday/form.html"
     success_url = reverse_lazy("hsp:nurse_workday_list")
+
+
+class NurseWorkdayPatternCreateView(FormView):
+    form_class = NurseWorkdayPatternForm
+    template_name = "hospital/nurse_workday/pattern_form.html"
+    success_url = reverse_lazy("hsp:nurse_workday_list")
+
+    def form_valid(self, form):
+        nurse = form.cleaned_data["nurse"]
+        work_dates = form.get_work_dates()
+        start_date = form.cleaned_data["start_date"]
+        if NurseWorkday.objects.filter(
+            nurse=nurse,
+            work_date__gte=start_date,
+            work_date__lt=start_date + timedelta(days=14),
+        ).exists():
+            form.add_error(
+                None,
+                "この期間には勤務予定があります。既存の予定を確認してから登録してください。",
+            )
+            return self.form_invalid(form)
+
+        NurseWorkday.objects.bulk_create(
+            [NurseWorkday(nurse=nurse, work_date=work_date) for work_date in work_dates]
+        )
+        return super().form_valid(form)
 
 
 class NurseWorkdayUpdateView(UpdateView):

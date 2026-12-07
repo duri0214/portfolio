@@ -12,11 +12,18 @@
         <div class="d-flex flex-wrap align-items-start justify-content-between gap-3 mb-4">
             <div>
                 <h1 class="h2">看護師の勤務予定</h1>
-                <p class="text-muted mb-0">勤務日を追加したり、日付を変更したりできます。</p>
+                <p class="text-muted mb-0">
+                    2週間分の予定を作成し、必要に応じて日付ごとに変更できます。
+                </p>
             </div>
-            <a href="{% url 'hsp:nurse_workday_create' %}" class="btn btn-primary">
-                勤務日を追加
-            </a>
+            <div class="d-flex flex-wrap gap-2">
+                <a href="{% url 'hsp:nurse_workday_pattern_create' %}" class="btn btn-primary">
+                    2週間パターンを登録
+                </a>
+                <a href="{% url 'hsp:nurse_workday_create' %}" class="btn btn-outline-primary">
+                    勤務日を個別に追加
+                </a>
+            </div>
         </div>
 
         <div class="card shadow-sm border-0">
@@ -44,7 +51,7 @@
                     {% empty %}
                         <tr>
                             <td colspan="3" class="text-center text-muted py-4">
-                                勤務予定はまだありません。「勤務日を追加」から登録できます。
+                                勤務予定はまだありません。「2週間パターンを登録」から作成できます。
                             </td>
                         </tr>
                     {% endfor %}

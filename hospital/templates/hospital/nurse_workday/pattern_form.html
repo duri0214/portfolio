@@ -1,0 +1,71 @@
+{% extends "hospital/base.html" %}
+
+{% block content %}
+    <div class="container mt-4">
+        <div class="row justify-content-center">
+            <div class="col-12 col-lg-8">
+                <nav aria-label="breadcrumb" class="mb-4 border-bottom pb-2">
+                    <ol class="breadcrumb mb-0 small">
+                        <li class="breadcrumb-item">
+                            <a href="{% url 'hsp:nurse_workday_list' %}">勤務予定</a>
+                        </li>
+                        <li class="breadcrumb-item active" aria-current="page">2週間パターン</li>
+                    </ol>
+                </nav>
+
+                <div class="card shadow-sm border-0">
+                    <div class="card-body p-4">
+                        <h1 class="h3 mb-2">2週間パターンを登録</h1>
+                        <p class="text-muted">
+                            基本の勤務曜日を選び、2週目に休みにする曜日と勤務する曜日を指定します。
+                            初期値では、月・火・木・金の勤務から2週目の木曜を水曜に入れ替えます。
+                        </p>
+                        <form method="post">
+                            {% csrf_token %}
+                            {% for field in form %}
+                                <div class="mb-3">
+                                    {% if field.name == "first_week_workdays" %}
+                                        <fieldset>
+                                            <legend class="form-label">{{ field.label }}</legend>
+                                            <div class="row row-cols-2 row-cols-sm-4">
+                                                {% for checkbox in field %}
+                                                    <div class="col mb-2">
+                                                        <div class="form-check">
+                                                            {{ checkbox.tag }}
+                                                            <label class="form-check-label"
+                                                                   for="{{ checkbox.id_for_label }}">
+                                                                {{ checkbox.choice_label }}
+                                                            </label>
+                                                        </div>
+                                                    </div>
+                                                {% endfor %}
+                                            </div>
+                                        </fieldset>
+                                    {% else %}
+                                        <label for="{{ field.id_for_label }}" class="form-label">
+                                            {{ field.label }}
+                                        </label>
+                                        {{ field }}
+                                    {% endif %}
+                                    {% for error in field.errors %}
+                                        <div class="text-danger small mt-1">{{ error }}</div>
+                                    {% endfor %}
+                                </div>
+                            {% endfor %}
+                            {% for error in form.non_field_errors %}
+                                <div class="alert alert-danger">{{ error }}</div>
+                            {% endfor %}
+                            <div class="d-flex gap-2 mt-4">
+                                <button type="submit" class="btn btn-primary">
+                                    2週間分を作成
+                                </button>
+                                <a href="{% url 'hsp:nurse_workday_list' %}"
+                                   class="btn btn-outline-secondary">戻る</a>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}

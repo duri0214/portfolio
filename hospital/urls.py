@@ -8,6 +8,7 @@ from hospital.views import (
     ElectionLedgerDetailView,
     NurseWorkdayListView,
     NurseWorkdayCreateView,
+    NurseWorkdayPatternCreateView,
     NurseWorkdayUpdateView,
     NurseWorkdayDeleteView,
     ExportBillingListView,
@@ -22,6 +23,11 @@ urlpatterns = [
         "nurse-workdays/create/",
         NurseWorkdayCreateView.as_view(),
         name="nurse_workday_create",
+    ),
+    path(
+        "nurse-workdays/pattern/create/",
+        NurseWorkdayPatternCreateView.as_view(),
+        name="nurse_workday_pattern_create",
     ),
     path(
         "nurse-workdays/<int:pk>/update/",

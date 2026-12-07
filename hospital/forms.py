@@ -1,4 +1,7 @@
+from datetime import date, timedelta
+
 from django import forms
+from django.core.exceptions import ValidationError
 
 from django.contrib.auth.models import User
 
@@ -143,3 +146,90 @@ class NurseWorkdayForm(forms.ModelForm):
     class Meta:
         model = NurseWorkday
         fields = ["nurse", "work_date"]
+
+
+WEEKDAY_CHOICES = [
+    ("0", "月曜日"),
+    ("1", "火曜日"),
+    ("2", "水曜日"),
+    ("3", "木曜日"),
+    ("4", "金曜日"),
+    ("5", "土曜日"),
+    ("6", "日曜日"),
+]
+
+
+class NurseWorkdayPatternForm(forms.Form):
+    """看護師の基本曜日と2週目の曜日入れ替えから2週間分の勤務日を作る。
+
+    Attributes:
+        nurse: 勤務予定を作る看護師
+        start_date: 1週目の月曜日
+        first_week_workdays: 1週目の基本勤務曜日
+        week2_day_off: 2週目に基本勤務日から外す曜日
+        week2_day_on: 2週目に勤務日へ加える曜日
+    """
+
+    nurse = forms.ModelChoiceField(
+        queryset=User.objects.filter(
+            userAttribute__role=UserAttribute.Role.STAFF
+        ).order_by("username"),
+        label="看護師",
+        empty_label="看護師を選択",
+        widget=forms.Select(attrs={"class": "form-select"}),
+    )
+    start_date = forms.DateField(
+        label="1週目の開始日（月曜日）",
+        widget=forms.DateInput(attrs={"class": "form-control", "type": "date"}),
+    )
+    first_week_workdays = forms.MultipleChoiceField(
+        choices=WEEKDAY_CHOICES,
+        label="基本の勤務曜日",
+        initial=["0", "1", "3", "4"],
+        widget=forms.CheckboxSelectMultiple,
+    )
+    week2_day_off = forms.ChoiceField(
+        choices=WEEKDAY_CHOICES,
+        label="2週目に休みにする曜日",
+        initial="3",
+        widget=forms.Select(attrs={"class": "form-select"}),
+    )
+    week2_day_on = forms.ChoiceField(
+        choices=WEEKDAY_CHOICES,
+        label="2週目に勤務する曜日",
+        initial="2",
+        widget=forms.Select(attrs={"class": "form-select"}),
+    )
+
+    def clean_start_date(self) -> date:
+        start_date = self.cleaned_data["start_date"]
+        if start_date.weekday() != 0:
+            raise ValidationError("1週目の開始日には月曜日を指定してください。")
+        return start_date
+
+    def clean(self) -> dict[str, object]:
+        cleaned_data = super().clean()
+        first_week_workdays = set(cleaned_data.get("first_week_workdays", []))
+        day_off = cleaned_data.get("week2_day_off")
+        day_on = cleaned_data.get("week2_day_on")
+
+        if day_off and day_off not in first_week_workdays:
+            self.add_error("week2_day_off", "基本の勤務曜日から選択してください。")
+        if day_on and day_on in first_week_workdays:
+            self.add_error("week2_day_on", "基本の勤務曜日以外から選択してください。")
+        return cleaned_data
+
+    def get_work_dates(self) -> list[date]:
+        first_week_workdays = {
+            int(day) for day in self.cleaned_data["first_week_workdays"]
+        }
+        second_week_workdays = first_week_workdays.copy()
+        second_week_workdays.remove(int(self.cleaned_data["week2_day_off"]))
+        second_week_workdays.add(int(self.cleaned_data["week2_day_on"]))
+        start_date = self.cleaned_data["start_date"]
+
+        return [
+            start_date + timedelta(days=week * 7 + weekday)
+            for week, workdays in enumerate((first_week_workdays, second_week_workdays))
+            for weekday in sorted(workdays)
+        ]
