@@ -20,14 +20,16 @@
         </p>
     </div>
     <div class="d-flex flex-wrap align-items-center gap-2">
-        <form method="get" action="{% url 'hsp:index' %}" class="d-flex gap-2">
+        <form method="get"
+              action="{% url 'hsp:index' %}"
+              class="d-flex flex-nowrap align-items-center gap-2">
             <input type="hidden" name="tab" value="schedule">
             <input type="month"
                    name="month"
                    class="form-control"
                    value="{{ schedule_month }}"
                    aria-label="勤務表の月">
-            <button type="submit" class="btn btn-outline-secondary">表示</button>
+            <button type="submit" class="btn btn-outline-secondary text-nowrap">表示</button>
         </form>
         <a href="?tab=schedule&amp;month={{ previous_schedule_month }}"
            class="btn btn-outline-secondary" aria-label="前月">前月</a>
@@ -35,8 +37,6 @@
            class="btn btn-outline-secondary" aria-label="翌月">翌月</a>
         <a href="{% url 'hsp:nurse_workday_schedule_create' %}?month={{ schedule_month }}"
            class="btn btn-primary">勤務表を自動作成</a>
-        <a href="{% url 'hsp:nurse_workday_create' %}?month={{ schedule_month }}"
-           class="btn btn-outline-primary">勤務を個別に追加</a>
     </div>
 </div>
 
@@ -116,7 +116,11 @@
 {% endif %}
 
 <details class="mt-4">
-    <summary class="mb-2">勤務予定を個別に確認・変更</summary>
+    <summary class="mb-2">勤務予定を個別に管理</summary>
+    <div class="d-flex justify-content-end mb-2">
+        <a href="{% url 'hsp:nurse_workday_create' %}?month={{ schedule_month }}"
+           class="btn btn-outline-primary">勤務予定を手動で追加</a>
+    </div>
     <div class="table-responsive">
         <table class="table table-hover align-middle">
             <thead class="table-light">
@@ -141,7 +145,8 @@
             {% empty %}
                 <tr>
                     <td colspan="3" class="text-center text-muted py-3">
-                        この月の勤務予定はまだありません。「勤務表を自動作成」から作成できます。
+                        この月の勤務予定はまだありません。
+                        「勤務表を自動作成」から作るか、上のボタンから手動で追加できます。
                     </td>
                 </tr>
             {% endfor %}
