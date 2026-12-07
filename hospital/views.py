@@ -1,8 +1,8 @@
 from datetime import timedelta
 
 from django.contrib import messages
-from django.http import HttpResponse
-from django.urls import reverse_lazy
+from django.http import HttpResponse, HttpResponseRedirect
+from django.urls import reverse, reverse_lazy
 from django.views import View
 from django.views.generic import (
     CreateView,
@@ -47,6 +47,12 @@ class IndexView(ListView):
         context = super().get_context_data(**kwargs)
         context["elections"] = Election.objects.all()
         context["canExport"] = True if election else False
+        context["active_tab"] = (
+            "schedule" if self.request.GET.get("tab") == "schedule" else "election"
+        )
+        context["workdays"] = NurseWorkday.objects.select_related("nurse").order_by(
+            "work_date", "nurse__username"
+        )
         return context
 
 
@@ -74,10 +80,9 @@ class ElectionLedgerDetailView(DetailView):
     template_name = "hospital/election_ledger/detail.html"
 
 
-class NurseWorkdayListView(ListView):
-    model = NurseWorkday
-    context_object_name = "workdays"
-    template_name = "hospital/nurse_workday/list.html"
+class NurseWorkdayListView(View):
+    def get(self, request, *args, **kwargs):
+        return HttpResponseRedirect(f"{reverse('hsp:index')}?tab=schedule")
 
 
 class NurseWorkdayCreateView(CreateView):
