@@ -1,8 +1,21 @@
 <div class="d-flex flex-column flex-xl-row align-items-xl-start justify-content-between gap-3 mb-4">
     <div>
         <h2 class="h3 mb-1">{{ schedule_month_label }}の勤務表</h2>
-        <p class="text-muted mb-0">
-            セルを押すと「未指定 → 休み希望 × → 勤務希望 ○」に切り替わります。
+        <p class="text-muted mb-2">セルをクリックすると、希望が次の順に切り替わります。</p>
+        <div class="d-flex flex-wrap align-items-center gap-2 small mb-2"
+             role="group"
+             aria-label="セルをクリックしたときの切り替わり">
+            <span class="text-nowrap">未指定 →</span>
+            <span class="d-inline-flex align-items-center gap-1 text-nowrap">
+                <span class="schedule-legend schedule-legend-off" aria-hidden="true">×</span>休み希望
+            </span>
+            <span aria-hidden="true">→</span>
+            <span class="d-inline-flex align-items-center gap-1 text-nowrap">
+                <span class="schedule-legend schedule-legend-preferred" aria-hidden="true">○</span>勤務希望
+            </span>
+            <span class="text-nowrap">→ 未指定</span>
+        </div>
+        <p class="text-muted small mb-0">
             2週目の木曜を水曜に替える場合は、各メンバーの木曜を×、水曜を○にします。
         </p>
     </div>
@@ -21,7 +34,7 @@
         <a href="?tab=schedule&amp;month={{ next_schedule_month }}"
            class="btn btn-outline-secondary" aria-label="翌月">翌月</a>
         <a href="{% url 'hsp:nurse_workday_schedule_create' %}?month={{ schedule_month }}"
-           class="btn btn-primary">勤務表を計算</a>
+           class="btn btn-primary">勤務表を自動作成</a>
         <a href="{% url 'hsp:nurse_workday_create' %}?month={{ schedule_month }}"
            class="btn btn-outline-primary">勤務を個別に追加</a>
     </div>
@@ -34,9 +47,15 @@
 {% endif %}
 
 <div class="d-flex flex-wrap align-items-center gap-3 small mb-3" aria-label="勤務表の凡例">
-    <span><span class="schedule-legend schedule-legend-work"></span>勤務予定</span>
-    <span><span class="schedule-legend schedule-legend-off">×</span>休み希望</span>
-    <span><span class="schedule-legend schedule-legend-preferred">○</span>勤務希望</span>
+    <span class="d-inline-flex align-items-center gap-1">
+        <span class="schedule-legend schedule-legend-work" aria-hidden="true"></span>勤務予定
+    </span>
+    <span class="d-inline-flex align-items-center gap-1">
+        <span class="schedule-legend schedule-legend-off" aria-hidden="true">×</span>休み希望
+    </span>
+    <span class="d-inline-flex align-items-center gap-1">
+        <span class="schedule-legend schedule-legend-preferred" aria-hidden="true">○</span>勤務希望
+    </span>
 </div>
 
 <div class="card border-0 bg-light mb-3">
@@ -122,7 +141,7 @@
             {% empty %}
                 <tr>
                     <td colspan="3" class="text-center text-muted py-3">
-                        この月の勤務予定はまだありません。「勤務表を計算」から作成できます。
+                        この月の勤務予定はまだありません。「勤務表を自動作成」から作成できます。
                     </td>
                 </tr>
             {% endfor %}

@@ -93,8 +93,7 @@
 .schedule-legend {
     width: 18px;
     height: 18px;
-    margin-right: 0.25rem;
-    vertical-align: -0.2rem;
+    flex: 0 0 auto;
     font-size: 0.75rem;
 }
 

@@ -9,7 +9,7 @@
                         <li class="breadcrumb-item">
                             <a href="{% url 'hsp:index' %}?tab=schedule&amp;month={{ form.month.value }}">勤務表</a>
                         </li>
-                        <li class="breadcrumb-item active" aria-current="page">勤務表を計算</li>
+                        <li class="breadcrumb-item active" aria-current="page">勤務表を自動作成</li>
                     </ol>
                 </nav>
 
@@ -17,7 +17,7 @@
                     <div class="card-body">
                         <h1 class="h3">ナーススケジューリング</h1>
                         <p>
-                            勤務表の月、基本勤務曜日、1日に必要な人数を指定して割り当てます。
+                            この月の勤務表を、基本勤務曜日・休み希望・勤務希望・1日に必要な人数をもとに自動作成します。
                             基本勤務曜日は、その月の各週に適用されます。
                         </p>
                         <p class="mb-2">
@@ -31,7 +31,7 @@
                         </div>
                         <p class="small text-muted mb-0 mt-2">
                             n は看護師、d は日付、k は1日に必要な人数です。勤務希望日は基本曜日外でも勤務対象日に加わります。
-                            計算すると、選択月に登録済みの勤務予定は新しい結果に置き換わります。
+                            作成後は勤務予定を個別に調整できます。作成すると、選択月の既存勤務予定は新しい結果に置き換わります。
                         </p>
                     </div>
                 </div>
@@ -82,7 +82,7 @@
                             {% endfor %}
                             <div class="d-flex gap-2 mt-4">
                                 <button type="submit" class="btn btn-primary">
-                                    この月の勤務表を計算
+                                    この月の勤務表を自動作成
                                 </button>
                                 <a href="{% url 'hsp:index' %}?tab=schedule&amp;month={{ form.month.value }}"
                                    class="btn btn-outline-secondary">戻る</a>
