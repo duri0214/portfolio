@@ -7,10 +7,10 @@
                 <nav aria-label="breadcrumb" class="mb-4 border-bottom pb-2">
                     <ol class="breadcrumb mb-0 small">
                         <li class="breadcrumb-item">
-                            <a href="{% url 'hsp:nurse_workday_list' %}">勤務予定</a>
+                            <a href="{% url 'hsp:nurse_workday_list' %}?month={{ request.GET.month }}">勤務表</a>
                         </li>
                         <li class="breadcrumb-item active" aria-current="page">
-                            {% if object %}日付を変更{% else %}勤務日を追加{% endif %}
+                            {% if object %}勤務を変更{% else %}勤務日を追加{% endif %}
                         </li>
                     </ol>
                 </nav>
@@ -40,7 +40,7 @@
                                 <button type="submit" class="btn btn-primary">
                                     {% if object %}変更を保存{% else %}勤務日を追加{% endif %}
                                 </button>
-                                <a href="{% url 'hsp:nurse_workday_list' %}"
+                                <a href="{% url 'hsp:nurse_workday_list' %}?month={{ request.GET.month }}"
                                    class="btn btn-outline-secondary">戻る</a>
                             </div>
                         </form>

@@ -1,17 +1,29 @@
-<div class="d-flex flex-wrap align-items-start justify-content-between gap-3 mb-4">
+<div class="d-flex flex-column flex-xl-row align-items-xl-start justify-content-between gap-3 mb-4">
     <div>
-        <h2 class="h3">看護師の勤務予定</h2>
+        <h2 class="h3 mb-1">{{ schedule_month_label }}の勤務表</h2>
         <p class="text-muted mb-0">
-            勤務可能曜日と必要人数から2週間分を自動作成し、日付ごとに調整できます。
+            セルを押すと「未指定 → 休み希望 × → 勤務希望 ○」に切り替わります。
+            2週目の木曜を水曜に替える場合は、各メンバーの木曜を×、水曜を○にします。
         </p>
     </div>
-    <div class="d-flex flex-wrap gap-2">
-        <a href="{% url 'hsp:nurse_workday_schedule_create' %}" class="btn btn-primary">
-            勤務表を自動作成
-        </a>
-        <a href="{% url 'hsp:nurse_workday_create' %}" class="btn btn-outline-primary">
-            勤務日を個別に追加
-        </a>
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        <form method="get" action="{% url 'hsp:index' %}" class="d-flex gap-2">
+            <input type="hidden" name="tab" value="schedule">
+            <input type="month"
+                   name="month"
+                   class="form-control"
+                   value="{{ schedule_month }}"
+                   aria-label="勤務表の月">
+            <button type="submit" class="btn btn-outline-secondary">表示</button>
+        </form>
+        <a href="?tab=schedule&amp;month={{ previous_schedule_month }}"
+           class="btn btn-outline-secondary" aria-label="前月">前月</a>
+        <a href="?tab=schedule&amp;month={{ next_schedule_month }}"
+           class="btn btn-outline-secondary" aria-label="翌月">翌月</a>
+        <a href="{% url 'hsp:nurse_workday_schedule_create' %}?month={{ schedule_month }}"
+           class="btn btn-primary">勤務表を計算</a>
+        <a href="{% url 'hsp:nurse_workday_create' %}?month={{ schedule_month }}"
+           class="btn btn-outline-primary">勤務を個別に追加</a>
     </div>
 </div>
 
@@ -21,51 +33,100 @@
     {% endfor %}
 {% endif %}
 
-<div class="card border-0 bg-light mb-4">
-    <div class="card-body">
-        <h3 class="h5">OR-Tools CP-SATで解く勤務割当</h3>
-        <p class="mb-2">
-            <code>x<sub>n,d</sub> ∈ {0, 1}</code>：看護師 n が日 d に勤務する場合は1
-        </p>
-        <p class="mb-2">
-            <code>Σ<sub>n</sub> x<sub>n,d</sub> = k</code>：勤務日に必要な人数 k を割り当てる
-        </p>
-        <p class="mb-0">
-            <code>floor(kD/N) ≤ Σ<sub>d</sub> x<sub>n,d</sub> ≤ ceil(kD/N)</code>：勤務回数を均等にする
-        </p>
+<div class="d-flex flex-wrap align-items-center gap-3 small mb-3" aria-label="勤務表の凡例">
+    <span><span class="schedule-legend schedule-legend-work"></span>勤務予定</span>
+    <span><span class="schedule-legend schedule-legend-off">×</span>休み希望</span>
+    <span><span class="schedule-legend schedule-legend-preferred">○</span>勤務希望</span>
+</div>
+
+<div class="card border-0 bg-light mb-3">
+    <div class="card-body py-3">
+        <h3 class="h6">ナーススケジューリングの条件</h3>
+        <div class="font-monospace small">
+            <span class="me-3">x<sub>n,d</sub> ∈ {0, 1}</span>
+            <span class="me-3">Σ<sub>n</sub>x<sub>n,d</sub> = k</span>
+            <span class="me-3">休み希望：x<sub>n,d</sub> = 0</span>
+            <span>勤務希望を優先し、勤務回数の差を小さくする</span>
+        </div>
     </div>
 </div>
 
-<div class="card shadow-sm border-0">
+{% if schedule_rows %}
+    <form method="post" action="{% url 'hsp:nurse_workday_preference_toggle' %}">
+        {% csrf_token %}
+        <input type="hidden" name="month" value="{{ schedule_month }}">
+        <div class="table-responsive nurse-month-grid-scroll">
+            <table class="table table-bordered table-sm align-middle mb-0 nurse-month-grid">
+                <thead class="table-light">
+                <tr>
+                    <th scope="col" class="nurse-month-grid-name">メンバー</th>
+                    {% for day in schedule_days %}
+                        <th scope="col" class="nurse-month-grid-day {% if day.is_weekend %}is-weekend{% endif %}">
+                            {{ day.date|date:"j" }}
+                            <span>{{ day.weekday_label }}</span>
+                        </th>
+                    {% endfor %}
+                </tr>
+                </thead>
+                <tbody>
+                {% for row in schedule_rows %}
+                    <tr>
+                        <th scope="row" class="nurse-month-grid-name">
+                            {{ row.nurse.get_full_name|default:row.nurse.username }}
+                        </th>
+                        {% for cell in row.cells %}
+                            <td class="nurse-month-grid-cell {% if cell.is_weekend %}is-weekend{% endif %}">
+                                <button type="submit"
+                                        name="cell"
+                                        value="{{ row.nurse.pk }}:{{ cell.date|date:'Y-m-d' }}"
+                                        class="nurse-schedule-mark is-{{ cell.state }}"
+                                        title="{{ row.nurse.get_full_name|default:row.nurse.username }}・{{ cell.date|date:'n月j日' }}：{{ cell.label }}"
+                                        aria-label="{{ row.nurse.get_full_name|default:row.nurse.username }}、{{ cell.date|date:'n月j日' }}、{{ cell.label }}。クリックして希望を変更">
+                                    {{ cell.symbol }}
+                                </button>
+                            </td>
+                        {% endfor %}
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </form>
+{% else %}
+    <div class="alert alert-info mb-0">勤務表に表示するスタッフがいません。</div>
+{% endif %}
+
+<details class="mt-4">
+    <summary class="mb-2">勤務予定を個別に確認・変更</summary>
     <div class="table-responsive">
-        <table class="table table-hover align-middle mb-0">
+        <table class="table table-hover align-middle">
             <thead class="table-light">
             <tr>
-                <th scope="col">勤務予定日</th>
-                <th scope="col">看護師</th>
+                <th scope="col">勤務日</th>
+                <th scope="col">メンバー</th>
                 <th scope="col" class="text-end">操作</th>
             </tr>
             </thead>
             <tbody>
             {% for workday in workdays %}
                 <tr>
-                    <td>{{ workday.work_date|date:"Y年n月j日" }}</td>
+                    <td>{{ workday.work_date|date:"n月j日" }}</td>
                     <td>{{ workday.nurse.get_full_name|default:workday.nurse.username }}</td>
                     <td class="text-end text-nowrap">
-                        <a href="{% url 'hsp:nurse_workday_update' workday.pk %}"
-                           class="btn btn-outline-primary btn-sm">勤務を変更</a>
-                        <a href="{% url 'hsp:nurse_workday_delete' workday.pk %}"
+                        <a href="{% url 'hsp:nurse_workday_update' workday.pk %}?month={{ schedule_month }}"
+                           class="btn btn-outline-primary btn-sm">変更</a>
+                        <a href="{% url 'hsp:nurse_workday_delete' workday.pk %}?month={{ schedule_month }}"
                            class="btn btn-outline-danger btn-sm ms-1">削除</a>
                     </td>
                 </tr>
             {% empty %}
                 <tr>
-                    <td colspan="3" class="text-center text-muted py-4">
-                        勤務予定はまだありません。「勤務表を自動作成」から作成できます。
+                    <td colspan="3" class="text-center text-muted py-3">
+                        この月の勤務予定はまだありません。「勤務表を計算」から作成できます。
                     </td>
                 </tr>
             {% endfor %}
             </tbody>
         </table>
     </div>
-</div>
+</details>

@@ -1,0 +1,106 @@
+.nurse-month-grid-scroll {
+    max-height: 70vh;
+}
+
+.nurse-month-grid {
+    width: max-content;
+    min-width: 100%;
+    table-layout: fixed;
+}
+
+.nurse-month-grid-name {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    width: 150px;
+    min-width: 150px;
+    background: #fff;
+}
+
+.nurse-month-grid thead .nurse-month-grid-name {
+    z-index: 3;
+    background: #f8f9fa;
+}
+
+.nurse-month-grid-day,
+.nurse-month-grid-cell {
+    width: 34px;
+    min-width: 34px;
+    padding: 3px 1px !important;
+    text-align: center;
+}
+
+.nurse-month-grid-day span {
+    display: block;
+    color: #656d76;
+    font-size: 0.65rem;
+}
+
+.nurse-month-grid .is-weekend {
+    background-color: #f6f8fa;
+}
+
+.nurse-schedule-mark,
+.schedule-legend {
+    display: inline-flex;
+    width: 26px;
+    height: 26px;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid #d1d9e0;
+    border-radius: 5px;
+    background: #f6f8fa;
+    color: transparent;
+    font-size: 0.9rem;
+    line-height: 1;
+}
+
+.nurse-schedule-mark {
+    cursor: pointer;
+}
+
+.nurse-schedule-mark:hover {
+    border-color: #0969da;
+    outline: 2px solid rgb(9 105 218 / 18%);
+}
+
+.nurse-schedule-mark.is-scheduled,
+.schedule-legend-work {
+    border-color: #40c463;
+    background: #9be9a8;
+}
+
+.nurse-schedule-mark.is-off,
+.schedule-legend-off {
+    border-color: #ff8182;
+    background: #ffebe9;
+    color: #cf222e;
+}
+
+.nurse-schedule-mark.is-preferred,
+.schedule-legend-preferred {
+    border-color: #54aeff;
+    background: #ddf4ff;
+    color: #0969da;
+}
+
+.nurse-schedule-mark.is-preferred-scheduled {
+    border-color: #54aeff;
+    background: #9be9a8;
+    color: #0969da;
+}
+
+.schedule-legend {
+    width: 18px;
+    height: 18px;
+    margin-right: 0.25rem;
+    vertical-align: -0.2rem;
+    font-size: 0.75rem;
+}
+
+@media (max-width: 767.98px) {
+    .nurse-month-grid-name {
+        width: 110px;
+        min-width: 110px;
+    }
+}

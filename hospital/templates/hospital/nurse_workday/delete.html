@@ -14,7 +14,7 @@
                         <form method="post">
                             {% csrf_token %}
                             <button type="submit" class="btn btn-danger">削除する</button>
-                            <a href="{% url 'hsp:nurse_workday_list' %}"
+                            <a href="{% url 'hsp:nurse_workday_list' %}?month={{ request.GET.month }}"
                                class="btn btn-outline-secondary ms-1">キャンセル</a>
                         </form>
                     </div>

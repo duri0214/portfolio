@@ -135,6 +135,36 @@ class NurseWorkday(models.Model):
         return f"{self.nurse} - {self.work_date:%Y-%m-%d}"
 
 
+class NurseWorkdayPreference(models.Model):
+    class Preference(models.TextChoices):
+        DAY_OFF = "off", "休み希望"
+        WORK = "work", "勤務希望"
+
+    nurse = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="nurse_workday_preferences",
+        verbose_name="看護師",
+    )
+    work_date = models.DateField(verbose_name="希望日")
+    preference = models.CharField(
+        max_length=4,
+        choices=Preference,
+        verbose_name="勤務希望",
+    )
+
+    class Meta:
+        ordering = ["work_date", "nurse__username"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["nurse", "work_date"], name="unique_nurse_workday_preference"
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.nurse} - {self.work_date:%Y-%m-%d} ({self.get_preference_display()})"
+
+
 class ElectionLedger(models.Model):
     """
     選挙事務用の請求者名簿と事務処理簿の入力項目をまとめた、事務処理台帳
