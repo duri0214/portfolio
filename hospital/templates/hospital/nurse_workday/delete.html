@@ -1,0 +1,25 @@
+{% extends "hospital/base.html" %}
+
+{% block content %}
+    <div class="container mt-4">
+        <div class="row justify-content-center">
+            <div class="col-12 col-md-8 col-lg-6">
+                <div class="card shadow-sm border-0">
+                    <div class="card-body p-4">
+                        <h1 class="h3">勤務予定を削除</h1>
+                        <p>
+                            {{ object.nurse.get_full_name|default:object.nurse.username }} さんの
+                            {{ object.work_date|date:"Y年n月j日" }} の勤務予定を削除しますか？
+                        </p>
+                        <form method="post">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-danger">削除する</button>
+                            <a href="{% url 'hsp:nurse_workday_list' %}"
+                               class="btn btn-outline-secondary ms-1">キャンセル</a>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}

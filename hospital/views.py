@@ -14,8 +14,12 @@ from hospital.domain.service.export_report import (
     ExportBillingService,
     VotingManagementService,
 )
-from hospital.forms import ElectionLedgerCreateForm, ElectionLedgerUpdateForm
-from hospital.models import ElectionLedger, Election
+from hospital.forms import (
+    ElectionLedgerCreateForm,
+    ElectionLedgerUpdateForm,
+    NurseWorkdayForm,
+)
+from hospital.models import ElectionLedger, Election, NurseWorkday
 
 
 class IndexView(ListView):
@@ -62,6 +66,31 @@ class ElectionLedgerDeleteView(DeleteView):
 class ElectionLedgerDetailView(DetailView):
     model = ElectionLedger
     template_name = "hospital/election_ledger/detail.html"
+
+
+class NurseWorkdayListView(ListView):
+    model = NurseWorkday
+    context_object_name = "workdays"
+    template_name = "hospital/nurse_workday/list.html"
+
+
+class NurseWorkdayCreateView(CreateView):
+    form_class = NurseWorkdayForm
+    template_name = "hospital/nurse_workday/form.html"
+    success_url = reverse_lazy("hsp:nurse_workday_list")
+
+
+class NurseWorkdayUpdateView(UpdateView):
+    model = NurseWorkday
+    form_class = NurseWorkdayForm
+    template_name = "hospital/nurse_workday/form.html"
+    success_url = reverse_lazy("hsp:nurse_workday_list")
+
+
+class NurseWorkdayDeleteView(DeleteView):
+    model = NurseWorkday
+    template_name = "hospital/nurse_workday/delete.html"
+    success_url = reverse_lazy("hsp:nurse_workday_list")
 
 
 class ExportBillingListView(View):

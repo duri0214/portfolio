@@ -9,6 +9,7 @@ from hospital.models import (
     CitySector,
     VotePlace,
     UserAttribute,
+    NurseWorkday,
 )
 
 
@@ -123,3 +124,22 @@ class ElectionLedgerCreateForm(forms.ModelForm):
 
 class ElectionLedgerUpdateForm(ElectionLedgerCreateForm):
     pass
+
+
+class NurseWorkdayForm(forms.ModelForm):
+    nurse = forms.ModelChoiceField(
+        queryset=User.objects.filter(
+            userAttribute__role=UserAttribute.Role.STAFF
+        ).order_by("username"),
+        label="看護師",
+        empty_label="看護師を選択",
+        widget=forms.Select(attrs={"class": "form-select"}),
+    )
+    work_date = forms.DateField(
+        label="勤務予定日",
+        widget=forms.DateInput(attrs={"class": "form-control", "type": "date"}),
+    )
+
+    class Meta:
+        model = NurseWorkday
+        fields = ["nurse", "work_date"]

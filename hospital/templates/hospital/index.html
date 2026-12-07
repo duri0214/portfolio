@@ -18,6 +18,9 @@
                     <p class="lead">improving proxi voting operations.</p>
                     <hr class="my-4">
                     <div class="d-flex flex-wrap gap-2">
+                        <a href="{% url 'hsp:nurse_workday_list' %}" class="btn btn-outline-primary">
+                            看護師の勤務予定を調整
+                        </a>
                         <a class="btn btn-outline-secondary"
                            href="{% url 'hsp:export_billing_list' %}?election={{ request.GET.election }}"
                            onclick="onExport(event, {{ canExport|yesno:'true,false' }})"

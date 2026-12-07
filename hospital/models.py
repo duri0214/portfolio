@@ -106,6 +106,35 @@ class UserAttribute(models.Model):
         return self.user.get_full_name() or self.user.username
 
 
+class NurseWorkday(models.Model):
+    """
+    看護師1人分の勤務予定日。
+
+    Attributes:
+        nurse: 勤務する看護師（病院スタッフ）
+        work_date: 勤務予定日
+    """
+
+    nurse = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name="nurse_workdays",
+        verbose_name="看護師",
+    )
+    work_date = models.DateField(verbose_name="勤務予定日")
+
+    class Meta:
+        ordering = ["work_date", "nurse__username"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["nurse", "work_date"], name="unique_nurse_workday"
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.nurse} - {self.work_date:%Y-%m-%d}"
+
+
 class ElectionLedger(models.Model):
     """
     選挙事務用の請求者名簿と事務処理簿の入力項目をまとめた、事務処理台帳

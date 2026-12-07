@@ -1,0 +1,52 @@
+{% extends "hospital/base.html" %}
+
+{% block content %}
+    <div class="container mt-4">
+        <div class="row justify-content-center">
+            <div class="col-12 col-md-8 col-lg-6">
+                <nav aria-label="breadcrumb" class="mb-4 border-bottom pb-2">
+                    <ol class="breadcrumb mb-0 small">
+                        <li class="breadcrumb-item">
+                            <a href="{% url 'hsp:nurse_workday_list' %}">勤務予定</a>
+                        </li>
+                        <li class="breadcrumb-item active" aria-current="page">
+                            {% if object %}日付を変更{% else %}勤務日を追加{% endif %}
+                        </li>
+                    </ol>
+                </nav>
+
+                <div class="card shadow-sm border-0">
+                    <div class="card-body p-4">
+                        <h1 class="h3 mb-4">
+                            {% if object %}勤務予定日を変更{% else %}勤務日を追加{% endif %}
+                        </h1>
+                        <form method="post">
+                            {% csrf_token %}
+                            {% for field in form %}
+                                <div class="mb-3">
+                                    <label for="{{ field.id_for_label }}" class="form-label">
+                                        {{ field.label }}
+                                    </label>
+                                    {{ field }}
+                                    {% for error in field.errors %}
+                                        <div class="text-danger small mt-1">{{ error }}</div>
+                                    {% endfor %}
+                                </div>
+                            {% endfor %}
+                            {% for error in form.non_field_errors %}
+                                <div class="alert alert-danger">{{ error }}</div>
+                            {% endfor %}
+                            <div class="d-flex gap-2 mt-4">
+                                <button type="submit" class="btn btn-primary">
+                                    {% if object %}変更を保存{% else %}勤務日を追加{% endif %}
+                                </button>
+                                <a href="{% url 'hsp:nurse_workday_list' %}"
+                                   class="btn btn-outline-secondary">戻る</a>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}
