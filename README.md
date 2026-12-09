@@ -78,7 +78,11 @@ uv run --locked --no-sync python manage.py collectstatic --noinput
 sudo systemctl reload apache2
 ```
 
-`clearsessions` は期限切れセッションの整理用です。通常更新では実行しません。
+`clearsessions` は期限切れセッションの整理に使う管理コマンドです。通常更新ごとに実行せず、必要なタイミングで実行します。
+
+```bash
+uv run --locked --no-sync python manage.py clearsessions
+```
 
 `git status --short` に変更が表示されたら、破棄せず内容を確認してから続けてください。migration が含まれる更新では、適用前に変更範囲を復元できる DB バックアップと復元方法を確認します。
 
