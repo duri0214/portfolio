@@ -52,12 +52,11 @@ uv run --locked python manage.py check
 
 ### portfolio 初期構築・venv から uv への移行（必要な場合のみ）
 
-portfolio の初期構築、venv から uv への移行、Apache・cron を停止するメンテナンスの詳しい手順は[別ドキュメント](docs/ubuntu_initial_setup.md)にまとめています。内容は次の通りです。
+portfolio の初期構築と venv から uv への移行手順は[別ドキュメント](docs/ubuntu_initial_setup.md)にまとめています。内容は次の通りです。
 
 - venv から uv への移行: 仮想環境の退避、依存同期、失敗時の復旧。
 - 権限設定: サーバー構築時または権限エラー時の所有者・権限・media用ACL。
 - 初回データ準備: スーパーユーザー作成とfixture投入。
-- 停止メンテナンス: Apache・cronの停止、確認、再開。
 
 日常更新ではApacheやcronを止めず、復旧用のHEAD記録も不要です。普段の更新はこの下の「通常更新」だけを使います。
 
