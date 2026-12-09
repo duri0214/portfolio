@@ -1,6 +1,7 @@
 from datetime import date
 
 import pytest
+from django.contrib.auth import get_user_model
 from playwright.sync_api import expect
 
 from hospital.models import (
@@ -30,11 +31,21 @@ def prepare_app(data, monkeypatch):
     new_ward = Ward.objects.create(
         abbreviation="E2E-NEW", name="画面テスト病棟", ward_type=ward_type
     )
+    nurses = []
+    for username in ("e2e-nurse-one", "e2e-nurse-two"):
+        nurse = get_user_model().objects.create_user(username, password="test-password")
+        UserAttribute.objects.create(
+            user=nurse,
+            role=UserAttribute.Role.STAFF,
+            address="E2E",
+            date_of_birth=date(1990, 1, 1),
+        )
+        nurses.append(nurse)
     election = Election.objects.create(name="E2E", execution_date=date(2025, 1, 1))
     ledger = ElectionLedger.objects.create(
         election=election, voter=user, vote_ward=ward, vote_city_sector=sector
     )
-    return {"ledger": ledger, "new_ward": new_ward}
+    return {"ledger": ledger, "new_ward": new_ward, "nurses": nurses}
 
 
 def check_ledger_update(page, context, live_server, data):
@@ -71,7 +82,52 @@ def check_ledger_registration_and_delete(page, context, live_server, data):
     expect(page.get_by_role("row").filter(has_text="画面テスト病棟")).to_have_count(0)
 
 
+def check_nurse_schedule(page, context, live_server, data):
+    page.set_viewport_size({"width": 600, "height": 900})
+    page.goto(f"{live_server.url}/hospital/?tab=schedule&month=2027-01")
+    expect(page.get_by_role("heading", name="2027年1月の勤務表")).to_be_visible()
+
+    month_input = page.locator('input[type="month"][name="month"]')
+    show_button = page.locator('form[method="get"] button[type="submit"]')
+    previous_button = page.get_by_role("link", name="前月")
+    next_button = page.get_by_role("link", name="翌月")
+    heights = [
+        locator.evaluate("element => element.getBoundingClientRect().height")
+        for locator in (month_input, show_button, previous_button, next_button)
+    ]
+    assert max(heights) - min(heights) <= 2, heights
+    assert show_button.evaluate("element => getComputedStyle(element).whiteSpace") == (
+        "nowrap"
+    )
+
+    for state in ("off", "preferred", "empty"):
+        cell = page.locator(
+            'button[name="cell"]' f'[value="{data["nurses"][0].pk}:2027-01-05"]'
+        )
+        cell.click()
+        assert f"is-{state}" in cell.get_attribute("class")
+
+    for state in ("off", "preferred"):
+        guide_icon = page.locator(f'[role="group"] .schedule-legend-{state}')
+        legend_icon = page.locator(
+            f'[aria-label="勤務表の凡例"] .schedule-legend-{state}'
+        )
+        assert guide_icon.evaluate(
+            "element => getComputedStyle(element).color"
+        ) == legend_icon.evaluate("element => getComputedStyle(element).color")
+        assert (
+            guide_icon.locator("xpath=..").evaluate(
+                "element => getComputedStyle(element).alignItems"
+            )
+            == "center"
+        )
+
+    page.get_by_text("勤務予定を個別に管理", exact=True).click()
+    expect(page.get_by_role("link", name="勤務予定を手動で追加")).to_be_visible()
+
+
 def check_hospital_workflows(page, context, live_server, data):
+    check_nurse_schedule(page, context, live_server, data)
     check_ledger_update(page, context, live_server, data)
     check_ledger_registration_and_delete(page, context, live_server, data)
 
@@ -99,5 +155,14 @@ def test_hospital_pages(live_server, e2e_data):
         extra_check=lambda page, context, server: check_hospital_workflows(
             page, context, server, data
         ),
-        django_routes=("hsp:export_billing_list", "hsp:export_voting_management_list"),
+        django_routes=(
+            "hsp:export_billing_list",
+            "hsp:export_voting_management_list",
+            "hsp:nurse_workday_list",
+            "hsp:nurse_workday_create",
+            "hsp:nurse_workday_schedule_create",
+            "hsp:nurse_workday_preference_toggle",
+            "/hospital/nurse-workdays/1/update/",
+            "/hospital/nurse-workdays/1/delete/",
+        ),
     )

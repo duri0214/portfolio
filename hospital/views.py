@@ -261,11 +261,7 @@ class NurseWorkdayScheduleCreateView(FormView):
         }
         preferred_dates = {work_date for _, work_date in work_preferences}
         candidate_dates = form.get_work_dates(preferred_dates)
-        work_dates = [
-            work_date
-            for work_date in candidate_dates
-            if any((nurse.pk, work_date) not in day_off_preferences for nurse in nurses)
-        ]
+        work_dates = candidate_dates
         if not work_dates:
             form.add_error(
                 None,
@@ -274,7 +270,7 @@ class NurseWorkdayScheduleCreateView(FormView):
             return self.form_invalid(form)
 
         assignments = NurseScheduleSolverService.solve(
-            nurses,
+            [nurse.pk for nurse in nurses],
             work_dates,
             required_nurses,
             day_off_preferences,
@@ -295,8 +291,8 @@ class NurseWorkdayScheduleCreateView(FormView):
             ).delete()
             NurseWorkday.objects.bulk_create(
                 [
-                    NurseWorkday(nurse=nurse, work_date=work_date)
-                    for nurse, work_date in assignments
+                    NurseWorkday(nurse_id=nurse_id, work_date=work_date)
+                    for nurse_id, work_date in assignments
                 ]
             )
         self.schedule_month = month

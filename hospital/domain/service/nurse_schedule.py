@@ -1,6 +1,5 @@
 from datetime import date
 
-from django.contrib.auth.models import User
 from ortools.sat.python import cp_model
 
 
@@ -9,32 +8,32 @@ class NurseScheduleSolverService:
 
     @staticmethod
     def solve(
-        nurses: list[User],
+        nurse_ids: list[int],
         work_dates: list[date],
         required_nurses_per_workday: int,
         day_off_preferences: set[tuple[int, date]],
         work_preferences: set[tuple[int, date]],
-    ) -> list[tuple[User, date]] | None:
+    ) -> list[tuple[int, date]] | None:
         """CP-SATで各勤務日の看護師を割り当てる。
 
         Args:
-            nurses: 勤務表に含める看護師
+            nurse_ids: 勤務表に含める看護師ID
             work_dates: 看護師を割り当てる日付
             required_nurses_per_workday: 各勤務日に必要な看護師数
             day_off_preferences: 看護師ごとの休み希望
             work_preferences: 看護師ごとの勤務希望
 
         Returns:
-            勤務日と看護師の組み合わせ。条件を満たす割当がない場合はNone。
+            勤務日と看護師IDの組み合わせ。条件を満たす割当がない場合はNone。
         """
-        if not nurses or not work_dates or required_nurses_per_workday < 1:
+        if not nurse_ids or not work_dates or required_nurses_per_workday < 1:
             return None
 
         available_nurses_by_date = {
             work_date: [
-                nurse
-                for nurse in nurses
-                if (nurse.pk, work_date) not in day_off_preferences
+                nurse_id
+                for nurse_id in nurse_ids
+                if (nurse_id, work_date) not in day_off_preferences
             ]
             for work_date in work_dates
         }
@@ -46,30 +45,30 @@ class NurseScheduleSolverService:
 
         model = cp_model.CpModel()
         assignments = {
-            (nurse.pk, work_date): model.new_bool_var(
-                f"nurse_{nurse.pk}_{work_date:%Y%m%d}"
+            (nurse_id, work_date): model.new_bool_var(
+                f"nurse_{nurse_id}_{work_date:%Y%m%d}"
             )
-            for nurse in nurses
+            for nurse_id in nurse_ids
             for work_date in work_dates
-            if (nurse.pk, work_date) not in day_off_preferences
+            if (nurse_id, work_date) not in day_off_preferences
         }
 
         for work_date in work_dates:
             model.add(
                 sum(
-                    assignments[(nurse.pk, work_date)]
-                    for nurse in available_nurses_by_date[work_date]
+                    assignments[(nurse_id, work_date)]
+                    for nurse_id in available_nurses_by_date[work_date]
                 )
                 == required_nurses_per_workday
             )
 
         nurse_workloads = [
             sum(
-                assignments[(nurse.pk, work_date)]
+                assignments[(nurse_id, work_date)]
                 for work_date in work_dates
-                if (nurse.pk, work_date) in assignments
+                if (nurse_id, work_date) in assignments
             )
-            for nurse in nurses
+            for nurse_id in nurse_ids
         ]
         maximum_workload = model.new_int_var(0, len(work_dates), "maximum_workload")
         minimum_workload = model.new_int_var(0, len(work_dates), "minimum_workload")
@@ -92,9 +91,9 @@ class NurseScheduleSolverService:
             return None
 
         return [
-            (nurse, work_date)
+            (nurse_id, work_date)
             for work_date in work_dates
-            for nurse in nurses
-            if (nurse.pk, work_date) in assignments
-            and solver.value(assignments[(nurse.pk, work_date)])
+            for nurse_id in nurse_ids
+            if (nurse_id, work_date) in assignments
+            and solver.value(assignments[(nurse_id, work_date)])
         ]
