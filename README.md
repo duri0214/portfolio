@@ -32,36 +32,18 @@ uv run --locked python manage.py check
 
 ### .env 運用ルール
 
-#### 1. .env の役割整理
+設定例は用途別に分けています。各 `.env.example` を見て、対応する `.env` に必要な値を設定してください。
 
-* **.env.example** (ルート)
-    * Django本体や外部API（Google Maps, LINE, Stripe等）のキー定義。
-* **lib/jira/.env.example**
-    * Jira連携用の認証情報定義。
-* **lib/llm/.env.example**
-    * OpenAI/Gemini APIキー。
-    * **CHROMA_DB_PATH**: ベクトルDBの保存先。
-        * **注意事項**: 環境ごとに設定変更が必要です。本番（Linux）に Windows パス（`C:\...`）を持ち込まないよう、相対パス（
-          `./chroma_db`）の使用を推奨します。パス設定は環境の責務であり、不整合を防ぐため各環境で適切に設定してください。
-* **lib/slack/.env.example**
-    * Slack通知用のWebhook URL等。
+#### 1. 設定ファイルの場所
 
-#### 2. 本番用のデバッグ設定確認
+- ルート `.env.example`: Django と各アプリの共通設定・外部APIキー。
+- `lib/jira/.env.example`: Jira連携の認証情報。
+- `lib/llm/.env.example`: OpenAI/Geminiのキーと環境に合わせた `CHROMA_DB_PATH`。
+- `lib/slack/.env.example`: Slack通知用Webhook URL。
 
-FTP/SFTP でローカル開発用のルート `.env` を本番サーバーへ転送した場合は、Apache を再起動する前に本番用の値へ変更してください。ローカル用の `.env` をそのまま転送しない運用を推奨します。
+#### 2. 本番用の値
 
-```dotenv
-DJANGO_DEBUG_MODE=False
-```
-
-`DJANGO_DEBUG_MODE=True` のままでは、Django のデバッグモードが有効になります。Apacheアクセスダッシュボードを含む本番機能を意図した設定で動かすため、必ず `False` を設定してください。
-
-既存の `DJANGO_DEBUG_MODE` を本番用の値へ更新するには、サーバー上で次を実行します。
-
-```bash
-cd /var/www/html/portfolio
-sed -i -E 's/^DJANGO_DEBUG_MODE=.*/DJANGO_DEBUG_MODE=False/' .env
-```
+- ルート `.env` の `DJANGO_DEBUG_MODE=False` を確認し、開発用 `.env` をそのまま転送しない。
 
 ### 権限構成
 
