@@ -56,7 +56,6 @@ uv run --locked python manage.py check
 
 - uv 初回移行: 仮想環境の退避、依存同期、失敗時の復旧。
 - 権限設定: サーバー構築時または権限エラー時の所有者・権限・media用ACL。
-- Django メンテナンス: `collectstatic --noinput`、`migrate`、必要に応じた `clearsessions`。
 - 初回データ準備: スーパーユーザー作成とfixture投入。
 - 停止メンテナンス: Apache・cronの停止、確認、再開。
 
@@ -78,6 +77,8 @@ uv run --locked --no-sync python manage.py migrate
 uv run --locked --no-sync python manage.py collectstatic --noinput
 sudo systemctl reload apache2
 ```
+
+`clearsessions` は期限切れセッションの整理用です。通常更新では実行しません。
 
 `git status --short` に変更が表示されたら、破棄せず内容を確認してから続けてください。migration が含まれる更新では、適用前に変更範囲を復元できる DB バックアップと復元方法を確認します。
 

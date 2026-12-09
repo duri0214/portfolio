@@ -116,21 +116,7 @@ uv run --locked --no-sync python manage.py shell -c "from django.conf import set
 
 初回移行を戻す場合は Apache と cron を停止したまま、新しい `.venv` を別名に退避し、`/var/www/html/portfolio-venv-before-uv` を元の `.venv` に戻します。ソースも記録したリビジョンに戻してから起動を確認します。マイグレーション済みの場合、コードや環境を戻すだけでは DB は戻らないため、適用した変更に応じて事前の DB バックアップからの復旧を判断してください。新環境の動作確認後に旧環境を削除できます。
 
-#### 4. Django メンテナンス
-
-移行時に必要な操作だけを1行ずつ実行し、エラーが出たらそこで止めます。DB の変更前にバックアップを確認してください。`collectstatic` は静的ファイルを変更した場合、`migrate` はDB migrationがある場合に実行します。`clearsessions` は期限切れセッションの整理用で、デプロイごとに行う必要はありません。
-
-```bash
-uv run --locked --no-sync python manage.py collectstatic --noinput
-uv run --locked --no-sync python manage.py migrate
-uv run --locked --no-sync python manage.py clearsessions
-
-# collectstatic 後の static 出力確認（0 なら static/admin が存在）
-test -d static/admin; echo $?
-ls -la static | head
-```
-
-#### 5. スーパーユーザーの作成
+#### 4. スーパーユーザーの作成
 
 新規構築時のみ実施します。既存データがある移行や通常更新では実施しません。
 
@@ -140,7 +126,7 @@ uv run --locked --no-sync python manage.py createsuperuser
 # （vietnam_research 等の一部の fixture が、作成者/管理者として user_id: 1 に依存しています）
 ```
 
-#### 6. データのインポート手順
+#### 5. データのインポート手順
 
 新規構築時のみ実施します。既存データがある移行や通常更新では実施しません。
 
@@ -163,7 +149,7 @@ step2_import_data.sh は `bash` で実行するため、`chmod +x` は不要で�
 uv run --locked --no-sync bash scripts/step2_import_data.sh
 ```
 
-#### 7. Apache と cron の再開（初回移行・停止メンテナンス後）
+#### 6. Apache と cron の再開（初回移行・停止メンテナンス後）
 
 ```bash
 sudo systemctl restart apache2
