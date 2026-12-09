@@ -85,7 +85,9 @@ PR の Ubuntu CI を確認して master にマージした後、本番サーバ�
 
 移行後は Django のチェック、DEBUG 設定、Apache のログと画面、主要バッチを確認してから cron を再開します。問題があればサービスを停止したまま、後述の手順で旧環境と切り替え前のソースに戻し、DB に変更があればバックアップからの復旧を判断します。
 
-#### 1. ソースコードの更新
+#### 1. ソースコードの更新（初回移行・停止メンテナンス時）
+
+この手順は uv 初回移行や、Apache・cron を停止して行うメンテナンス向けです。日常の更新では後述の「通常更新」を使ってください。
 
 最初に portfolio の cron ジョブだけを一時停止します。cron デーモン自体は止めず、ubuntu ユーザーで実行してください。変更前の crontab を保存し、portfolio のパスを含む行だけをコメントアウトします。
 
@@ -226,7 +228,7 @@ step2_import_data.sh は `bash` で実行するため、`chmod +x` は不要で�
 uv run --locked --no-sync bash scripts/step2_import_data.sh
 ```
 
-#### 7. Apache と cron の再開
+#### 7. Apache と cron の再開（初回移行・停止メンテナンス後）
 
 ```bash
 sudo systemctl restart apache2
@@ -249,44 +251,32 @@ rm -- "$HOME/portfolio-crontab-before-update" "$HOME/portfolio-crontab-paused"
 
 ### 通常更新
 
-次の順に作業します。cron の停止、ソース確認、pull は「1. ソースコードの更新」の手順を使い、依存関係と Django の状態を確認してから Apache を再開します。通常更新では uv 初回移行用の .venv 退避やサーバーセットアップを実行しません。
-
-DB を変更する更新では、変更対象を復元できるバックアップと復元方法を先に確認します。`scripts/step1_industry_backup.sh` は `vietnam_research_industry` テーブルだけを保存し、DB リセット後に同じテーブルを復元する専用スクリプトです。`portfolio_db` 全体や他のテーブルのバックアップではありません。このスクリプトにはリセットと復元の処理もあるため、意図した作業以外で実行しないでください。実行する場合は `BACKUP_DIR="$HOME/portfolio-db-backups" bash scripts/step1_industry_backup.sh` のように保存先をリポジトリ外へ指定します。認証設定を確認してから実行し、コマンドが失敗した場合や出力が空の場合はバックアップとして扱わないでください。MySQL の root がソケット認証の場合、ubuntu ユーザーが root の設定を使って実行すると接続に失敗します。更新内容に合わない場合、このスクリプトを一般的な DB バックアップとして使わないでください。
-
-一時バックアップはリポジトリ外に保存します。画面と必要なバッチの確認後、復旧に使わないと判断した場合は、対象ファイルだけを削除します。バックアップ用ディレクトリ全体を削除しないでください。
-
-pull 後に依存関係と Django の設定を確認します。各コマンドは1行ずつ実行し、エラーが出たらそこで止めてください。
+日常更新では Apache や cron を事前停止しません。作業ツリーが clean であることを確認し、pull、依存同期、Django の確認と migration、Apache の graceful reload の順で行います。コマンドが失敗したらそこで止めてください。
 
 ```bash
 cd /var/www/html/portfolio
+git status --short
+git pull --ff-only origin master
 uv lock --check
 uv sync --locked --no-dev --python /usr/bin/python3.12
 uv pip check
 uv run --locked --no-sync python manage.py check
 uv run --locked --no-sync python manage.py shell -c "from django.conf import settings; assert settings.DEBUG is False"
+uv run --locked --no-sync python manage.py migrate
+sudo apachectl configtest
+sudo systemctl reload apache2
+sudo systemctl status apache2 --no-pager
 ```
 
-更新内容に応じて必要な保守コマンドだけを1行ずつ実行し、エラーが出たらそこで止めます。collectstatic は静的ファイルが更新された場合に実行します。未適用マイグレーションがある場合は、DB バックアップを確認してから migrate を実行します。clearsessions は必要に応じて実行します。
+`git status --short` に変更が表示されたら、破棄せず内容を確認してから続けてください。migration が含まれる更新では、適用前に変更範囲を復元できる DB バックアップと復元方法を確認します。migration がなければ `migrate` は何も変更しません。
 
-静的ファイルを変更した場合は collectstatic を実行します。
+静的ファイルを変更した場合だけ、Apache の reload 前に実行します。
 
 ```bash
 uv run --locked --no-sync python manage.py collectstatic --noinput
 ```
 
-未適用マイグレーションがある場合は、バックアップと復元方法を確認してから migrate を実行します。
-
-```bash
-uv run --locked --no-sync python manage.py migrate
-```
-
-期限切れセッションを削除する場合は clearsessions を実行します。
-
-```bash
-uv run --locked --no-sync python manage.py clearsessions
-```
-
-確認が成功したら「7. Apache と cron の再開」の手順で画面を確認し、portfolio の cron を再開します。失敗した場合は cron を停止したまま原因を調べ、必要に応じて記録したリビジョンと該当する DB バックアップから復旧します。
+DB のバックアップが必要な更新では専用の手順で取得してください。`scripts/step1_industry_backup.sh` は `vietnam_research_industry` テーブル専用で、DB 全体のバックアップには使えません。初回移行用の `.venv` 退避、権限設定、cron の一時停止・退避は通常更新では行いません。
 
 #### 8. Bookman を同じサーバーで動かしている場合
 
