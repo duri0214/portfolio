@@ -1,10 +1,10 @@
 # Ubuntu 本番環境の初回構築・uv初回移行
 
-> 新規サーバーの構築、既存環境の uv 初回移行、および Apache・cron を停止して行うメンテナンスの手順です。日々のコード更新は [README の通常更新手順](../README.md#通常更新) を参照してください。
+> 新規サーバーの構築と、既存環境の uv 初回移行・停止メンテナンスの手順です。新規構築には portfolio の cron がないため、cron の停止・退避・復元は不要です。既存環境の移行でも portfolio のジョブだけを一時停止し、cron デーモンや他のジョブは止めません。日々のコード更新は [README の通常更新手順](../README.md#通常更新) を参照してください。
 
-## uv 初回移行
+## uv 初回移行・停止メンテナンス（既存環境）
 
-この手順は uv 初回移行やサーバー構築など、まとまった停止時間を取って行う作業向けです。
+以下の「1. ソースコードの更新」は、稼働中の既存環境で uv 初回移行または停止メンテナンスを行う場合に実施します。新規サーバーの構築では実施しません。
 
 #### uv 移行時の進め方（Issue #343）
 
@@ -95,14 +95,21 @@ sudo setfacl -R -d -m o::rx /var/www/html/portfolio/media
 
 #### 3. uv による本番環境の構築
 
-uv 初回移行では、現在の `.venv` をリポジトリ外に退避してから uv で環境を作り直します。退避先が存在しないことを確認して実行してください。uv は Apache や cron が参照する `.venv` のパスに環境を作成します。
+uv 初回移行では、既存の `.venv` を退避してから uv で環境を作り直します。新規サーバーには退避する `.venv` がないため、この退避手順は不要です。uv は Apache や cron の設定から参照する `.venv` のパスに環境を作成します。
 
-以下のコマンドは1行ずつ実行し、失敗したらそこで止めます。
+既存環境を uv に初回移行するときだけ、以下で `.venv` を退避します。退避先が存在しないことを確認し、1行ずつ実行してください。
 
 ```bash
 cd /var/www/html/portfolio
+test -d .venv
 test ! -e /var/www/html/portfolio-venv-before-uv
-mv -T .venv /var/www/html/portfolio-venv-before-uv  # 初回のみ
+mv -T .venv /var/www/html/portfolio-venv-before-uv
+```
+
+新規サーバーでは上記の退避を行わず、次のコマンドから実行します。各コマンドは1行ずつ実行し、失敗したらそこで止めてください。
+
+```bash
+cd /var/www/html/portfolio
 uv lock --check
 uv sync --locked --no-dev --python /usr/bin/python3.12
 uv pip check
@@ -111,9 +118,9 @@ uv run --locked --no-sync python manage.py check
 uv run --locked --no-sync python manage.py shell -c "from django.conf import settings; assert settings.DEBUG is False"
 ```
 
-コマンドが失敗した場合や DEBUG の確認が失敗した場合は、Apache と cron を再開せず原因を解消します。`--no-sync` は本番用に同期済みの環境をそのまま使い、開発用依存が追加されることを防ぎます。
+コマンドが失敗した場合や DEBUG の確認が失敗した場合は、Apache を起動せず原因を解消します。portfolio の cron を停止した場合は、cron も停止したままにします。`--no-sync` は本番用に同期済みの環境をそのまま使い、開発用依存が追加されることを防ぎます。
 
-初回移行を戻す場合は Apache と cron を停止したまま、新しい `.venv` を別名に退避し、`/var/www/html/portfolio-venv-before-uv` を元の `.venv` に戻します。ソースも記録したリビジョンに戻してから起動を確認します。マイグレーション済みの場合、コードや環境を戻すだけでは DB は戻らないため、適用した変更に応じて事前の DB バックアップからの復旧を判断してください。新環境の動作確認後に旧環境を削除できます。
+uv 初回移行を戻す場合は Apache と portfolio の cron を停止したまま、新しい `.venv` を別名に退避し、`/var/www/html/portfolio-venv-before-uv` を元の `.venv` に戻します。ソースも記録したリビジョンに戻してから起動を確認します。マイグレーション済みの場合、コードや環境を戻すだけでは DB は戻らないため、適用した変更に応じて事前の DB バックアップからの復旧を判断してください。新環境の動作確認後に旧環境を削除できます。
 
 #### 4. スーパーユーザーの作成
 
@@ -154,7 +161,7 @@ step2_import_data.sh は `bash` で実行するため、`chmod +x` は不要で�
 uv run --locked --no-sync bash scripts/step2_import_data.sh
 ```
 
-#### 6. Apache と cron の再開（初回移行・停止メンテナンス後）
+#### 6. Apache の起動確認と portfolio cron の復元
 
 ```bash
 sudo systemctl restart apache2
@@ -165,12 +172,14 @@ sudo tail -n 50 /var/log/apache2/error.log
 sudo -u www-data /var/www/html/portfolio/.venv/bin/python /var/www/html/portfolio/manage.py shell -c "from django.conf import settings; print(settings.DEBUG)"
 ```
 
-Django の最後の出力が False であること、Apache が稼働中であること、ログと画面にエラーがないことを確認します。確認が済むまで cron は停止したままにします。問題があれば cron を再開せず原因を調べます。
+Django の最後の出力が False であること、Apache が稼働中であること、ログと画面にエラーがないことを確認します。portfolio の cron を停止した場合は、確認が済むまで停止したままにします。問題があれば cron を再開せず原因を調べます。
 
-画面と必要なバッチを確認した後、ubuntu ユーザーで保存した crontab を戻します。cron デーモンは停止していないため、元の設定を登録すると次の実行時刻から portfolio のジョブが動きます。crontab の復元と確認が成功した後にだけ、退避ファイルを削除します。
+セクション1で portfolio の cron を退避した場合は、画面と必要なバッチを確認した後に ubuntu ユーザーで crontab を復元します。cron デーモン自体は停止していないため、元の設定を登録すると次の実行時刻から portfolio のジョブが動きます。crontab の復元と確認が成功した後にだけ、退避ファイルを削除します。新規サーバーではこの復元操作は不要です。
 
 ```bash
+if test -f "$HOME/portfolio-crontab-before-update"; then
 crontab "$HOME/portfolio-crontab-before-update" &&
 crontab -l | grep -E 'portfolio|certbot' &&
 rm -- "$HOME/portfolio-crontab-before-update" "$HOME/portfolio-crontab-paused"
+fi
 ```
