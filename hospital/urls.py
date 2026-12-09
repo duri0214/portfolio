@@ -6,6 +6,12 @@ from hospital.views import (
     ElectionLedgerUpdateView,
     ElectionLedgerDeleteView,
     ElectionLedgerDetailView,
+    NurseWorkdayListView,
+    NurseWorkdayCreateView,
+    NurseWorkdayScheduleCreateView,
+    NurseWorkdayPreferenceToggleView,
+    NurseWorkdayUpdateView,
+    NurseWorkdayDeleteView,
     ExportBillingListView,
     ExportVotingManagementListView,
 )
@@ -13,6 +19,32 @@ from hospital.views import (
 app_name = "hsp"
 urlpatterns = [
     path("", IndexView.as_view(), name="index"),
+    path("nurse-workdays/", NurseWorkdayListView.as_view(), name="nurse_workday_list"),
+    path(
+        "nurse-workdays/create/",
+        NurseWorkdayCreateView.as_view(),
+        name="nurse_workday_create",
+    ),
+    path(
+        "nurse-workdays/generate/",
+        NurseWorkdayScheduleCreateView.as_view(),
+        name="nurse_workday_schedule_create",
+    ),
+    path(
+        "nurse-workdays/preferences/toggle/",
+        NurseWorkdayPreferenceToggleView.as_view(),
+        name="nurse_workday_preference_toggle",
+    ),
+    path(
+        "nurse-workdays/<int:pk>/update/",
+        NurseWorkdayUpdateView.as_view(),
+        name="nurse_workday_update",
+    ),
+    path(
+        "nurse-workdays/<int:pk>/delete/",
+        NurseWorkdayDeleteView.as_view(),
+        name="nurse_workday_delete",
+    ),
     path(
         "election_ledger/create/",
         ElectionLedgerCreateView.as_view(),

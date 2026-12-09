@@ -1,4 +1,8 @@
+from calendar import monthrange
+from datetime import date
+
 from django import forms
+from django.core.exceptions import ValidationError
 
 from django.contrib.auth.models import User
 
@@ -9,6 +13,7 @@ from hospital.models import (
     CitySector,
     VotePlace,
     UserAttribute,
+    NurseWorkday,
 )
 
 
@@ -123,3 +128,78 @@ class ElectionLedgerCreateForm(forms.ModelForm):
 
 class ElectionLedgerUpdateForm(ElectionLedgerCreateForm):
     pass
+
+
+class NurseWorkdayForm(forms.ModelForm):
+    nurse = forms.ModelChoiceField(
+        queryset=User.objects.filter(
+            userAttribute__role=UserAttribute.Role.STAFF
+        ).order_by("username"),
+        label="看護師",
+        empty_label="看護師を選択",
+        widget=forms.Select(attrs={"class": "form-select"}),
+    )
+    work_date = forms.DateField(
+        label="勤務予定日",
+        widget=forms.DateInput(attrs={"class": "form-control", "type": "date"}),
+    )
+
+    class Meta:
+        model = NurseWorkday
+        fields = ["nurse", "work_date"]
+
+
+WEEKDAY_CHOICES = [
+    ("0", "月曜日"),
+    ("1", "火曜日"),
+    ("2", "水曜日"),
+    ("3", "木曜日"),
+    ("4", "金曜日"),
+    ("5", "土曜日"),
+    ("6", "日曜日"),
+]
+
+
+class NurseScheduleForm(forms.Form):
+    """対象月の基本勤務曜日と必要人数を入力する。
+
+    Attributes:
+        month: 勤務表を作る月
+        required_nurses_per_workday: 各勤務日に必要な看護師数
+        first_week_workdays: 毎週の基本勤務曜日
+    """
+
+    month = forms.DateField(
+        label="対象月",
+        input_formats=["%Y-%m"],
+        widget=forms.DateInput(
+            format="%Y-%m",
+            attrs={"class": "form-control", "type": "month"},
+        ),
+    )
+    required_nurses_per_workday = forms.IntegerField(
+        label="1勤務日に必要な看護師数",
+        min_value=1,
+        initial=2,
+        widget=forms.NumberInput(
+            attrs={"class": "form-control form-control-sm", "style": "width: 5rem;"}
+        ),
+    )
+    first_week_workdays = forms.MultipleChoiceField(
+        choices=WEEKDAY_CHOICES,
+        label="毎週の基本勤務曜日",
+        initial=["0", "1", "3", "4"],
+        required=False,
+        widget=forms.CheckboxSelectMultiple,
+    )
+
+    def get_work_dates(self, preferred_dates: set[date] | None = None) -> list[date]:
+        month = self.cleaned_data["month"]
+        workdays = {int(day) for day in self.cleaned_data["first_week_workdays"]}
+        preferred_dates = preferred_dates or set()
+        return [
+            date(month.year, month.month, day)
+            for day in range(1, monthrange(month.year, month.month)[1] + 1)
+            if date(month.year, month.month, day).weekday() in workdays
+            or date(month.year, month.month, day) in preferred_dates
+        ]

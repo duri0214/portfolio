@@ -1,0 +1,96 @@
+{% extends "hospital/base.html" %}
+
+{% block content %}
+    <div class="container mt-4">
+        <div class="row justify-content-center">
+            <div class="col-12 col-lg-8">
+                <nav aria-label="breadcrumb" class="mb-4 border-bottom pb-2">
+                    <ol class="breadcrumb mb-0 small">
+                        <li class="breadcrumb-item">
+                            <a href="{% url 'hsp:index' %}?tab=schedule&amp;month={{ form.month.value }}">勤務表</a>
+                        </li>
+                        <li class="breadcrumb-item active" aria-current="page">勤務表を自動作成</li>
+                    </ol>
+                </nav>
+
+                <div class="card border-0 bg-light mb-4">
+                    <div class="card-body">
+                        <h1 class="h3">ナーススケジューリング</h1>
+                        <p>
+                            この月の勤務表を、基本勤務曜日・休み希望・勤務希望・1日に必要な人数をもとに自動作成します。
+                            基本勤務曜日は、その月の各週に適用されます。
+                        </p>
+                        <p class="mb-2">
+                            月間グリッドの「×」は休み希望として割当対象から外し、「○」は勤務希望として可能な範囲で優先します。
+                        </p>
+                        <div class="font-monospace">
+                            <div>x<sub>n,d</sub> ∈ {0, 1}</div>
+                            <div>各勤務日 d：Σ<sub>n</sub> x<sub>n,d</sub> = k</div>
+                            <div>休み希望：x<sub>n,d</sub> = 0</div>
+                            <div>勤務希望を優先し、max<sub>n</sub>Σ<sub>d</sub>x<sub>n,d</sub> − min<sub>n</sub>Σ<sub>d</sub>x<sub>n,d</sub> を小さくする</div>
+                        </div>
+                        <p class="small text-muted mb-0 mt-2">
+                            n は看護師、d は日付、k は1日に必要な人数です。勤務希望日は基本曜日外でも勤務対象日に加わります。
+                            作成後は勤務予定を個別に調整できます。作成すると、選択月の既存勤務予定は新しい結果に置き換わります。
+                        </p>
+                    </div>
+                </div>
+
+                <div class="card shadow-sm border-0">
+                    <div class="card-body p-4">
+                        <form method="post">
+                            {% csrf_token %}
+                            {% for field in form %}
+                                <div class="mb-3">
+                                    {% if field.name == "first_week_workdays" %}
+                                        <fieldset>
+                                            <legend class="form-label">{{ field.label }}</legend>
+                                            <div class="row row-cols-2 row-cols-sm-4">
+                                                {% for checkbox in field %}
+                                                    <div class="col mb-2">
+                                                        <div class="form-check">
+                                                            {{ checkbox.tag }}
+                                                            <label class="form-check-label"
+                                                                   for="{{ checkbox.id_for_label }}">
+                                                                {{ checkbox.choice_label }}
+                                                            </label>
+                                                        </div>
+                                                    </div>
+                                                {% endfor %}
+                                            </div>
+                                        </fieldset>
+                                    {% elif field.name == "required_nurses_per_workday" %}
+                                        <label for="{{ field.id_for_label }}" class="form-label">
+                                            {{ field.label }}
+                                        </label>
+                                        <div class="d-flex align-items-center gap-2">
+                                            総勤務枠数 = {{ field }} 人/日 × D 日
+                                        </div>
+                                    {% else %}
+                                        <label for="{{ field.id_for_label }}" class="form-label">
+                                            {{ field.label }}
+                                        </label>
+                                        {{ field }}
+                                    {% endif %}
+                                    {% for error in field.errors %}
+                                        <div class="text-danger small mt-1">{{ error }}</div>
+                                    {% endfor %}
+                                </div>
+                            {% endfor %}
+                            {% for error in form.non_field_errors %}
+                                <div class="alert alert-danger">{{ error }}</div>
+                            {% endfor %}
+                            <div class="d-flex gap-2 mt-4">
+                                <button type="submit" class="btn btn-primary">
+                                    この月の勤務表を自動作成
+                                </button>
+                                <a href="{% url 'hsp:index' %}?tab=schedule&amp;month={{ form.month.value }}"
+                                   class="btn btn-outline-secondary">戻る</a>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}
