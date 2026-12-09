@@ -1,6 +1,6 @@
 # Ubuntu 本番環境の初回構築・uv初回移行
 
-> 新規サーバーの構築と、既存環境の uv 初回移行・停止メンテナンスの手順です。新規構築には portfolio の cron がないため、cron の停止・退避・復元は不要です。既存環境の移行でも portfolio のジョブだけを一時停止し、cron デーモンや他のジョブは止めません。日々のコード更新は [README の通常更新手順](../README.md#通常更新) を参照してください。
+> 新規サーバーの構築と、既存環境の uv 初回移行・停止メンテナンスの手順です。日々のコード更新は [README の通常更新手順](../README.md#通常更新) を参照してください。
 
 ## uv 初回移行・停止メンテナンス（既存環境）
 
@@ -95,9 +95,9 @@ sudo setfacl -R -d -m o::rx /var/www/html/portfolio/media
 
 #### 3. uv による本番環境の構築
 
-uv 初回移行では、既存の `.venv` を退避してから uv で環境を作り直します。新規サーバーには退避する `.venv` がないため、この退避手順は不要です。uv は Apache や cron の設定から参照する `.venv` のパスに環境を作成します。
+uv は Apache や cron の設定から参照する `.venv` のパスに環境を作成します。
 
-既存環境を uv に初回移行するときだけ、以下で `.venv` を退避します。退避先が存在しないことを確認し、1行ずつ実行してください。
+既存環境を uv に初回移行する場合は、先に `.venv` を退避します。退避先が存在しないことを確認し、1行ずつ実行してください。
 
 ```bash
 cd /var/www/html/portfolio
@@ -106,7 +106,7 @@ test ! -e /var/www/html/portfolio-venv-before-uv
 mv -T .venv /var/www/html/portfolio-venv-before-uv
 ```
 
-新規サーバーでは上記の退避を行わず、次のコマンドから実行します。各コマンドは1行ずつ実行し、失敗したらそこで止めてください。
+環境を同期します。新規構築と uv 初回移行のどちらでも実行します。失敗したらそこで止めてください。
 
 ```bash
 cd /var/www/html/portfolio
@@ -115,6 +115,8 @@ uv sync --locked --no-dev --python /usr/bin/python3.12
 uv pip check
 test ! -e requirements.txt
 uv run --locked --no-sync python manage.py check
+uv run --locked --no-sync python manage.py migrate
+uv run --locked --no-sync python manage.py collectstatic --noinput
 uv run --locked --no-sync python manage.py shell -c "from django.conf import settings; assert settings.DEBUG is False"
 ```
 
@@ -161,7 +163,7 @@ step2_import_data.sh は `bash` で実行するため、`chmod +x` は不要で�
 uv run --locked --no-sync bash scripts/step2_import_data.sh
 ```
 
-#### 6. Apache の起動確認と portfolio cron の復元
+#### 6. Apache の起動確認と cron の復元
 
 ```bash
 sudo systemctl restart apache2
@@ -174,7 +176,7 @@ sudo -u www-data /var/www/html/portfolio/.venv/bin/python /var/www/html/portfoli
 
 Django の最後の出力が False であること、Apache が稼働中であること、ログと画面にエラーがないことを確認します。portfolio の cron を停止した場合は、確認が済むまで停止したままにします。問題があれば cron を再開せず原因を調べます。
 
-セクション1で portfolio の cron を退避した場合は、画面と必要なバッチを確認した後に ubuntu ユーザーで crontab を復元します。cron デーモン自体は停止していないため、元の設定を登録すると次の実行時刻から portfolio のジョブが動きます。crontab の復元と確認が成功した後にだけ、退避ファイルを削除します。新規サーバーではこの復元操作は不要です。
+セクション1で退避した crontab がある場合は、画面と必要なバッチを確認した後に ubuntu ユーザーで復元します。cron デーモン自体は停止していないため、元の設定を登録すると次の実行時刻から portfolio のジョブが動きます。復元と確認が成功した後にだけ、退避ファイルを削除します。
 
 ```bash
 if test -f "$HOME/portfolio-crontab-before-update"; then
