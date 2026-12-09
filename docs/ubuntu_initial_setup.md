@@ -1,10 +1,10 @@
 # Ubuntu 本番環境の初回構築・uv初回移行
 
-> 新規サーバーの構築と、既存環境の uv 初回移行・停止メンテナンスの手順です。日々のコード更新は [README の通常更新手順](../README.md#通常更新) を参照してください。
+> portfolio の初期構築と、既存環境の uv 初回移行・停止メンテナンスの手順です。日々のコード更新は [README の通常更新手順](../README.md#通常更新) を参照してください。
 
-## uv 初回移行・停止メンテナンス（既存環境）
+## uv 初回移行・停止メンテナンス
 
-以下の「1. ソースコードの更新」は、稼働中の既存環境で uv 初回移行または停止メンテナンスを行う場合に実施します。新規サーバーの構築では実施しません。
+「1. ソースコードの更新」は、稼働中の portfolio を uv に移行する場合や、停止メンテナンスを行う場合の手順です。
 
 #### uv 移行時の進め方（Issue #343）
 
@@ -75,9 +75,11 @@ git pull --ff-only origin master
 
 pull が失敗した場合は続きの更新コマンドを実行せず、エラーと対象ファイルを確認します。
 
-#### 2. サーバーセットアップ (権限設定)
+## portfolio の環境構築
 
-サーバー構築時に実行します。所有者や権限の不整合が起きた場合は、状態を確認して必要な設定を行います。
+#### 2. portfolio の権限設定
+
+portfolio の初期構築時に実行します。所有者や権限の不整合が起きた場合は、状態を確認して必要な設定を行います。
 .venv は実行ファイルを含むため、一括 `chmod 664` の対象から除外します。
 このリポジトリのシェルスクリプトは Git 上で実行可能として管理します。権限設定後も Git と同じ実行権限を保ってください。
 `media` に設定するデフォルト ACL は、その配下で後から作成されるファイルやディレクトリに継承されます。
@@ -106,7 +108,7 @@ test ! -e /var/www/html/portfolio-venv-before-uv
 mv -T .venv /var/www/html/portfolio-venv-before-uv
 ```
 
-環境を同期します。新規構築と uv 初回移行のどちらでも実行します。失敗したらそこで止めてください。
+portfolio の初期構築または uv 初回移行で実行します。失敗したらそこで止めてください。
 
 ```bash
 cd /var/www/html/portfolio
@@ -126,7 +128,7 @@ uv 初回移行を戻す場合は Apache と portfolio の cron を停止した�
 
 #### 4. スーパーユーザーの作成
 
-初回構築時に管理者アカウントを作成します。
+portfolio の初期構築時に管理者アカウントを作成します。
 
 ```bash
 uv run --locked --no-sync python manage.py createsuperuser
@@ -136,7 +138,7 @@ uv run --locked --no-sync python manage.py createsuperuser
 
 #### 5. データのインポート手順
 
-初回構築用のデータを投入します。この手順は空のデータベースを準備した後に実行してください。
+portfolio の初期データを投入します。空のデータベースを準備した後に実行してください。
 
 インポートスクリプトは、次の処理を順に行います。
 
@@ -180,8 +182,8 @@ Django の最後の出力が False であること、Apache が稼働中であ�
 
 ```bash
 if test -f "$HOME/portfolio-crontab-before-update"; then
-crontab "$HOME/portfolio-crontab-before-update" &&
-crontab -l | grep -E 'portfolio|certbot' &&
-rm -- "$HOME/portfolio-crontab-before-update" "$HOME/portfolio-crontab-paused"
+  crontab "$HOME/portfolio-crontab-before-update" &&
+  crontab -l | grep -E 'portfolio|certbot' &&
+  rm -- "$HOME/portfolio-crontab-before-update" "$HOME/portfolio-crontab-paused"
 fi
 ```
