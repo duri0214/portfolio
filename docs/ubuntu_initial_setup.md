@@ -1,12 +1,12 @@
-# Ubuntu 本番環境の初回構築・uv初回移行
+# Ubuntu 本番環境における portfolio の初期構築と venv から uv への移行
 
-> portfolio の初期構築と、既存環境の uv 初回移行・停止メンテナンスの手順です。日々のコード更新は [README の通常更新手順](../README.md#通常更新) を参照してください。
+> portfolio の初期構築、venv から uv への移行、および停止メンテナンスの手順です。日々のコード更新は [README の通常更新手順](../README.md#通常更新) を参照してください。
 
-## uv 初回移行・停止メンテナンス
+## venv から uv への移行・停止メンテナンス
 
-「1. ソースコードの更新」は、稼働中の portfolio を uv に移行する場合や、停止メンテナンスを行う場合の手順です。
+「1. ソースコードの更新」は、稼働中の portfolio を venv から uv に移行する場合や、停止メンテナンスを行う場合の手順です。
 
-#### uv 移行時の進め方（Issue #343）
+#### venv から uv への移行手順（Issue #343）
 
 Ubuntu に [公式手順](https://docs.astral.sh/uv/getting-started/installation/)で uv をインストールし、シェルを再読み込みして `command -v uv` と `uv --version` を確認します。必要なら `~/.local/bin` を PATH に追加します。`python3.12 --version` と `pkg-config --version` を確認し、必要なパッケージを導入します。
 
@@ -19,9 +19,9 @@ PR の Ubuntu CI を確認して master にマージした後、本番サーバ�
 
 移行後は Django のチェック、DEBUG 設定、Apache のログと画面、主要バッチを確認してから cron を再開します。問題があればサービスを停止したまま、後述の手順で旧環境と切り替え前のソースに戻し、DB に変更があればバックアップからの復旧を判断します。
 
-#### 1. ソースコードの更新（初回移行・停止メンテナンス時）
+#### 1. ソースコードの更新（venv から uv への移行・停止メンテナンス時）
 
-この手順は uv 初回移行や、Apache・cron を停止して行うメンテナンスで使います。
+この手順は venv から uv への移行や、Apache・cron を停止して行うメンテナンスで使います。
 
 最初に portfolio の cron ジョブだけを一時停止します。cron デーモン自体は止めず、ubuntu ユーザーで実行してください。変更前の crontab を保存し、portfolio のパスを含む行だけをコメントアウトします。
 
@@ -99,7 +99,7 @@ sudo setfacl -R -d -m o::rx /var/www/html/portfolio/media
 
 uv は Apache や cron の設定から参照する `.venv` のパスに環境を作成します。
 
-既存環境を uv に初回移行する場合は、先に `.venv` を退避します。退避先が存在しないことを確認し、1行ずつ実行してください。
+venv から uv へ移行する場合は、先に `.venv` を退避します。退避先が存在しないことを確認し、1行ずつ実行してください。
 
 ```bash
 cd /var/www/html/portfolio
@@ -108,7 +108,7 @@ test ! -e /var/www/html/portfolio-venv-before-uv
 mv -T .venv /var/www/html/portfolio-venv-before-uv
 ```
 
-portfolio の初期構築または uv 初回移行で実行します。失敗したらそこで止めてください。
+portfolio の初期構築または venv から uv への移行で実行します。失敗したらそこで止めてください。
 
 ```bash
 cd /var/www/html/portfolio
@@ -124,7 +124,7 @@ uv run --locked --no-sync python manage.py shell -c "from django.conf import set
 
 コマンドが失敗した場合や DEBUG の確認が失敗した場合は、Apache を起動せず原因を解消します。portfolio の cron を停止した場合は、cron も停止したままにします。`--no-sync` は本番用に同期済みの環境をそのまま使い、開発用依存が追加されることを防ぎます。
 
-uv 初回移行を戻す場合は Apache と portfolio の cron を停止したまま、新しい `.venv` を別名に退避し、`/var/www/html/portfolio-venv-before-uv` を元の `.venv` に戻します。ソースも記録したリビジョンに戻してから起動を確認します。マイグレーション済みの場合、コードや環境を戻すだけでは DB は戻らないため、適用した変更に応じて事前の DB バックアップからの復旧を判断してください。新環境の動作確認後に旧環境を削除できます。
+venv から uv への移行を戻す場合は Apache と portfolio の cron を停止したまま、新しい `.venv` を別名に退避し、`/var/www/html/portfolio-venv-before-uv` を元の `.venv` に戻します。ソースも記録したリビジョンに戻してから起動を確認します。マイグレーション済みの場合、コードや環境を戻すだけでは DB は戻らないため、適用した変更に応じて事前の DB バックアップからの復旧を判断してください。新環境の動作確認後に旧環境を削除できます。
 
 #### 4. スーパーユーザーの作成
 

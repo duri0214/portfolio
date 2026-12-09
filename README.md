@@ -50,11 +50,11 @@ uv run --locked python manage.py check
 - `ubuntu`: Git操作、`collectstatic` 実行（ソースコード管理・静的ファイル生成）
 - `www-data`: Webサーバ実行ユーザー（`media/`, `media/logs/` への書き込み権限が必要）
 
-### 初回構築・初回移行（必要な場合のみ）
+### portfolio 初期構築・venv から uv への移行（必要な場合のみ）
 
-初回構築、uv への初回移行、Apache・cron を停止するメンテナンスの詳しい手順は[別ドキュメント](docs/ubuntu_initial_setup.md)にまとめています。内容は次の通りです。
+portfolio の初期構築、venv から uv への移行、Apache・cron を停止するメンテナンスの詳しい手順は[別ドキュメント](docs/ubuntu_initial_setup.md)にまとめています。内容は次の通りです。
 
-- uv 初回移行: 仮想環境の退避、依存同期、失敗時の復旧。
+- venv から uv への移行: 仮想環境の退避、依存同期、失敗時の復旧。
 - 権限設定: サーバー構築時または権限エラー時の所有者・権限・media用ACL。
 - 初回データ準備: スーパーユーザー作成とfixture投入。
 - 停止メンテナンス: Apache・cronの停止、確認、再開。
@@ -86,7 +86,7 @@ uv run --locked --no-sync python manage.py clearsessions
 
 `git status --short` に変更が表示されたら、破棄せず内容を確認してから続けてください。migration が含まれる更新では、適用前に変更範囲を復元できる DB バックアップと復元方法を確認します。
 
-DB のバックアップが必要な更新では、変更範囲を復元できる方法で事前に取得してください。初回移行用の `.venv` 退避、権限設定、cron の一時停止・退避、復旧用の HEAD 記録は通常更新では行いません。
+DB のバックアップが必要な更新では、変更範囲を復元できる方法で事前に取得してください。venv から uv への移行用 `.venv` 退避、権限設定、cron の一時停止・退避、復旧用の HEAD 記録は通常更新では行いません。
 
 #### 8. Bookman を同じサーバーで動かしている場合
 
