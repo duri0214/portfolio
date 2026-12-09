@@ -128,102 +128,20 @@ sudo systemctl restart apache2
 
 `flush --noinput` は既存データを削除するため、対象 DB を確認したうえでデータを入れ直す場合だけ実行します。`scripts/import_data.sh` は fixture 投入だけを行います。
 
-## 3. 各アプリケーションの機能とバッチ
+## 3. アプリケーションの説明
 
-### [vietnam_research] ベトナム株価分析・統計
+アプリごとの機能、ドメイン、管理コマンドは各 README を参照してください。
 
-ベトナムの株価データや統計指標（FAO、経済指標）の可視化を行います。
-各期間（14日、7日、3日）を遡り、すべての期間で株価が上昇傾向（回帰直線の傾きが正）であれば `passed` をインクリメントします。
-時系列データが存在しない場合は画像が保存されません。
-
-- **主要バッチ:**
-    - `daily_import_market_data / sbi / vietkabu`: 各種データインポート
-    - `generate_industry_dummy_data`: 分析用ダミーデータ生成
-    - `daily_industry_chart_and_uptrend`: 上昇トレンド判定とチャート生成
-    - `daily_industry_stacked_bar_chart`: 業種別積上棒グラフ生成
-    - `monthly_fao_food_balance_chart`: 水産物供給量グラフ生成
-    - `monthly_vietnam_statistics`: ベトナム統計局経済指標の取り込み
-
-### [usa_research] 米国株・マクロ指標分析
-
-米国市場のマクロ指標、セクターローテーション、資産クラスの長期推移を可視化し、広瀬隆雄氏の手法に基づく「決算ウォッチ」機能を備えています。
-
-- **主要バッチ:**
-    - `update_macro_indicators`: ISM, US10Y, VIX等の取得
-    - `update_sector_rotation`: セクター別騰落率とRS順位の計算
-    - `monthly_update_historical_assets`: 資産クラス別（SPY, TLT等）の長期価格推移の取得
-    - `daily_update_msci_weights`: MSCI国別ウェイトレポートの要約取得
-    - `fetch_usa_rss`: 米国投資関連のRSSフィード取得
-
-### [soil_analysis] 土壌分析・気象予報
-
-気象庁データに基づく予報と、土壌計測データの管理を行います。
-
-- **天気データの扱い:**
-    - `weather_fetch_forecast` は JMA API から予報を取得し、`soil_analysis.JmaWeather` に地域・日付ごとの予報レコードとして保存します。
-    - `soil_analysis.JmaWeather` は実行時に既存データを削除してから取得結果を保存するため、履歴蓄積ではなく現在取得できる予報の入れ替えとして扱います。
-    - `taxonomy` の鶏観察画面は `soil_analysis.JmaWeather` を参照しません。`taxonomy.EggLedger.weather_code` に当時記録した天気コードを保持し、そのコードから天気アイコンを表示します。
-    - `taxonomy` 側の天気は観察記録に紐づく過去の記録なので、日次の天気予報更新バッチで動的に更新する対象ではありません。
-
-- **ドメイン知識（圃場ブロック）:**
-  圃場は 3x3 の 9ブロックで管理されます。計測器の配置やデータ構造は以下の通りです。
-    ```text
-    ┌────┬────┬────┐
-    │ C3 │ B3 │ A3 │  (Row 3)
-    ├────┼────┼────┤
-    │ C2 │ B2 │ A2 │  (Row 2)
-    ├────┼────┼────┤
-    │ C1 │ B1 │ A1 │  (Row 1)
-    └────┴────┴────┘
-     (Col C) (Col B) (Col A)
-    ```
-    - 行（Row）: 1, 2, 3 / 列（Col）: A, B, C
-    - 物理性（土壌硬度）は各ブロック単位で計測されます。
-    - 化学分析は圃場（LandLedger）単位で管理されます。
-
-- **テストデータ生成:**
-  ```bash
-  # 土壌硬度計測器のダミーCSV生成
-  uv run --locked python manage.py hardness_generate_dummy_csv --num_fields 20
-  ```
-
-### [linebot_engine] LINE Bot 基盤
-
-メッセージログの蓄積と健康チェック機能を備えたエンジン。
-
-- [qiita記事：LINEからChatGPTと会話し、絵も描く](https://qiita.com/YoshitakaOkada/items/f51f52a8041439a1dbc9)
-
-- **メンテナンス:**
-  ```bash
-  # 月次ログクリーンアップ
-  uv run --locked python manage.py monthly_cleanup_linebot_engine
-  ```
-
-### [hospital] 不在者投票管理
-
-病院内での不在者投票事務（名簿作成、選管への請求等）をサポートします。
-
-### [bank] 銀行明細管理
-
-MUFG普通預金のCSV（Eco通帳）アップロードおよび明細の集計・管理を行います。
-
-- **テストデータ生成:**
-  ```bash
-  # MUFG普通預金のダミーデータ生成
-  uv run --locked python manage.py generate_mufg_dummy_data --count 100
-  ```
-
-### [shopping] 購入デモ・出店計画
-
-商品購入デモに加えて、店舗候補の座標や e-Stat 人口統計を使った出店計画画面を提供します。
-出店計画では、保存済み Google Maps レビューを半径500mの3x3グリッドへ集約して表示します。
-
-- **ドキュメント:**
-  - [shopping/README.md](shopping/README.md)
-
-### [jp_stocks] 日本株板シミュレータ
-
-`Order` モデルを用いた板情報の動的計算とマッチングシミュレーション。
+| アプリ | 説明 |
+| --- | --- |
+| vietnam_research | [README](vietnam_research/README.md) |
+| usa_research | [README](usa_research/README.md) |
+| soil_analysis | [README](soil_analysis/README.md) |
+| linebot_engine | [README](linebot_engine/README.md) |
+| hospital | [README](hospital/README.md) |
+| bank | [README](bank/README.md) |
+| shopping | [README](shopping/README.md) |
+| jp_stocks | [README](jp_stocks/README.md) |
 
 ## 開発メモ
 
