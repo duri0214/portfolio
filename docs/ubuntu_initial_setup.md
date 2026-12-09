@@ -4,7 +4,7 @@
 
 ## venv から uv への移行
 
-#### venv から uv への移行手順（Issue #343）
+### uv・Python の準備（Issue #343）
 
 Ubuntu に [公式手順](https://docs.astral.sh/uv/getting-started/installation/)で uv をインストールし、シェルを再読み込みして `command -v uv` と `uv --version` を確認します。必要なら `~/.local/bin` を PATH に追加します。`python3.12 --version` と `pkg-config --version` を確認し、必要なパッケージを導入します。
 
@@ -17,7 +17,7 @@ PR の Ubuntu CI を確認して master にマージした後、本番サーバ�
 
 移行後は Django のチェック、DEBUG 設定、Apache のログと画面、主要バッチを確認してから cron を再開します。問題があればサービスを停止したまま、後述の手順で旧環境と切り替え前のソースに戻し、DB に変更があればバックアップからの復旧を判断します。
 
-#### 1. ソースコードの更新
+### 1. ソースコードの更新
 
 最初に portfolio の cron ジョブだけを一時停止します。cron デーモン自体は止めず、ubuntu ユーザーで実行してください。変更前の crontab を保存し、portfolio のパスを含む行だけをコメントアウトします。
 
@@ -73,7 +73,7 @@ pull が失敗した場合は続きの更新コマンドを実行せず、エラ
 
 ## portfolio の環境構築
 
-#### 2. portfolio の権限設定
+### 2. portfolio の権限設定
 
 portfolio の初期構築時に実行します。所有者や権限の不整合が起きた場合は、状態を確認して必要な設定を行います。
 .venv は実行ファイルを含むため、一括 `chmod 664` の対象から除外します。
@@ -91,7 +91,7 @@ sudo setfacl -R -d -m g:www-data:rwx /var/www/html/portfolio/media
 sudo setfacl -R -d -m o::rx /var/www/html/portfolio/media
 ```
 
-#### 3. uv による本番環境の構築
+### 3. uv による本番環境の構築
 
 uv は Apache や cron の設定から参照する `.venv` のパスに環境を作成します。
 
@@ -122,7 +122,7 @@ uv run --locked --no-sync python manage.py shell -c "from django.conf import set
 
 venv から uv への移行を戻す場合は Apache と portfolio の cron を停止したまま、新しい `.venv` を別名に退避し、`/var/www/html/portfolio-venv-before-uv` を元の `.venv` に戻します。ソースも記録したリビジョンに戻してから起動を確認します。マイグレーション済みの場合、コードや環境を戻すだけでは DB は戻らないため、適用した変更に応じて事前の DB バックアップからの復旧を判断してください。新環境の動作確認後に旧環境を削除できます。
 
-#### 4. スーパーユーザーの作成
+### 4. スーパーユーザーの作成
 
 portfolio の初期構築時に管理者アカウントを作成します。
 
@@ -132,7 +132,7 @@ uv run --locked --no-sync python manage.py createsuperuser
 # （vietnam_research 等の一部の fixture が、作成者/管理者として user_id: 1 に依存しています）
 ```
 
-#### 5. データのインポート手順
+### 5. データのインポート手順
 
 portfolio の初期データを投入します。空のデータベースを準備した後に実行してください。
 
@@ -161,7 +161,7 @@ step2_import_data.sh は `bash` で実行するため、`chmod +x` は不要で�
 uv run --locked --no-sync bash scripts/step2_import_data.sh
 ```
 
-#### 6. Apache の起動確認と cron の復元
+### 6. Apache の起動確認と cron の復元
 
 ```bash
 sudo systemctl restart apache2
