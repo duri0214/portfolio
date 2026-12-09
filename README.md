@@ -64,17 +64,14 @@ git status --short
 git pull --ff-only origin master
 uv sync --locked --no-dev --python /usr/bin/python3.12
 uv run --locked --no-sync python manage.py check
+# 未適用のDB migrationを適用（未適用がなければ何もしない）
 uv run --locked --no-sync python manage.py migrate
+# CSS・画像など静的ファイルを変更した場合だけ実行
+uv run --locked --no-sync python manage.py collectstatic --noinput
 sudo systemctl reload apache2
 ```
 
-`git status --short` に変更が表示されたら、破棄せず内容を確認してから続けてください。migration が含まれる更新では、適用前に変更範囲を復元できる DB バックアップと復元方法を確認します。migration がなければ `migrate` は何も変更しません。
-
-静的ファイルを変更した場合だけ、Apache の reload 前に実行します。
-
-```bash
-uv run --locked --no-sync python manage.py collectstatic --noinput
-```
+`git status --short` に変更が表示されたら、破棄せず内容を確認してから続けてください。migration が含まれる更新では、適用前に変更範囲を復元できる DB バックアップと復元方法を確認します。
 
 DB のバックアップが必要な更新では、変更範囲を復元できる方法で事前に取得してください。初回移行用の `.venv` 退避、権限設定、cron の一時停止・退避、復旧用の HEAD 記録は通常更新では行いません。
 
