@@ -37,13 +37,17 @@ cd /var/www/html
 sudo git clone https://github.com/duri0214/portfolio.git
 ```
 
-`requirements.txt` を使っている portfolio を uv に移行する場合は、uv 対応を含む変更が `master` に反映された後、既存リポジトリに取り込みます。先にDBをバックアップし、`git rev-parse HEAD` の出力を記録してください。`git status --short` の出力が空であることを確認してから Apache を停止し、次のコマンドを実行します。
+`requirements.txt` を使っている portfolio を uv に移行する場合は、uv 対応を含む変更が `master` に反映された後、既存リポジトリに取り込みます。DB をバックアップしてください。また、移行に失敗した場合に移行前のコードへ戻せるよう、現在のコミットIDを記録します。作業ツリーが clean であることを確認してから Apache を停止し、次のコマンドを実行します。
 
 ```bash
 cd /var/www/html/portfolio
-git status --short
+# 移行前のコードへ戻すときに使うコミットIDを記録
 git rev-parse HEAD
+# 空なら作業ツリーに変更なし。出力があればpullせず変更を保全
+git status --short
+# uv 移行中のアクセスを止める
 sudo systemctl stop apache2
+# master の最新コードを取り込む
 git pull --ff-only origin master
 ```
 
@@ -74,7 +78,9 @@ venv から uv へ移行する場合は、従来の仮想環境を復旧に使�
 
 ```bash
 cd /var/www/html/portfolio
+# venv から uv への移行時だけ実行。移行元の仮想環境があることを確認
 test -d .venv
+# 既存の退避環境を誤って上書きしないよう確認
 test ! -e /var/www/html/portfolio-venv-before-uv
 ```
 
@@ -91,6 +97,7 @@ cd /var/www/html/portfolio
 uv lock --check
 uv sync --locked --no-dev --python /usr/bin/python3.12
 uv pip check
+# requirements.txt からの依存管理が残っていないことを確認
 test ! -e requirements.txt
 uv run --locked --no-sync python manage.py check
 uv run --locked --no-sync python manage.py migrate
