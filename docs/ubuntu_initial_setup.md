@@ -37,7 +37,9 @@ cd /var/www/html
 sudo git clone https://github.com/duri0214/portfolio.git
 ```
 
-`requirements.txt` を使っている環境を uv に移行する場合は、uv 移行PR（例: [PR #1150](https://github.com/duri0214/portfolio/pull/1150)）が `master` に反映された後、既存リポジトリに取り込みます。DB をバックアップしてください。また、移行に失敗した場合に移行前のコードへ戻せるよう、現在のコミットIDを記録します。作業ツリーが clean であることを確認してから Apache を停止し、次のコマンドを実行します。
+`requirements.txt` を使っている環境を uv に移行する場合は、`requirements.txt` から uv へ移行するPR（例: [PR #1150](https://github.com/duri0214/portfolio/pull/1150)）が `master` ブランチにマージされた後に作業します。
+
+作業前にDBをバックアップします。移行に失敗した場合に移行前のコードへ戻せるよう、現在のコミットIDも記録します。作業ツリーに変更がないことを確認してから Apache を停止します。
 
 ```bash
 cd /var/www/html/portfolio
@@ -59,7 +61,7 @@ git pull --ff-only origin master
 
 ### 3. ファイル権限の設定
 
-初期構築時は、Git 操作をする `ubuntu` と Apache の実行ユーザー `www-data` の両方がアプリのファイルを読めるようにします。ディレクトリには入るための実行権限を付けます。`media` はユーザーがアップロードしたファイルの保存先なので、Apache が読み書きできるようにします。移行時や権限エラー時は、現状を確認して必要な設定だけを行ってください。
+初期構築時は、Git 操作をする `ubuntu` と Apache の実行ユーザー `www-data` の両方がアプリのファイルを読めるようにします。ディレクトリには入るための実行権限を付けます。`media` はユーザーがアップロードしたファイルの保存先なので、Apache が読み書きできるようにします。移行時や権限エラー時は、現在の所有者と権限を確認してから不足分を設定してください。
 
 `.venv` は Python の実行ファイルを含むため、通常ファイルと同じ権限に変更しません。シェルスクリプトには実行権限が必要です。`setfacl -d` は `media` 内に後から作るファイルやディレクトリにも、`ubuntu` と Apache の実行ユーザー `www-data` の権限を引き継がせます。`o::rx` はそれ以外のユーザーに読み取りとディレクトリ移動だけを許可します。
 
@@ -127,7 +129,7 @@ uv 移行に失敗した場合は Apache を停止したまま、uv が作った
 
 ### 5. 管理者アカウントの作成
 
-portfolio の初期構築時に管理者アカウントを作成します。
+管理者アカウントを作成します。
 
 ```bash
 uv run --locked --no-sync python manage.py createsuperuser
@@ -137,7 +139,7 @@ uv run --locked --no-sync python manage.py createsuperuser
 
 ### 6. 初期データの投入
 
-portfolio の初期データを投入します。初期データは新規のデータベースに入れるため、空のデータベースを準備してから実行してください。
+初期データを投入します。新規のデータベースに入れるため、空のデータベースを準備してから実行してください。
 
 インポートスクリプトは、次の処理を順に行います。
 

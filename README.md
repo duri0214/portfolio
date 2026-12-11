@@ -58,7 +58,7 @@ portfolio の初期構築と venv から uv への移行手順は[別ドキュ�
 
 ### 通常更新
 
-日常更新では Apache や cron を止めません。作業ツリーが clean であることを確認し、pull、依存同期、必要な migration、Apache の reload を行います。コマンドが失敗したらそこで止めてください。
+日常更新では Apache や cron を止めません。作業ツリーに変更がないことを確認してから、コードの取得と依存ライブラリの同期を行います。未適用の DB マイグレーションを適用し、Apache を reload します。コマンドが失敗したらそこで止めてください。
 
 ```bash
 cd /var/www/html/portfolio
@@ -79,7 +79,7 @@ sudo systemctl reload apache2
 uv run --locked --no-sync python manage.py clearsessions
 ```
 
-`git status --short` に変更が表示された場合は pull せず、変更をコミットするか退避して作業ツリーを clean にしてから更新を再開します。未適用の DB migration がある場合は、適用前に DB をバックアップし、そのバックアップから復元できることを確認します。
+`git status --short` に変更が表示された場合は pull せず、変更をコミットするか退避してください。作業ツリーに変更がない状態にしてから更新を再開します。未適用の DB マイグレーションがある場合は、適用前に DB をバックアップし、そのバックアップから復元できることを確認します。
 
 #### 8. Bookman を同じサーバーで動かしている場合
 
