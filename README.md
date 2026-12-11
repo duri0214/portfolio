@@ -15,7 +15,7 @@ uv sync --locked
 uv run --locked python manage.py check
 ```
 
-`pyproject.toml` には直接使うライブラリを記録し、`uv.lock` には間接的に必要なものも含めたバージョンを固定します。両方をコミットしてください。Windows と Linux では同じロックファイルを使い、仮想環境は各 OS で作成します。
+`pyproject.toml` には直接使うライブラリを記録し、`uv.lock` には間接的に必要なライブラリも含めてバージョンを固定します。両方をコミットしてください。Windows と Linux では同じロックファイルを使い、仮想環境は各 OS で作成します。
 
 ## 2. 本番サーバー運用
 
