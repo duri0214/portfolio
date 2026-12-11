@@ -326,6 +326,19 @@ def test_soil_analysis_pages(live_server, e2e_data):
         ("/soil_analysis/hardness/association/success", "page", 200, False),
         ("/soil_analysis/route_suggest/success", "page", 200, False),
         ("/soil_analysis/rokunohe/land-registry", "page", 200, False),
+        ("/soil_analysis/rokunohe/land-registry/surveys/new", "page", 200, True),
+        (
+            "/soil_analysis/rokunohe/land-registry/surveys/99999999/edit",
+            "page",
+            404,
+            True,
+        ),
+        (
+            "/soil_analysis/rokunohe/land-registry/surveys/99999999/map.csv",
+            "page",
+            404,
+            True,
+        ),
         (
             f"/soil_analysis/analysis-institutions/{data['institution'].pk}/edit/",
             "page",
