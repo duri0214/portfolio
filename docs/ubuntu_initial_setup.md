@@ -6,7 +6,7 @@ portfolio の初期構築と venv から uv への移行手順です。日々の
 
 ### 1. uv と Python の準備
 
-Ubuntu に [公式手順](https://docs.astral.sh/uv/getting-started/installation/)で uv をインストールします。インストール後に `command -v uv` が何も表示しない場合は、`~/.local/bin` を PATH に追加してください。次のコマンドで準備状態を確認します。
+Ubuntu に [公式手順](https://docs.astral.sh/uv/getting-started/installation/)で uv をインストールします。`command -v uv` が何も表示しない場合は、シェルが uv の実行ファイルを探せるよう `~/.local/bin` を PATH に追加してください。以降はこのディレクトリから `uv` を実行します。
 
 ```bash
 sudo apt update
@@ -40,10 +40,9 @@ git pull --ff-only origin master
 
 ### 3. portfolio の権限設定
 
-portfolio の初期構築時に実行します。所有者や権限の不整合が起きた場合は、状態を確認して必要な設定を行います。
-.venv は実行ファイルを含むため、一括 `chmod 664` の対象から除外します。
-このリポジトリのシェルスクリプトは Git 上で実行可能として管理します。権限設定後も Git と同じ実行権限を保ってください。
-`media` に設定するデフォルト ACL は、その配下で後から作成されるファイルやディレクトリに継承されます。
+初期構築時は、Git 操作をする `ubuntu` と Apache の実行ユーザー `www-data` の両方がアプリのファイルを読めるようにします。ディレクトリには入るための実行権限を付けます。`media` はユーザーがアップロードしたファイルの保存先なので、Apache が読み書きできるようにします。移行時や権限エラー時は、現状を確認して必要な設定だけを行ってください。
+
+`.venv` は Python の実行ファイルを含むため、通常ファイルと同じ権限に変更しません。シェルスクリプトには実行権限が必要です。`setfacl -d` は `media` 内に後から作るファイルやディレクトリにも、`ubuntu` と Apache の実行ユーザー `www-data` の権限を引き継がせます。`o::rx` はそれ以外のユーザーに読み取りとディレクトリ移動だけを許可します。
 
 ```bash
 sudo chown -R ubuntu:www-data /var/www/html/portfolio
@@ -57,9 +56,9 @@ sudo setfacl -R -d -m o::rx /var/www/html/portfolio/media
 
 ### 4. uv 環境の構築
 
-uv は Apache の設定から参照する `.venv` のパスに環境を作成します。
+uv は依存ライブラリを `.venv` にインストールします。Apache もこの場所の Python を使うため、移行後も同じパスで環境を作ります。
 
-venv から uv へ移行する場合は、先に `.venv` を退避します。退避先が存在しないことを確認し、1行ずつ実行してください。
+venv から uv へ移行する場合は、従来の仮想環境を復旧に使えるよう別の場所へ移します。退避先が存在しないことを確認し、1行ずつ実行してください。
 
 ```bash
 cd /var/www/html/portfolio
@@ -68,7 +67,7 @@ test ! -e /var/www/html/portfolio-venv-before-uv
 mv -T .venv /var/www/html/portfolio-venv-before-uv
 ```
 
-portfolio の初期構築または venv から uv への移行で実行します。失敗したらそこで止めてください。
+初期構築または venv から uv への移行時に実行します。`uv lock --check` は依存関係の定義とロックファイルが一致するか調べ、`uv sync` はロックファイルどおりに本番用ライブラリを `.venv` に入れます。以降の `--no-sync` は各管理コマンドのたびに依存を変更しない指定です。失敗したらそこで止めてください。
 
 ```bash
 cd /var/www/html/portfolio
@@ -82,9 +81,9 @@ uv run --locked --no-sync python manage.py collectstatic --noinput
 uv run --locked --no-sync python manage.py shell -c "from django.conf import settings; assert settings.DEBUG is False"
 ```
 
-コマンドが失敗した場合や DEBUG の確認が失敗した場合は、Apache を起動せず原因を解消します。`--no-sync` は本番用に同期済みの環境をそのまま使い、開発用依存が追加されることを防ぎます。
+最後のコマンドは Django の `DEBUG` 設定が `False`（本番向け設定）であることを確認します。コマンドが失敗した場合や確認が失敗した場合は、Apache を起動せず原因を解消してください。
 
-venv から uv への移行を戻す場合は Apache を停止したまま、失敗した `.venv` を `/var/www/html/portfolio-venv-after-uv` に退避し、`/var/www/html/portfolio-venv-before-uv` を `.venv` に戻します。ソースも手順2で記録したリビジョンに戻します。DB migration 適用後はコードや環境だけではDBを戻せないため、事前のバックアップから復旧してください。動作確認後、不要になった退避環境を削除できます。
+uv 移行に失敗した場合は Apache を停止したまま、uv が作った `.venv` を `/var/www/html/portfolio-venv-after-uv` に移し、退避しておいた venv を `/var/www/html/portfolio-venv-before-uv` から `.venv` に戻します。手順2で記録したコミットにコードも戻してください。DB migration を適用済みならコードだけ戻してもDBは戻らないため、事前のDBバックアップから復元します。旧環境で起動を確認してから、不要になった退避環境を削除します。
 
 ### 5. 管理者アカウントの作成
 
@@ -92,13 +91,12 @@ portfolio の初期構築時に管理者アカウントを作成します。
 
 ```bash
 uv run --locked --no-sync python manage.py createsuperuser
-# ※ ID '1' のユーザーを作成してください
-# （vietnam_research 等の一部の fixture が、作成者/管理者として user_id: 1 に依存しています）
+# ID 1 のユーザーが一部の初期データで作成者・管理者として必要です。
 ```
 
 ### 6. 初期データの投入
 
-portfolio の初期データを投入します。空のデータベースを準備した後に実行してください。
+portfolio の初期データを投入します。初期データは新規のデータベースに入れるため、空のデータベースを準備してから実行してください。
 
 インポートスクリプトは、次の処理を順に行います。
 
@@ -107,7 +105,7 @@ portfolio の初期データを投入します。空のデータベースを準�
 - 市場・気象などのデータや分析用チャートを取得または生成します。気象 API に接続できない場合、警告を出して続行する処理があります。
 - 資産クラスの過去データを取得します。
 
-fixture の依存関係があるため、初期データの投入には以下のスクリプトを使ってください。
+初期データは、アプリ間の依存順に読み込む必要があります。以下のスクリプトが順番に投入します。
 
 **Windows (PowerShell)**
 
@@ -117,7 +115,7 @@ fixture の依存関係があるため、初期データの投入には以下の
 
 **Linux (bash)**
 
-step2_import_data.sh は `bash` で実行するため、`chmod +x` は不要です。
+次のコマンドは `bash` でスクリプトを読み込むため、ファイルに実行権限を付けずに実行できます。
 
 ```bash
 uv run --locked --no-sync bash scripts/step2_import_data.sh
@@ -134,4 +132,4 @@ sudo tail -n 50 /var/log/apache2/error.log
 sudo -u www-data /var/www/html/portfolio/.venv/bin/python /var/www/html/portfolio/manage.py shell -c "from django.conf import settings; print(settings.DEBUG)"
 ```
 
-Django の最後の出力が False であること、Apache が稼働中であること、ログと画面にエラーがないことを確認します。
+Django の最後の出力が `False`（本番でデバッグ画面を表示しない設定）であること、Apache が稼働中であること、ログと画面にエラーがないことを確認します。
