@@ -37,7 +37,7 @@ cd /var/www/html
 sudo git clone https://github.com/duri0214/portfolio.git
 ```
 
-`requirements.txt` を使っている portfolio を uv に移行する場合は、uv 対応を含む変更が `master` に反映された後、既存リポジトリに取り込みます。DB をバックアップしてください。また、移行に失敗した場合に移行前のコードへ戻せるよう、現在のコミットIDを記録します。作業ツリーが clean であることを確認してから Apache を停止し、次のコマンドを実行します。
+`requirements.txt` を使っている環境を uv に移行する場合は、[uv 移行PR #1150](https://github.com/duri0214/portfolio/pull/1150) が `master` に反映された後、既存リポジトリに取り込みます。DB をバックアップしてください。また、移行に失敗した場合に移行前のコードへ戻せるよう、現在のコミットIDを記録します。作業ツリーが clean であることを確認してから Apache を停止し、次のコマンドを実行します。
 
 ```bash
 cd /var/www/html/portfolio
