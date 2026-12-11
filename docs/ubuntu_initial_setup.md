@@ -1,73 +1,42 @@
 # Ubuntu 本番環境における portfolio の初期構築と venv から uv への移行
 
-> portfolio の初期構築と venv から uv への移行手順です。日々のコード更新は [README の通常更新手順](../README.md#通常更新) を参照してください。
+portfolio の初期構築と venv から uv への移行手順です。日々のコード更新は [README の通常更新手順](../README.md#通常更新) を参照してください。
 
 ## 手順
 
 ### 1. uv と Python の準備
 
-Ubuntu に [公式手順](https://docs.astral.sh/uv/getting-started/installation/)で uv をインストールし、シェルを再読み込みして `command -v uv` と `uv --version` を確認します。必要なら `~/.local/bin` を PATH に追加します。`python3.12 --version` と `pkg-config --version` を確認し、必要なパッケージを導入します。
+Ubuntu に [公式手順](https://docs.astral.sh/uv/getting-started/installation/)で uv をインストールします。必要なら `~/.local/bin` を PATH に追加した後、次のコマンドで準備状態を確認します。
 
 ```bash
 sudo apt update
 sudo apt install python3.12 python3.12-dev libmysqlclient-dev pkg-config acl
+command -v uv
+uv --version
+python3.12 --version
+pkg-config --version
 ```
 
-### 2. 移行用コードの取り込み（venv から uv への移行時）
+### 2. portfolio のコードを用意する
 
-PR の Ubuntu CI を確認して master にマージした後、本番環境で実行します。Apache と portfolio の cron を停止し、旧環境、切り替え前のコミット、DB のバックアップを確保してから取り込みます。
-
-稼働中の portfolio を venv から移行するため、最初に crontab に登録済みの portfolio ジョブを一時停止します。cron デーモンや他のジョブは止めず、ubuntu ユーザーで実行してください。変更前の crontab を保存し、`/var/www/html/portfolio/` を含む行だけをコメントアウトします。
+初期構築ではリポジトリを clone します。
 
 ```bash
-(
-  set -e
-  cd /var/www/html/portfolio
-  umask 077
-  if test -e "$HOME/portfolio-crontab-before-update"; then
-    echo "退避ファイルが既にあります。前回の更新状態を確認してください。"
-    exit 1
-  fi
-  crontab -l > "$HOME/portfolio-crontab-before-update"
-  sed '/\/var\/www\/html\/portfolio\//s/^/# paused for portfolio update: /' "$HOME/portfolio-crontab-before-update" > "$HOME/portfolio-crontab-paused"
-  crontab "$HOME/portfolio-crontab-paused"
-  crontab -l | grep -E 'portfolio|certbot'
-  pgrep -af '/var/www/html/portfolio/.venv/bin/python.*manage.py' || echo "portfolio の Django バッチは実行中でありません"
-)
+cd /var/www/html
+git clone https://github.com/duri0214/portfolio.git
 ```
 
-portfolio の行がコメントアウトされ、certbot など他のジョブが有効なままであることを確認します。実行中の Django バッチが表示された場合は、完了を待ってから続けてください。
-退避ファイルが既にある場合は上書きせず、前回の更新で cron が停止したままか確認してから復旧してください。
-
-ソースの確認と pull は別々に行います。先に Apache を停止し、現在のリビジョンと作業ツリーを確認してください。git diff はページャーを無効にして表示します。このブロックには pull を含めていないため、差分を確認してから次へ進めます。
+venv から uv へ移行する場合は、PR の Ubuntu CI を確認して master にマージした後、既存リポジトリに変更を取り込みます。Apache を停止し、DB と現在のリビジョンを記録してから実行してください。
 
 ```bash
 cd /var/www/html/portfolio
-sudo systemctl stop apache2
-git rev-parse HEAD  # 復旧用に記録
-git status --short --untracked-files=all
-git --no-pager diff --stat
-git --no-pager diff --summary
-git --no-pager diff
-```
-
-git diff --summary に scripts/step1_industry_backup.sh または scripts/step2_import_data.sh の実行権限だけが表示され、git --no-pager diff で内容変更がない場合は、git ls-tree HEAD のモードを確認します。この2ファイルが Git 上で 100755 と記録されている場合は、chmod +x で実行権限を合わせます。
-
-```bash
-git ls-tree HEAD -- scripts/step1_industry_backup.sh scripts/step2_import_data.sh
-chmod +x scripts/step1_industry_backup.sh scripts/step2_import_data.sh
 git status --short
-```
-
-他の内容変更や未追跡ファイルは一括で破棄しないでください。collectstatic の出力が static/ 配下の未追跡ファイルとして表示されることがあります。未追跡ファイルは、pull で取得する追跡ファイルと同じパスにある場合に pull を妨げます。内容と用途を確認し、git clean -fd や git reset --hard は使わず、pull が上書きを報告した場合は対象だけを調べます。
-
-差分を確認し、pull を妨げる変更が解消した後に、次を実行します。
-
-```bash
+git rev-parse HEAD
+sudo systemctl stop apache2
 git pull --ff-only origin master
 ```
 
-pull が失敗した場合は続きの更新コマンドを実行せず、エラーと対象ファイルを確認します。
+`git status --short` に変更が表示された場合は、内容を確認してから続けてください。
 
 ### 3. portfolio の権限設定
 
@@ -88,7 +57,7 @@ sudo setfacl -R -d -m o::rx /var/www/html/portfolio/media
 
 ### 4. uv 環境の構築
 
-uv は Apache や cron の設定から参照する `.venv` のパスに環境を作成します。
+uv は Apache の設定から参照する `.venv` のパスに環境を作成します。
 
 venv から uv へ移行する場合は、先に `.venv` を退避します。退避先が存在しないことを確認し、1行ずつ実行してください。
 
@@ -113,9 +82,9 @@ uv run --locked --no-sync python manage.py collectstatic --noinput
 uv run --locked --no-sync python manage.py shell -c "from django.conf import settings; assert settings.DEBUG is False"
 ```
 
-コマンドが失敗した場合や DEBUG の確認が失敗した場合は、Apache を起動せず原因を解消します。portfolio の cron を停止した場合は、cron も停止したままにします。`--no-sync` は本番用に同期済みの環境をそのまま使い、開発用依存が追加されることを防ぎます。
+コマンドが失敗した場合や DEBUG の確認が失敗した場合は、Apache を起動せず原因を解消します。`--no-sync` は本番用に同期済みの環境をそのまま使い、開発用依存が追加されることを防ぎます。
 
-venv から uv への移行を戻す場合は Apache と portfolio の cron を停止したまま、新しい `.venv` を別名に退避し、`/var/www/html/portfolio-venv-before-uv` を元の `.venv` に戻します。ソースも記録したリビジョンに戻してから起動を確認します。マイグレーション済みの場合、コードや環境を戻すだけでは DB は戻らないため、適用した変更に応じて事前の DB バックアップからの復旧を判断してください。新環境の動作確認後に旧環境を削除できます。
+venv から uv への移行を戻す場合は Apache を停止したまま、新しい `.venv` を別名に退避し、`/var/www/html/portfolio-venv-before-uv` を元の `.venv` に戻します。ソースも記録したリビジョンに戻してから起動を確認します。マイグレーション済みの場合、コードや環境を戻すだけでは DB は戻らないため、適用した変更に応じて事前の DB バックアップからの復旧を判断してください。新環境の動作確認後に旧環境を削除できます。
 
 ### 5. 管理者アカウントの作成
 
@@ -156,7 +125,7 @@ step2_import_data.sh は `bash` で実行するため、`chmod +x` は不要で�
 uv run --locked --no-sync bash scripts/step2_import_data.sh
 ```
 
-### 7. Apache の起動確認と cron の復元
+### 7. Apache の起動確認
 
 ```bash
 sudo systemctl restart apache2
@@ -167,14 +136,4 @@ sudo tail -n 50 /var/log/apache2/error.log
 sudo -u www-data /var/www/html/portfolio/.venv/bin/python /var/www/html/portfolio/manage.py shell -c "from django.conf import settings; print(settings.DEBUG)"
 ```
 
-Django の最後の出力が False であること、Apache が稼働中であること、ログと画面にエラーがないことを確認します。portfolio の cron を停止した場合は、確認が済むまで停止したままにします。問題があれば cron を再開せず原因を調べます。
-
-手順2で退避した crontab がある場合は、画面と必要なバッチを確認した後に ubuntu ユーザーで復元します。cron デーモン自体は停止していないため、元の設定を登録すると次の実行時刻から portfolio のジョブが動きます。復元と確認が成功した後にだけ、退避ファイルを削除します。
-
-```bash
-if test -f "$HOME/portfolio-crontab-before-update"; then
-  crontab "$HOME/portfolio-crontab-before-update" &&
-  crontab -l | grep -E 'portfolio|certbot' &&
-  rm -- "$HOME/portfolio-crontab-before-update" "$HOME/portfolio-crontab-paused"
-fi
-```
+Django の最後の出力が False であること、Apache が稼働中であること、ログと画面にエラーがないことを確認します。
