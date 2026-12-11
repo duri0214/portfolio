@@ -58,17 +58,7 @@
     </span>
 </div>
 
-<div class="card border-0 bg-light mb-3">
-    <div class="card-body py-3">
-        <h3 class="h6">ナーススケジューリングの条件</h3>
-        <div class="font-monospace small">
-            <span class="me-3">x<sub>n,d</sub> ∈ {0, 1}</span>
-            <span class="me-3">Σ<sub>n</sub>x<sub>n,d</sub> = k</span>
-            <span class="me-3">休み希望：x<sub>n,d</sub> = 0</span>
-            <span>勤務希望を優先し、勤務回数の差を小さくする</span>
-        </div>
-    </div>
-</div>
+{% include "hospital/nurse_workday/_solver_policy.html" %}
 
 {% if schedule_rows %}
     <form method="post" action="{% url 'hsp:nurse_workday_preference_toggle' %}">

@@ -166,6 +166,8 @@ class NurseScheduleForm(forms.Form):
     Attributes:
         month: 勤務表を作る月
         required_nurses_per_workday: 各勤務日に必要な看護師数
+        minimum_experience_years: 経験者とみなす最低経験年数
+        minimum_experienced_nurses_per_workday: 各勤務日に必要な経験者数
         first_week_workdays: 毎週の基本勤務曜日
     """
 
@@ -185,6 +187,27 @@ class NurseScheduleForm(forms.Form):
             attrs={"class": "form-control form-control-sm", "style": "width: 5rem;"}
         ),
     )
+    minimum_experience_years = forms.IntegerField(
+        label="経験者とする最低経験年数",
+        min_value=0,
+        max_value=60,
+        initial=5,
+        required=False,
+        help_text="経験年数は配置判断に使います。新人の指導可否は看護師ごとの設定を使います。",
+        widget=forms.NumberInput(
+            attrs={"class": "form-control form-control-sm", "style": "width: 5rem;"}
+        ),
+    )
+    minimum_experienced_nurses_per_workday = forms.IntegerField(
+        label="1勤務日に必要な経験者数",
+        min_value=0,
+        initial=0,
+        required=False,
+        help_text="0の場合は経験者数を必須条件にしません。",
+        widget=forms.NumberInput(
+            attrs={"class": "form-control form-control-sm", "style": "width: 5rem;"}
+        ),
+    )
     first_week_workdays = forms.MultipleChoiceField(
         choices=WEEKDAY_CHOICES,
         label="毎週の基本勤務曜日",
@@ -192,6 +215,28 @@ class NurseScheduleForm(forms.Form):
         required=False,
         widget=forms.CheckboxSelectMultiple,
     )
+
+    def clean(self):
+        cleaned_data = super().clean()
+        for field_name in (
+            "minimum_experience_years",
+            "minimum_experienced_nurses_per_workday",
+        ):
+            if cleaned_data.get(field_name) is None:
+                cleaned_data[field_name] = self.fields[field_name].initial
+
+        required_nurses = cleaned_data.get("required_nurses_per_workday")
+        minimum_experienced = cleaned_data.get("minimum_experienced_nurses_per_workday")
+        if (
+            required_nurses is not None
+            and minimum_experienced is not None
+            and minimum_experienced > required_nurses
+        ):
+            self.add_error(
+                "minimum_experienced_nurses_per_workday",
+                "経験者数は1日に必要な看護師数以下にしてください。",
+            )
+        return cleaned_data
 
     def get_work_dates(self, preferred_dates: set[date] | None = None) -> list[date]:
         month = self.cleaned_data["month"]

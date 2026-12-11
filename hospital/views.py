@@ -225,9 +225,9 @@ class NurseWorkdayScheduleCreateView(FormView):
         month = form.cleaned_data["month"]
         next_month = _get_next_month(month)
         nurses = list(
-            User.objects.filter(userAttribute__role=UserAttribute.Role.STAFF).order_by(
-                "username"
-            )
+            User.objects.filter(userAttribute__role=UserAttribute.Role.STAFF)
+            .select_related("userAttribute")
+            .order_by("username")
         )
         if len(nurses) < 2:
             form.add_error(
@@ -269,17 +269,54 @@ class NurseWorkdayScheduleCreateView(FormView):
             )
             return self.form_invalid(form)
 
+        maximum_consecutive_limit = max(
+            nurse.userAttribute.max_consecutive_workdays for nurse in nurses
+        )
+        context_start = month - timedelta(days=maximum_consecutive_limit)
+        context_end = next_month + timedelta(days=maximum_consecutive_limit)
+        fixed_workdays = set(
+            NurseWorkday.objects.filter(
+                nurse__in=nurses,
+                work_date__gte=context_start,
+                work_date__lt=context_end,
+            )
+            .exclude(work_date__gte=month, work_date__lt=next_month)
+            .values_list("nurse_id", "work_date")
+        )
         assignments = NurseScheduleSolverService.solve(
             [nurse.pk for nurse in nurses],
             work_dates,
             required_nurses,
             day_off_preferences,
             work_preferences,
+            experience_years={
+                nurse.pk: nurse.userAttribute.experience_years for nurse in nurses
+            },
+            minimum_experience_years=form.cleaned_data["minimum_experience_years"],
+            minimum_experienced_nurses_per_workday=form.cleaned_data[
+                "minimum_experienced_nurses_per_workday"
+            ],
+            nurses_requiring_supervision={
+                nurse.pk for nurse in nurses if nurse.userAttribute.requires_supervision
+            },
+            nurses_can_supervise={
+                nurse.pk
+                for nurse in nurses
+                if nurse.userAttribute.can_supervise_new_staff
+            },
+            contract_work_ratios={
+                nurse.pk: nurse.userAttribute.contract_work_ratio for nurse in nurses
+            },
+            max_consecutive_workdays={
+                nurse.pk: nurse.userAttribute.max_consecutive_workdays
+                for nurse in nurses
+            },
+            fixed_workdays=fixed_workdays,
         )
         if assignments is None:
             form.add_error(
                 None,
-                "休み希望と必要人数が両立しません。休み希望か1日に必要な人数を見直してください。",
+                "休み希望と必要人数が両立しません。または経験者・指導者の配置、連続勤務上限を満たせません。条件を見直してください。",
             )
             return self.form_invalid(form)
 

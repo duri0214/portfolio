@@ -5,6 +5,7 @@ from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 
 from hospital.domain.service.nurse_schedule import NurseScheduleSolverService
+from hospital.forms import NurseScheduleForm
 from hospital.models import NurseWorkday, NurseWorkdayPreference, UserAttribute
 
 
@@ -78,6 +79,160 @@ class NurseScheduleSolverTests(SimpleTestCase):
         )
 
         self.assertIsNone(assignments)
+
+    def test_assignments_follow_contract_work_ratios(self):
+        """シナリオ:
+        - 入力: 4勤務日、2人、契約稼働率100%と50%の組み合わせ。
+        - 処理: 各日1人を契約比率に応じた目標で割り当てる。
+        - 期待値: 100%の看護師に3日、50%の看護師に1日を割り当てる。
+        """
+        work_dates = [date(2027, 1, day) for day in (4, 5, 6, 7)]
+
+        assignments = NurseScheduleSolverService.solve(
+            [1, 2],
+            work_dates,
+            1,
+            set(),
+            set(),
+            contract_work_ratios={1: 100, 2: 50},
+        )
+
+        workloads = {
+            nurse_id: sum(
+                assigned_nurse == nurse_id for assigned_nurse, _ in assignments
+            )
+            for nurse_id in (1, 2)
+        }
+        self.assertEqual(workloads, {1: 3, 2: 1})
+        old_equalized_workloads = {1: 2, 2: 2}
+        old_target_deviation = sum(
+            abs(150 * old_equalized_workloads[nurse_id] - 4 * ratio)
+            for nurse_id, ratio in ((1, 100), (2, 50))
+        )
+        new_target_deviation = sum(
+            abs(150 * workloads[nurse_id] - 4 * ratio)
+            for nurse_id, ratio in ((1, 100), (2, 50))
+        )
+        self.assertEqual(len(assignments), len(work_dates))
+        self.assertLess(new_target_deviation, old_target_deviation)
+
+    def test_work_preferences_outweigh_contract_work_ratio(self):
+        """シナリオ:
+        - 入力: 契約比率0%の看護師が2日とも勤務希望を出す。
+        - 処理: 勤務希望を契約目標より高い優先順位で最適化する。
+        - 期待値: 2日とも勤務希望を満たす。
+        """
+        work_dates = [date(2027, 1, 4), date(2027, 1, 5)]
+        work_preferences = {(2, work_date) for work_date in work_dates}
+
+        assignments = NurseScheduleSolverService.solve(
+            [1, 2],
+            work_dates,
+            1,
+            set(),
+            work_preferences,
+            contract_work_ratios={1: 100, 2: 0},
+        )
+
+        self.assertEqual(set(assignments), work_preferences)
+
+    def test_experienced_staffing_minimum_is_a_hard_constraint(self):
+        """シナリオ:
+        - 入力: 経験2年と10年の看護師、経験者を1人以上必要とする勤務日。
+        - 処理: 5年以上を経験者として必要人数1人の割当を解く。
+        - 期待値: 10年の看護師が勤務し、経験者配置を満たす。
+        """
+        work_date = date(2027, 1, 4)
+
+        assignments = NurseScheduleSolverService.solve(
+            [1, 2],
+            [work_date],
+            1,
+            set(),
+            set(),
+            experience_years={1: 2, 2: 10},
+            minimum_experience_years=5,
+            minimum_experienced_nurses_per_workday=1,
+        )
+
+        self.assertEqual(assignments, [(2, work_date)])
+
+    def test_supervision_required_staff_are_paired_with_a_supervisor(self):
+        """シナリオ:
+        - 入力: 1人は要指導、別の看護師は指導可能な勤務日を2日設ける。
+        - 処理: 各日2人を割り当て、新人の勤務に指導者を必要とする。
+        - 期待値: 要指導の看護師が勤務する日は指導者も勤務する。
+        """
+        work_dates = [date(2027, 1, 4), date(2027, 1, 5)]
+        requiring_supervision = 1
+        supervisor = 2
+
+        assignments = NurseScheduleSolverService.solve(
+            [1, 2, 3],
+            work_dates,
+            2,
+            set(),
+            {(requiring_supervision, work_date) for work_date in work_dates},
+            nurses_requiring_supervision={requiring_supervision},
+            nurses_can_supervise={supervisor},
+        )
+
+        assignments_by_date = {
+            work_date: {
+                nurse_id
+                for nurse_id, assigned_date in assignments
+                if assigned_date == work_date
+            }
+            for work_date in work_dates
+        }
+        for assigned_nurses in assignments_by_date.values():
+            self.assertIn(requiring_supervision, assigned_nurses)
+            self.assertIn(supervisor, assigned_nurses)
+
+    def test_consecutive_workday_limit_includes_the_previous_month(self):
+        """シナリオ:
+        - 入力: 看護師1が月初前の2日間勤務し、上限2日の対象月勤務日を指定する。
+        - 処理: 対象月の割当と前月の確定済み勤務を同じ連続期間で判定する。
+        - 期待値: 3日連続になる看護師1を対象月に割り当てない。
+        """
+        work_date = date(2027, 1, 5)
+
+        assignments = NurseScheduleSolverService.solve(
+            [1, 2],
+            [work_date],
+            1,
+            set(),
+            set(),
+            max_consecutive_workdays={1: 2, 2: 2},
+            fixed_workdays={(1, date(2027, 1, 3)), (1, date(2027, 1, 4))},
+        )
+
+        self.assertEqual(assignments, [(2, work_date)])
+
+    def test_weekend_workload_uses_contract_ratios(self):
+        """シナリオ:
+        - 入力: 2週分の土日勤務と100%・50%の契約比率を指定する。
+        - 処理: 週末勤務の公平性を契約比率で最適化する。
+        - 期待値: 100%の看護師に3回、50%の看護師に1回を割り当てる。
+        """
+        weekend_dates = [date(2027, 1, day) for day in (2, 3, 9, 10)]
+
+        assignments = NurseScheduleSolverService.solve(
+            [1, 2],
+            weekend_dates,
+            1,
+            set(),
+            set(),
+            contract_work_ratios={1: 100, 2: 50},
+        )
+
+        workloads = {
+            nurse_id: sum(
+                assigned_nurse == nurse_id for assigned_nurse, _ in assignments
+            )
+            for nurse_id in (1, 2)
+        }
+        self.assertEqual(workloads, {1: 3, 2: 1})
 
 
 class NurseScheduleViewTests(TestCase):
@@ -221,6 +376,104 @@ class NurseScheduleViewTests(TestCase):
         self.assertIn((first_nurse.pk, work_preference), assignments)
         self.assertFalse(
             NurseWorkday.objects.filter(work_date=date(2027, 1, 31)).exists()
+        )
+
+    def test_schedule_generation_pairs_staff_who_require_supervision(self):
+        """シナリオ:
+        - 入力: 新人の指導が必要で、もう1人を指導可能として登録する。
+        - 処理: 2人必要な月曜勤務表を自動作成する。
+        - 期待値: 新人と指導者が各勤務日に同時に配置される。
+        """
+        junior, supervisor = self.nurses
+        junior.userAttribute.requires_supervision = True
+        junior.userAttribute.save(update_fields=["requires_supervision"])
+        supervisor.userAttribute.can_supervise_new_staff = True
+        supervisor.userAttribute.save(update_fields=["can_supervise_new_staff"])
+
+        response = self.client.post(
+            reverse("hsp:nurse_workday_schedule_create"),
+            {
+                "month": "2027-01",
+                "required_nurses_per_workday": 2,
+                "first_week_workdays": ["0"],
+            },
+        )
+
+        self.assertEqual(response.status_code, 302)
+        assignments_by_date = {}
+        for nurse_id, work_date in NurseWorkday.objects.filter(
+            work_date__year=2027, work_date__month=1
+        ).values_list("nurse_id", "work_date"):
+            assignments_by_date.setdefault(work_date, set()).add(nurse_id)
+        self.assertTrue(assignments_by_date)
+        self.assertTrue(
+            all(
+                assigned_nurses == {junior.pk, supervisor.pk}
+                for assigned_nurses in assignments_by_date.values()
+            )
+        )
+
+    def test_schedule_generation_includes_previous_month_work_in_streak_limit(self):
+        """シナリオ:
+        - 入力: 1人が12月30日と31日に勤務し、連続勤務上限を2日にする。
+        - 処理: 1月の金曜日勤務表を自動作成する。
+        - 期待値: 1月1日の勤務にその看護師を割り当てず、12月勤務は維持する。
+        """
+        first_nurse, second_nurse = self.nurses
+        first_nurse.userAttribute.max_consecutive_workdays = 2
+        first_nurse.userAttribute.save(update_fields=["max_consecutive_workdays"])
+        prior_workdays = [date(2026, 12, 30), date(2026, 12, 31)]
+        NurseWorkday.objects.bulk_create(
+            [
+                NurseWorkday(nurse=first_nurse, work_date=work_date)
+                for work_date in prior_workdays
+            ]
+        )
+
+        response = self.client.post(
+            reverse("hsp:nurse_workday_schedule_create"),
+            {
+                "month": "2027-01",
+                "required_nurses_per_workday": 1,
+                "first_week_workdays": ["4"],
+            },
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(
+            NurseWorkday.objects.filter(
+                nurse=second_nurse, work_date=date(2027, 1, 1)
+            ).exists()
+        )
+        self.assertEqual(
+            set(
+                NurseWorkday.objects.filter(work_date__in=prior_workdays).values_list(
+                    "nurse_id", "work_date"
+                )
+            ),
+            {(first_nurse.pk, work_date) for work_date in prior_workdays},
+        )
+
+    def test_schedule_form_rejects_experienced_minimum_above_staffing(self):
+        """シナリオ:
+        - 入力: 1勤務日に必要な人数1人、経験者の最低人数2人を指定する。
+        - 処理: 勤務表フォームの入力検証を行う。
+        - 期待値: 両立しない設定を経験者数フィールドのエラーにする。
+        """
+        form = NurseScheduleForm(
+            {
+                "month": "2027-01",
+                "required_nurses_per_workday": "1",
+                "minimum_experienced_nurses_per_workday": "2",
+                "minimum_experience_years": "5",
+                "first_week_workdays": ["0"],
+            }
+        )
+
+        self.assertFalse(form.is_valid())
+        self.assertIn(
+            "経験者数は1日に必要な看護師数以下にしてください。",
+            form.errors["minimum_experienced_nurses_per_workday"],
         )
 
     def test_schedule_generation_reports_a_day_with_no_available_nurses(self):

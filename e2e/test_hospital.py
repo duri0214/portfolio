@@ -32,13 +32,14 @@ def prepare_app(data, monkeypatch):
         abbreviation="E2E-NEW", name="画面テスト病棟", ward_type=ward_type
     )
     nurses = []
-    for username in ("e2e-nurse-one", "e2e-nurse-two"):
+    for experience_years, username in ((10, "e2e-nurse-one"), (2, "e2e-nurse-two")):
         nurse = get_user_model().objects.create_user(username, password="test-password")
         UserAttribute.objects.create(
             user=nurse,
             role=UserAttribute.Role.STAFF,
             address="E2E",
             date_of_birth=date(1990, 1, 1),
+            experience_years=experience_years,
         )
         nurses.append(nurse)
     election = Election.objects.create(name="E2E", execution_date=date(2025, 1, 1))
@@ -125,6 +126,17 @@ def check_nurse_schedule(page, context, live_server, data):
     page.get_by_text("勤務予定を個別に管理", exact=True).click()
     expect(page.get_by_role("link", name="勤務予定を手動で追加")).to_be_visible()
 
+    page.goto(f"{live_server.url}/hospital/nurse-workdays/generate/?month=2027-01")
+    expect(page.locator("#id_minimum_experience_years")).to_be_visible()
+    expect(page.locator("#id_minimum_experienced_nurses_per_workday")).to_be_visible()
+    page.locator("#id_required_nurses_per_workday").fill("1")
+    page.locator("#id_minimum_experience_years").fill("5")
+    page.locator("#id_minimum_experienced_nurses_per_workday").fill("1")
+    page.get_by_role("button", name="この月の勤務表を自動作成").click()
+    expect(
+        page.get_by_role("status").filter(has_text="17日 × 1人 = 17件")
+    ).to_be_visible()
+
 
 def check_hospital_workflows(page, context, live_server, data):
     check_nurse_schedule(page, context, live_server, data)
@@ -135,9 +147,9 @@ def check_hospital_workflows(page, context, live_server, data):
 @pytest.mark.django_db(transaction=True)
 def test_hospital_pages(live_server, e2e_data):
     """シナリオ:
-    - 入力: 対象アプリの URL とテストデータ。
-    - 処理: 台帳の登録・更新・削除を画面操作する。
-    - 期待値: 追加した台帳の備考を詳細で確認し、更新後に削除できる。
+    - 入力: 対象アプリの URL、台帳データ、経験年数の異なる看護師。
+    - 処理: 経験者条件で勤務表を作成し、台帳の登録・更新・削除を画面操作する。
+    - 期待値: 経験者条件を入力でき、勤務表と台帳の変更が画面に反映される。
     """
     data = e2e_data
     cases = [

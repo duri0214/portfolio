@@ -13,28 +13,15 @@
                     </ol>
                 </nav>
 
-                <div class="card border-0 bg-light mb-4">
-                    <div class="card-body">
-                        <h1 class="h3">ナーススケジューリング</h1>
-                        <p>
-                            この月の勤務表を、基本勤務曜日・休み希望・勤務希望・1日に必要な人数をもとに自動作成します。
-                            基本勤務曜日は、その月の各週に適用されます。
-                        </p>
-                        <p class="mb-2">
-                            月間グリッドの「×」は休み希望として割当対象から外し、「○」は勤務希望として可能な範囲で優先します。
-                        </p>
-                        <div class="font-monospace">
-                            <div>x<sub>n,d</sub> ∈ {0, 1}</div>
-                            <div>各勤務日 d：Σ<sub>n</sub> x<sub>n,d</sub> = k</div>
-                            <div>休み希望：x<sub>n,d</sub> = 0</div>
-                            <div>勤務希望を優先し、max<sub>n</sub>Σ<sub>d</sub>x<sub>n,d</sub> − min<sub>n</sub>Σ<sub>d</sub>x<sub>n,d</sub> を小さくする</div>
-                        </div>
-                        <p class="small text-muted mb-0 mt-2">
-                            n は看護師、d は日付、k は1日に必要な人数です。勤務希望日は基本曜日外でも勤務対象日に加わります。
-                            作成後は勤務予定を個別に調整できます。作成すると、選択月の既存勤務予定は新しい結果に置き換わります。
-                        </p>
-                    </div>
-                </div>
+                <h1 class="h3">ナーススケジューリング</h1>
+                <p>
+                    基本勤務曜日と勤務希望日を対象に、必要人数と看護師ごとの勤務条件を守って作成します。
+                    勤務希望日は基本曜日外でも対象日に加わります。
+                </p>
+                <p>
+                    作成すると選択月の既存勤務予定を新しい結果に置き換えます。作成後の調整は勤務表から個別に行えます。
+                </p>
+                {% include "hospital/nurse_workday/_solver_policy.html" %}
 
                 <div class="card shadow-sm border-0">
                     <div class="card-body p-4">
@@ -71,6 +58,9 @@
                                             {{ field.label }}
                                         </label>
                                         {{ field }}
+                                    {% endif %}
+                                    {% if field.help_text %}
+                                        <div class="form-text">{{ field.help_text }}</div>
                                     {% endif %}
                                     {% for error in field.errors %}
                                         <div class="text-danger small mt-1">{{ error }}</div>
