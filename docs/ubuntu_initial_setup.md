@@ -39,12 +39,12 @@ sudo git clone https://github.com/duri0214/portfolio.git
 
 `requirements.txt` を使っている環境を uv に移行する場合は、`requirements.txt` から uv へ移行するPR（例: [PR #1150](https://github.com/duri0214/portfolio/pull/1150)）が `master` ブランチにマージされた後に作業します。
 
-作業前にDBをバックアップします。移行に失敗した場合に移行前のコードへ戻せるよう、現在のコミットIDも記録します。作業ツリーに変更がないことを確認してから Apache を停止します。
+作業前にDBをバックアップします。移行に失敗した場合に移行前のコードへ戻せるよう、コマンドに表示される現在のコミットIDを手元に控えます。作業ツリーに変更がないことを確認してから Apache を停止します。
 
 ```bash
 cd /var/www/html/portfolio
 
-# 移行前のコードへ戻すときに使うコミットIDを記録
+# 表示されたIDを手元に控え、移行失敗時に戻すコミットとして使う
 git rev-parse HEAD
 
 # 空なら作業ツリーに変更なし。出力があればpullせず変更を保全
@@ -126,7 +126,7 @@ uv run --locked --no-sync python manage.py shell -c "from django.conf import set
 
 コマンドが失敗した場合は Apache を起動せず原因を解消してください。
 
-uv 移行に失敗した場合は Apache を停止したまま、uv が作った `.venv` を `/var/www/html/portfolio-venv-after-uv` に移し、退避しておいた venv を `/var/www/html/portfolio-venv-before-uv` から `.venv` に戻します。手順2で記録したコミットにコードも戻してください。DB migration を適用済みならコードだけ戻してもDBは戻らないため、事前のDBバックアップから復元します。旧環境で起動を確認してから、不要になった退避環境を削除します。
+uv 移行に失敗した場合は Apache を停止したまま、uv が作った `.venv` を `/var/www/html/portfolio-venv-after-uv` に移し、退避しておいた venv を `/var/www/html/portfolio-venv-before-uv` から `.venv` に戻します。手順2で手元に控えたコミットIDを使い、コードも移行前に戻してください。DB migration を適用済みならコードだけ戻してもDBは戻らないため、事前のDBバックアップから復元します。旧環境で起動を確認してから、不要になった退避環境を削除します。
 
 ### 5. 管理者アカウントの作成
 
