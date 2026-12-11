@@ -1,6 +1,6 @@
 # Portfolio
 
-Django(Python)を用いた、各種データ分析・可視化ツールのポートフォリオです。
+Django（Python）を用いた、データ分析・可視化ツールのポートフォリオです。
 
 ![Python 3.12](https://img.shields.io/badge/python-3.12-green)
 ![Django 6.0](https://img.shields.io/badge/django-6.0-green)
@@ -25,13 +25,13 @@ Ubuntu + Apache での設定と更新手順です。
 
 **事前チェック:**
 
-* `.env` が作成済みであること（各アプリの `.env.example` を参考に作成）
+* 利用する機能の `.env.example` を参考に、対応する `.env` を作成済みであること
 * Python 3.12、[uv](https://docs.astral.sh/uv/getting-started/installation/)、`libmysqlclient-dev`、`pkg-config`、`python3.12-dev` が利用できること
-* Apache の `WSGIDaemonProcess` が `/var/www/html/portfolio/.venv` を参照し、mod_wsgi と同じ Python 3.12 を使用していること
+* Apache の mod_wsgi 設定 `WSGIDaemonProcess` で `python-home` に `/var/www/html/portfolio/.venv` を指定し、Python 3.12 を使うこと
 
 ### .env 運用ルール
 
-設定例は用途別に分けています。各 `.env.example` を見て、対応する `.env` に必要な値を設定してください。
+設定例ファイルは用途別に置いています。利用する機能の `.env.example` を確認し、同じディレクトリに `.env` を作成してください。
 
 #### 1. 設定ファイルの場所
 
@@ -42,36 +42,51 @@ Ubuntu + Apache での設定と更新手順です。
 
 #### 2. 本番用の値
 
-- ルート `.env` の `DJANGO_DEBUG_MODE=False` を確認し、開発用 `.env` をそのまま転送しない。
+- ルート `.env` の `DJANGO_DEBUG_MODE` を `False` に設定します。開発用 `.env` を本番サーバーへそのまま転送しないでください。
 
 ### 権限構成
 
 - `ubuntu`: Git操作、`collectstatic` 実行（ソースコード管理・静的ファイル生成）
 - `www-data`: Webサーバ実行ユーザー（`media/`, `media/logs/` への書き込み権限が必要）
 
-### portfolio の初期構築・venv から uv への移行
+### 初期構築・venv から uv への移行
 
-portfolio の初期構築と venv から uv への移行手順は[別ドキュメント](docs/ubuntu_initial_setup.md)にまとめています。内容は次の通りです。
+初期構築と venv から uv への移行手順は[別ドキュメント](docs/ubuntu_initial_setup.md)にまとめています。
 
-- uv と Python の準備、コード取得、権限設定、初期データ投入。
-- venv から uv へ移行する場合の仮想環境退避、依存同期、失敗時の復旧。
+- 初期構築: uv と Python の準備、コード取得、権限設定、初期データ投入。
+- venv から uv への移行: 仮想環境の退避、依存同期、失敗時の復旧。
 
 ### 通常更新
 
-日常更新では Apache や cron を止めません。作業ツリーに変更がないことを確認してから、コードの取得と依存ライブラリの同期を行います。未適用の DB マイグレーションを適用し、Apache を reload します。コマンドが失敗したらそこで止めてください。
+日常更新では Apache や cron を止めません。最初に作業ツリーに変更がないことを確認します。
 
 ```bash
 cd /var/www/html/portfolio
 git status --short
+```
+
+`git status --short` に出力があれば、変更をコミットするか退避してから確認し直してください。出力がなければコードを取り込みます。どのコマンドでも失敗したら、その時点で止めて原因を解消してください。
+
+```bash
+cd /var/www/html/portfolio
 git pull --ff-only origin master
 uv sync --locked --no-dev --python /usr/bin/python3.12
 uv run --locked --no-sync python manage.py check
 
-# 未適用のデータベースマイグレーションを適用（未適用がなければ何もしない）
+# マイグレーションがデータベースへ加える変更を確認
+uv run --locked --no-sync python manage.py migrate --plan
+```
+
+Django のマイグレーションはデータベースのテーブル構造やデータを変更します。`migrate --plan` に適用予定が表示された場合は、データベースをバックアップし、バックアップから戻す手順を確認してから次のコマンドを実行します。適用予定がなければ、次のコマンドは何も変更せずに終了します。
+
+```bash
+cd /var/www/html/portfolio
+
+# 表示された未適用マイグレーションをデータベースへ適用
 uv run --locked --no-sync python manage.py migrate
 ```
 
-CSS・画像など静的ファイルを変更した場合は、Apache を reload する前に次を実行します。
+CSS・画像などの静的ファイルを変更した場合は、Apache を再読み込みする前に次を実行します。
 
 ```bash
 cd /var/www/html/portfolio
@@ -80,50 +95,86 @@ cd /var/www/html/portfolio
 uv run --locked --no-sync python manage.py collectstatic --noinput
 ```
 
-更新の最後に Apache を reload します。静的ファイルを変更した場合は、`collectstatic` の後に実行してください。
+更新の最後に Apache を再読み込みします。静的ファイルを変更した場合は、`collectstatic` の後に実行してください。
 
 ```bash
 sudo systemctl reload apache2
 ```
 
-`clearsessions` は期限切れセッションを削除します。期限切れセッションを整理するときに実行します。
+期限切れのデータベースセッションを手動で削除する場合は、次を実行します。
 
 ```bash
+cd /var/www/html/portfolio
+
+# 有効期限を過ぎたDjangoセッションを削除
 uv run --locked --no-sync python manage.py clearsessions
 ```
 
-`git status --short` に変更が表示された場合は pull せず、変更をコミットするか退避してください。作業ツリーに変更がない状態にしてから更新を再開します。未適用の DB マイグレーションがある場合は、適用前に DB をバックアップし、そのバックアップから復元できることを確認します。
+### Bookman を同じサーバーで動かす場合
 
-#### 8. Bookman を同じサーバーで動かしている場合
-
-Bookman は `bookman_backend` と `bookman_nextjs` の 2 リポジトリで構成されています。
-portfolio と同じサーバーに配置しますが、portfolio 自身の更新は上記の日常更新手順で行います。
-frontend の初回セットアップは `bookman_nextjs` の README を参照し、ここでは本番更新手順だけを示します。
+Bookman は `bookman_backend` と `bookman_nextjs` の2つのリポジトリで構成されています。
+portfolio と同じサーバーで動かす場合も、portfolio の更新には上記の日常更新手順を使います。
+`bookman_nextjs` の初期構築は同リポジトリの README を参照してください。ここでは本番更新と、初期データを入れ直す場合の手順を示します。
+各コマンドを順に実行し、失敗したらそこで止めて原因を解消してください。
 
 ```bash
 cd /var/www/html/bookman_backend
-git fetch --prune origin
-git pull
+git status --short
+```
+
+`git status --short` に出力があれば、変更をコミットするか退避してから確認し直してください。出力がなければバックエンドのコードを更新します。
+
+```bash
+cd /var/www/html/bookman_backend
+git pull --ff-only
 source .venv/bin/activate
 python manage.py check
+
+# データベースへ加える変更を確認
+python manage.py migrate --plan
+```
+
+マイグレーションが表示された場合は、Bookman のデータベースをバックアップし、バックアップから戻す手順を確認してから適用します。マイグレーションがなければ、次のコマンドは何も変更せずに終了します。
+
+```bash
+cd /var/www/html/bookman_backend
+source .venv/bin/activate
+
+# 表示されたマイグレーションを適用
 python manage.py migrate
 ```
 
-既存データを削除して初期データを入れ直す場合だけ、次を実行します。
+バックエンドのコードを更新した後、Apache を再読み込みして Django アプリを読み直します。
+
+```bash
+sudo systemctl reload apache2
+```
+
+既存データを削除して初期データを入れ直す場合だけ実行します。最初に接続先のデータベース名を表示し、Bookman 用データベースであることを確認してください。
 
 ```bash
 cd /var/www/html/bookman_backend
 source .venv/bin/activate
 
-# 対象DBを確認し、既存データを削除してよい場合だけ実行
-
-python manage.py flush --noinput
+# 接続先データベース名を表示
+python manage.py shell -c "from django.conf import settings; print(settings.DATABASES['default']['NAME'])"
 ```
 
-Bookman の初期データを投入する場合は、次を実行します。
+接続先が Bookman 用データベースであり、そのデータを削除してよい場合だけ次を実行します。
 
 ```bash
 cd /var/www/html/bookman_backend
+source .venv/bin/activate
+
+# Bookman 用データベースの全データを削除
+python manage.py flush --noinput
+```
+
+Bookman の初期データに含まれる Django fixture を投入する場合は、次を実行します。このスクリプトは fixture の投入だけを行います。
+
+```bash
+cd /var/www/html/bookman_backend
+source .venv/bin/activate
 
 chmod +x scripts/import_data.sh
 ./scripts/import_data.sh
@@ -131,17 +182,24 @@ chmod +x scripts/import_data.sh
 
 ```bash
 cd /var/www/html/bookman_nextjs
-git fetch --prune origin
-git pull
-npm ci
-npm run build
-sudo systemctl restart bookman-nextjs
-sudo systemctl status bookman-nextjs --no-pager
-
-sudo systemctl restart apache2
+git status --short
 ```
 
-`flush --noinput` は既存データを削除するため、対象 DB を確認したうえでデータを入れ直す場合だけ実行します。`scripts/import_data.sh` は fixture 投入だけを行います。
+`git status --short` に出力があれば、変更をコミットするか退避してから確認し直してください。出力がなければフロントエンドのコードを更新します。
+
+```bash
+cd /var/www/html/bookman_nextjs
+git pull --ff-only
+npm ci
+npm run build
+```
+
+ビルドが成功したら、Bookman の Next.js サービスを再起動し、稼働状態を確認します。
+
+```bash
+sudo systemctl restart bookman-nextjs
+sudo systemctl status bookman-nextjs --no-pager
+```
 
 ## 3. アプリケーションの説明
 
@@ -149,25 +207,42 @@ sudo systemctl restart apache2
 
 | アプリ | 説明 |
 | --- | --- |
-| vietnam_research | [README](vietnam_research/README.md) |
-| usa_research | [README](usa_research/README.md) |
-| soil_analysis | [README](soil_analysis/README.md) |
-| linebot_engine | [README](linebot_engine/README.md) |
-| hospital | [README](hospital/README.md) |
+| ai_agent | [README](ai_agent/README.md) |
 | bank | [README](bank/README.md) |
-| shopping | [README](shopping/README.md) |
+| gmarker | [README](gmarker/README.md) |
+| hospital | [README](hospital/README.md) |
 | jp_stocks | [README](jp_stocks/README.md) |
+| kokkai | [README](kokkai/README.md) |
+| linebot_engine | [README](linebot_engine/README.md) |
+| shopping | [README](shopping/README.md) |
+| soil_analysis | [README](soil_analysis/README.md) |
+| taxonomy | [README](taxonomy/README.md) |
+| usa_research | [README](usa_research/README.md) |
+| vietnam_research | [README](vietnam_research/README.md) |
 
 ## 開発メモ
 
-- **CSVからFixtureへの変換:** `uv run --locked python manage.py convert_csv_to_fixture` を実行。
-    - CSVファイルを `vietnam_research/management/commands/` 配下に配置します。
-    - ファイル名は `アプリ名_モデル名.csv`（例: `hospital_cityGroup.csv`）とする必要があります。
-- **GMarker IP制限:** `GOOGLE_MAPS_BE_API_KEY` の制限には、開発マシンのグローバルIPv6アドレス（例: `2001:db8::1`）を設定すること。
+- **CSV から fixture への変換:** `uv run --locked python manage.py convert_csv_to_fixture` を実行します。CSV ファイルは `vietnam_research/management/commands/` に置き、ファイル名を `アプリ名_モデル名.csv` にします（例: `hospital_cityGroup.csv`）。
+- **GMarker の API キー制限:** `GOOGLE_MAPS_BE_API_KEY` には、接続元として許可する開発マシンのグローバル IPv6 アドレスを登録します。
 
 ### 画面テスト
 
-開発環境では `uv sync --locked` で開発用依存を導入し、`uv run --locked playwright install chromium` で Chromium を準備します。`uv run --locked pytest -c e2e/pytest.ini e2e --nomigrations` で実行します。専用のメモリ内 SQLite DB とテスト用設定を使い、開発 DB を変更しません。MySQL 固有のマイグレーションを避けるためモデルからテーブルを作成します。通常の Django テストは引き続き MySQL とマイグレーションを検証します。ブラウザから外部への通信は遮断します。本番サーバーでは開発用依存とブラウザを導入しません。
-画面テストは HTTP 応答、リダイレクト、HTML と表示内容を確認し、失敗時は `test-results/` にトレースやスクリーンショットを保存します。画面確認では Bootstrap 5.3.0 をテスト用の固定コピーから読み込みます。CI では HOME の画像を基準と比較します。外部フォントやアイコンを遮断しているため、本番の完全な描画再現ではありません。画像比較の条件と未検証範囲は [e2e/README.md](e2e/README.md) を参照してください。ローカル Windows の画面テストは約1分20秒です。
+開発環境では次のコマンドで画面テストを準備し、実行します。
+
+```bash
+uv sync --locked
+uv run --locked playwright install chromium
+uv run --locked pytest -c e2e/pytest.ini e2e --nomigrations
+```
+
+画面テストは専用のテスト設定とメモリ上の SQLite データベースを使うため、開発用データベースを変更しません。MySQL 固有のマイグレーションは使わず、モデル定義からテーブルを作成します。通常の Django テストは引き続き MySQL とマイグレーションを検証します。
+
+画面テスト中、ブラウザーから外部サイトへの通信は遮断します。本番サーバーには開発用ライブラリや Chromium を導入しません。
+
+テストでは HTTP 応答、リダイレクト、HTML、画面表示を確認します。失敗時は `test-results/` にトレースとスクリーンショットを保存します。
+
+画面表示の確認では Bootstrap 5.3.0 の固定コピーを使います。CI は HOME アプリの画面画像を基準に比較します。画像比較の条件と未検証範囲は [e2e/README.md](e2e/README.md) を参照してください。
+
+画面テストでは外部フォントとアイコンへの通信を遮断するため、本番と同じ描画結果にはなりません。ローカル Windows では実行に約1分20秒かかります。
 
 アプリ単位の実行例: `uv run --locked pytest -c e2e/pytest.ini e2e/test_taxonomy.py --nomigrations`
