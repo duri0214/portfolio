@@ -1,10 +1,31 @@
 import uuid
+from math import isfinite
 from urllib.parse import quote
 
 from django.contrib.auth import get_user_model
+from django.core.exceptions import ValidationError
 from django.db import models
+from django.db.models import Sum
 
 from lib.geo.valueobject.coord import GoogleMapsCoord
+
+
+def parse_google_maps_coordinate(value: str) -> tuple[float, float] | None:
+    """Google Maps 用の「緯度,経度」文字列を検証して返します。"""
+    parts = value.split(",")
+    if len(parts) != 2:
+        return None
+
+    try:
+        latitude, longitude = (float(part.strip()) for part in parts)
+    except ValueError:
+        return None
+
+    if not isfinite(latitude) or not isfinite(longitude):
+        return None
+    if not -90 <= latitude <= 90 or not -180 <= longitude <= 180:
+        return None
+    return latitude, longitude
 
 
 class JmaArea(models.Model):
@@ -830,6 +851,231 @@ class RokunoheLandRegistry(models.Model):
 
     def google_maps_url(self) -> str:
         return f"https://www.google.com/maps?q={quote(self.coordinate)}"
+
+    @property
+    def valid_google_maps_url(self) -> str | None:
+        """有効な緯度・経度がある場合だけ Google Maps URL を返します。"""
+        if parse_google_maps_coordinate(self.coordinate) is None:
+            return None
+        return self.google_maps_url()
+
+
+class ForestManagementSurveyResponseStatus(models.TextChoices):
+    """意向調査への回答状態。未回答と「不明」の回答を区別します。
+
+    Attributes:
+        UNANSWERED: 回答を受領していない状態。
+        UNKNOWN: 回答者が「不明」と回答した状態。
+        ANSWERED: 「不明」以外の回答を受領した状態。
+    """
+
+    UNANSWERED = "unanswered", "未回答"
+    UNKNOWN = "unknown", "不明"
+    ANSWERED = "answered", "回答あり"
+
+
+class ForestManagementSurvey(models.Model):
+    """森林経営管理意向調査の基本情報と確定時の面積集計を保持します。
+
+    Attributes:
+        name: 調査名。
+        issuer: 発行元。
+        issued_on: 発行日。
+        response_deadline: 回答期限。
+        target_lands: この調査の対象筆。
+        current_forest_area_snapshot: 確定時点の現況山林全体の面積（㎡）。
+        selected_current_area_snapshot: 確定時点の対象筆の現況面積合計（㎡）。
+        selected_registered_area_snapshot: 確定時点の対象筆の登記面積合計（㎡）。
+        created_at: 作成日時。
+        updated_at: 更新日時。
+    """
+
+    name = models.CharField("調査名", max_length=200)
+    issuer = models.CharField("発行元", max_length=200)
+    issued_on = models.DateField("発行日")
+    response_deadline = models.DateField("回答期限")
+    target_lands = models.ManyToManyField(
+        RokunoheLandRegistry,
+        through="ForestManagementSurveyParcel",
+        related_name="forest_management_surveys",
+        verbose_name="対象筆",
+    )
+    current_forest_area_snapshot = models.PositiveIntegerField(
+        "現況山林全体の面積スナップショット(㎡)", default=0
+    )
+    selected_current_area_snapshot = models.PositiveIntegerField(
+        "対象筆の現況面積スナップショット(㎡)", default=0
+    )
+    selected_registered_area_snapshot = models.PositiveIntegerField(
+        "対象筆の登記面積スナップショット(㎡)", default=0
+    )
+    created_at = models.DateTimeField("作成日時", auto_now_add=True)
+    updated_at = models.DateTimeField("更新日時", auto_now=True)
+
+    class Meta:
+        db_table = "forest_management_survey"
+        verbose_name = "森林経営管理意向調査"
+        verbose_name_plural = "森林経営管理意向調査"
+        ordering = ("-issued_on", "-id")
+
+    def __str__(self) -> str:
+        return self.name
+
+    @property
+    def target_parcel_count(self) -> int:
+        """調査に紐づく対象筆の件数を返します。"""
+        return self.parcels.count()
+
+    @property
+    def target_ratio_percent(self) -> float | None:
+        """現況山林全体に対する対象筆の現況面積割合を返します。"""
+        if self.current_forest_area_snapshot == 0:
+            return None
+        return (
+            self.selected_current_area_snapshot
+            / self.current_forest_area_snapshot
+            * 100
+        )
+
+    def capture_area_snapshots(self) -> None:
+        """現在の台帳と対象筆スナップショットから調査の面積集計を保存します。"""
+        self.current_forest_area_snapshot = (
+            RokunoheLandRegistry.objects.filter(current_land_category="山林").aggregate(
+                total=Sum("current_area")
+            )["total"]
+            or 0
+        )
+        parcel_totals = self.parcels.aggregate(
+            current_area=Sum("current_area_snapshot"),
+            registered_area=Sum("registered_area_snapshot"),
+        )
+        self.selected_current_area_snapshot = parcel_totals["current_area"] or 0
+        self.selected_registered_area_snapshot = parcel_totals["registered_area"] or 0
+        self.save(
+            update_fields=(
+                "current_forest_area_snapshot",
+                "selected_current_area_snapshot",
+                "selected_registered_area_snapshot",
+                "updated_at",
+            )
+        )
+
+
+class ForestManagementSurveyParcel(models.Model):
+    """調査時点の土地情報と、その筆に対する回答記録を保持します。
+
+    Attributes:
+        survey: 対象筆を含む意向調査。
+        land_registry: 元の六戸登記簿レコード。
+        ledger_type_snapshot: 調査時点の帳簿種別。
+        address_snapshot: 調査時点の地番・住所。
+        coordinate_snapshot: 調査時点の座標。
+        registered_land_category_snapshot: 調査時点の登記地目。
+        current_land_category_snapshot: 調査時点の現況地目。
+        registered_area_snapshot: 調査時点の登記面積（㎡）。
+        current_area_snapshot: 調査時点の現況面積（㎡）。
+        registry_remarks_snapshot: 調査時点の台帳備考。
+        response_status: 未回答・不明・回答ありの区別。
+        response_date: 回答日。
+        response_raw: 回答原文。
+        response_data: 回答原文を補う構造化データ。
+        remarks: 調査対象筆に関する備考。
+    """
+
+    survey = models.ForeignKey(
+        ForestManagementSurvey,
+        on_delete=models.CASCADE,
+        related_name="parcels",
+        verbose_name="調査",
+    )
+    land_registry = models.ForeignKey(
+        RokunoheLandRegistry,
+        on_delete=models.PROTECT,
+        related_name="forest_survey_parcels",
+        verbose_name="六戸登記簿",
+    )
+    ledger_type_snapshot = models.CharField("帳簿種別スナップショット", max_length=100)
+    address_snapshot = models.CharField("地番・住所スナップショット", max_length=255)
+    coordinate_snapshot = models.CharField("座標スナップショット", max_length=100)
+    registered_land_category_snapshot = models.CharField(
+        "登記地目スナップショット", max_length=50
+    )
+    current_land_category_snapshot = models.CharField(
+        "現況地目スナップショット", max_length=50
+    )
+    registered_area_snapshot = models.PositiveIntegerField(
+        "登記面積スナップショット(㎡)"
+    )
+    current_area_snapshot = models.PositiveIntegerField("現況面積スナップショット(㎡)")
+    registry_remarks_snapshot = models.TextField("台帳備考スナップショット", blank=True)
+    response_status = models.CharField(
+        "回答状態",
+        max_length=20,
+        choices=ForestManagementSurveyResponseStatus.choices,
+        default=ForestManagementSurveyResponseStatus.UNANSWERED,
+    )
+    response_date = models.DateField("回答日", null=True, blank=True)
+    response_raw = models.TextField("回答原文", blank=True, default="")
+    response_data = models.JSONField("構造化回答", null=True, blank=True)
+    remarks = models.TextField("備考", blank=True, default="")
+
+    class Meta:
+        db_table = "forest_management_survey_parcel"
+        verbose_name = "意向調査対象筆"
+        verbose_name_plural = "意向調査対象筆"
+        constraints = (
+            models.UniqueConstraint(
+                fields=("survey", "land_registry"),
+                name="unique_forest_survey_parcel",
+            ),
+        )
+        ordering = ("address_snapshot", "id")
+
+    def __str__(self) -> str:
+        return f"{self.survey.name}: {self.address_snapshot}"
+
+    def save(self, *args, **kwargs):
+        is_new = self._state.adding
+        if not is_new:
+            previous_land_registry_id = (
+                type(self)
+                .objects.filter(pk=self.pk)
+                .values_list("land_registry_id", flat=True)
+                .first()
+            )
+            if (
+                previous_land_registry_id is not None
+                and previous_land_registry_id != self.land_registry_id
+            ):
+                raise ValidationError(
+                    "対象筆を変更する場合は既存行を削除し、新しい対象筆として登録してください。"
+                )
+        if is_new:
+            self.ledger_type_snapshot = self.land_registry.ledger_type
+            self.address_snapshot = self.land_registry.address
+            self.coordinate_snapshot = self.land_registry.coordinate
+            self.registered_land_category_snapshot = (
+                self.land_registry.registered_land_category
+            )
+            self.current_land_category_snapshot = (
+                self.land_registry.current_land_category
+            )
+            self.registered_area_snapshot = self.land_registry.registered_area
+            self.current_area_snapshot = self.land_registry.current_area
+            self.registry_remarks_snapshot = self.land_registry.remarks
+        super().save(*args, **kwargs)
+
+    @property
+    def coordinate_components(self) -> tuple[float, float] | None:
+        """スナップショット座標が有効な場合に緯度・経度を返します。"""
+        return parse_google_maps_coordinate(self.coordinate_snapshot)
+
+    @property
+    def valid_google_maps_url(self) -> str | None:
+        """スナップショット座標が有効な場合だけ Google Maps URL を返します。"""
+        if self.coordinate_components is None:
+            return None
+        return f"https://www.google.com/maps?q={quote(self.coordinate_snapshot)}"
 
 
 class AgriculturalRegion(models.Model):

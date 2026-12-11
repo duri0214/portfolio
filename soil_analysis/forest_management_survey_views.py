@@ -1,0 +1,185 @@
+import csv
+
+from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
+from django.db.models import Sum
+from django.http import Http404, HttpResponse
+from django.shortcuts import get_object_or_404
+from django.urls import reverse
+from django.views import View
+from django.views.generic import CreateView, ListView, UpdateView
+
+from soil_analysis.forms import ForestManagementSurveyForm
+from soil_analysis.models import ForestManagementSurvey, RokunoheLandRegistry
+
+
+class RokunoheLandRegistryListView(ListView):
+    """六戸登記簿を公開し、管理者には意向調査の対象状況も表示します。"""
+
+    model = RokunoheLandRegistry
+    template_name = "soil_analysis/rokunohe_land_registry/list.html"
+    context_object_name = "registries"
+
+    def get_queryset(self):
+        queryset = RokunoheLandRegistry.objects.all()
+        self.selected_survey = None
+        if self.request.user.is_superuser:
+            queryset = queryset.prefetch_related("forest_survey_parcels__survey")
+            survey_id = self.request.GET.get("survey")
+            if survey_id:
+                try:
+                    survey_id = int(survey_id)
+                except ValueError as error:
+                    raise Http404("意向調査が見つかりません。") from error
+                self.selected_survey = get_object_or_404(
+                    ForestManagementSurvey, pk=survey_id
+                )
+                queryset = queryset.filter(
+                    forest_management_surveys=self.selected_survey
+                )
+        return queryset.order_by("id")
+
+    def render_to_response(self, context, **response_kwargs):
+        response = super().render_to_response(context, **response_kwargs)
+        if self.request.user.is_superuser:
+            response["Cache-Control"] = "private, no-store"
+        return response
+
+    @staticmethod
+    def _to_chobu(area_m2: int) -> str:
+        one_tan = 991.736
+        one_se = one_tan / 10
+        town = int(area_m2 // (one_tan * 10))
+        remain_after_town = area_m2 - int(town * one_tan * 10)
+        tan = int(remain_after_town // one_tan)
+        remain_after_tan = remain_after_town - int(tan * one_tan)
+        se = remain_after_tan / one_se
+        return f"{town}町 {tan}反 {se:.1f}畝"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        registered_totals = (
+            RokunoheLandRegistry.objects.exclude(registered_land_category__isnull=True)
+            .exclude(registered_land_category__exact="")
+            .values("registered_land_category")
+            .annotate(total_m2=Sum("registered_area"))
+            .order_by("registered_land_category")
+        )
+        current_totals = (
+            RokunoheLandRegistry.objects.exclude(current_land_category__isnull=True)
+            .exclude(current_land_category__exact="")
+            .values("current_land_category")
+            .annotate(total_m2=Sum("current_area"))
+            .order_by("current_land_category")
+        )
+        context["registered_totals"] = [
+            {
+                "category": row["registered_land_category"],
+                "total_m2": row["total_m2"] or 0,
+                "total_ha": (row["total_m2"] or 0) / 10000,
+                "total_chobu": self._to_chobu(int(row["total_m2"] or 0)),
+            }
+            for row in registered_totals
+        ]
+        context["current_totals"] = [
+            {
+                "category": row["current_land_category"],
+                "total_m2": row["total_m2"] or 0,
+                "total_ha": (row["total_m2"] or 0) / 10000,
+                "total_chobu": self._to_chobu(int(row["total_m2"] or 0)),
+            }
+            for row in current_totals
+        ]
+        context["can_manage_forest_surveys"] = self.request.user.is_superuser
+        if self.request.user.is_superuser:
+            context["forest_surveys"] = ForestManagementSurvey.objects.all()
+            context["selected_survey"] = self.selected_survey
+            if self.selected_survey:
+                ratio = self.selected_survey.target_ratio_percent
+                context["selected_survey_registered_area_ha"] = (
+                    self.selected_survey.selected_registered_area_snapshot / 10000
+                )
+                context["selected_survey_ratio_bar_percent"] = (
+                    min(max(ratio, 0), 100) if ratio is not None else 0
+                )
+        return context
+
+
+class ForestManagementSurveyAccessMixin(LoginRequiredMixin, UserPassesTestMixin):
+    """森林経営管理意向調査の画面をスーパーユーザーに限定します。"""
+
+    def test_func(self) -> bool:
+        return self.request.user.is_superuser
+
+    def render_to_response(self, context, **response_kwargs):
+        response = super().render_to_response(context, **response_kwargs)
+        response["Cache-Control"] = "private, no-store"
+        return response
+
+
+class ForestManagementSurveyFormContextMixin:
+    """対象筆選択フォームへ、全筆の表示情報を渡します。"""
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        form = context["form"]
+        context["land_options"] = form.fields["target_lands"].queryset
+        context["selected_target_land_ids"] = form.selected_target_land_ids()
+        return context
+
+
+class ForestManagementSurveyCreateView(
+    ForestManagementSurveyAccessMixin,
+    ForestManagementSurveyFormContextMixin,
+    CreateView,
+):
+    """森林経営管理意向調査を登録します。"""
+
+    form_class = ForestManagementSurveyForm
+    template_name = "soil_analysis/forest_management_survey/form.html"
+
+    def get_success_url(self) -> str:
+        return f"{reverse('soil:rokunohe_land_registry')}?survey={self.object.pk}"
+
+
+class ForestManagementSurveyUpdateView(
+    ForestManagementSurveyAccessMixin,
+    ForestManagementSurveyFormContextMixin,
+    UpdateView,
+):
+    """森林経営管理意向調査の基本情報と対象筆を修正します。"""
+
+    model = ForestManagementSurvey
+    form_class = ForestManagementSurveyForm
+    template_name = "soil_analysis/forest_management_survey/form.html"
+
+    def get_success_url(self) -> str:
+        return f"{reverse('soil:rokunohe_land_registry')}?survey={self.object.pk}"
+
+
+class ForestManagementSurveyCsvView(ForestManagementSurveyAccessMixin, View):
+    """選択した調査の有効な座標を Google マイマップ用 CSV で返します。"""
+
+    def get(self, request, *args, **kwargs):
+        survey = get_object_or_404(ForestManagementSurvey, pk=kwargs["pk"])
+        response = HttpResponse(content_type="text/csv; charset=utf-8")
+        response["Content-Disposition"] = (
+            f'attachment; filename="forest-management-survey-{survey.pk}.csv"'
+        )
+        response["Cache-Control"] = "private, no-store"
+        response.write("\ufeff")
+        writer = csv.writer(response)
+        writer.writerow(("地番/名称", "緯度", "経度", "登記面積(㎡)"))
+        parcels = survey.parcels.order_by("address_snapshot", "id")
+        for parcel in parcels:
+            coordinates = parcel.coordinate_components
+            if coordinates is None:
+                continue
+            writer.writerow(
+                (
+                    parcel.address_snapshot,
+                    coordinates[0],
+                    coordinates[1],
+                    parcel.registered_area_snapshot,
+                )
+            )
+        return response

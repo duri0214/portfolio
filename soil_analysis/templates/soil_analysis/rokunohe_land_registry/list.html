@@ -13,6 +13,72 @@
         <div class="d-flex justify-content-between align-items-center mb-3">
             <h1 class="mb-0"><i class="fas fa-map-marked-alt me-2 text-muted"></i>六戸の登記簿一覧</h1>
         </div>
+
+        {% if can_manage_forest_surveys %}
+            <section class="card border-0 shadow-sm mb-4" aria-labelledby="forest-survey-heading">
+                <div class="card-body">
+                    <div class="d-flex flex-column flex-lg-row justify-content-between gap-3">
+                        <div>
+                            <h2 id="forest-survey-heading" class="h5 mb-1">森林経営管理の意向調査</h2>
+                            <p class="small text-muted mb-0">対象筆と調査時点の面積を確認できます。過去の調査値は保存時のスナップショットを表示します。</p>
+                        </div>
+                        <div class="d-flex flex-wrap gap-2 align-items-start">
+                            <a class="btn btn-primary" href="{% url 'soil:forest_management_survey_create' %}">調査を登録</a>
+                            {% if selected_survey %}
+                                <a class="btn btn-outline-primary" href="{% url 'soil:forest_management_survey_update' selected_survey.pk %}">調査を編集</a>
+                                <a class="btn btn-outline-secondary" href="{% url 'soil:forest_management_survey_csv' selected_survey.pk %}">対象筆 CSV</a>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <form method="get" action="{% url 'soil:rokunohe_land_registry' %}" class="row g-2 align-items-end mt-2">
+                        <div class="col-12 col-md-8 col-lg-6">
+                            <label class="form-label" for="survey-filter">調査対象で一覧を絞り込む</label>
+                            <select class="form-select" name="survey" id="survey-filter">
+                                <option value="">全筆を表示</option>
+                                {% for survey in forest_surveys %}
+                                    <option value="{{ survey.pk }}" {% if selected_survey.pk == survey.pk %}selected{% endif %}>
+                                        {{ survey.name }}（{{ survey.issued_on|date:"Y-m-d" }}）
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-auto">
+                            <button class="btn btn-outline-primary" type="submit">表示</button>
+                        </div>
+                    </form>
+
+                    {% if selected_survey %}
+                        <div class="border-top mt-3 pt-3">
+                            <h3 class="h6">{{ selected_survey.name }}</h3>
+                            <p class="small mb-2">
+                                対象筆: {{ selected_survey.target_parcel_count|intcomma }} 筆 /
+                                登記面積: {{ selected_survey.selected_registered_area_snapshot|intcomma }} ㎡
+                                （{{ selected_survey_registered_area_ha|floatformat:3 }} ha） /
+                                現況面積: {{ selected_survey.selected_current_area_snapshot|intcomma }} ㎡
+                            </p>
+                            <p class="small text-muted mb-1">
+                                割合 = 対象筆の現況面積合計 ÷ 現況地目が山林の全筆面積。
+                                分母 {{ selected_survey.current_forest_area_snapshot|intcomma }} ㎡ /
+                                割合 {% if selected_survey.target_ratio_percent is not None %}{{ selected_survey.target_ratio_percent|floatformat:1 }}%{% else %}算出不可{% endif %}
+                            </p>
+                            <div class="progress" role="progressbar" aria-label="現況山林に占める対象筆の割合" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ selected_survey_ratio_bar_percent|floatformat:0 }}">
+                                <div class="progress-bar" style="width: {{ selected_survey_ratio_bar_percent }}%"></div>
+                            </div>
+                            <p class="small text-muted mt-2 mb-0">選択筆には現況山林以外も含められるため、割合が100%を超える場合があります。座標が空または不正な対象筆は一覧に残し、マイマップ用 CSV から除外します。</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </section>
+        {% else %}
+            <div class="mb-4">
+                <span class="d-inline-block" tabindex="0" data-bs-toggle="tooltip" title="意向調査の登録・対象筆確認には管理者権限が必要です。">
+                    <button class="btn btn-outline-secondary" type="button" disabled>意向調査を管理</button>
+                </span>
+                <p class="small text-muted mt-1 mb-0">意向調査の情報は管理者権限を持つ利用者だけが確認できます。</p>
+            </div>
+        {% endif %}
+
         <section class="card border-0 shadow-sm mb-4">
             <div class="card-body">
                 <h2 class="h5 mb-3">経営メモ（損益分岐点と根拠）</h2>
@@ -76,6 +142,7 @@
                             <th class="text-end">登記面積</th>
                             <th class="text-end">現況面積</th>
                             <th>備考</th>
+                            {% if can_manage_forest_surveys %}<th>意向調査</th>{% endif %}
                         </tr>
                     </thead>
                     <tbody>
@@ -84,17 +151,30 @@
                                 <td>{{ row.ledger_type }}</td>
                                 <td>{{ row.address }}</td>
                                 <td>
-                                    <a href="{{ row.google_maps_url }}" target="_blank" rel="noopener noreferrer">{{ row.coordinate }}</a>
+                                    {% if row.valid_google_maps_url %}
+                                        <a href="{{ row.valid_google_maps_url }}" target="_blank" rel="noopener noreferrer">{{ row.coordinate }}</a>
+                                    {% else %}
+                                        <span class="text-muted">位置未登録</span>
+                                    {% endif %}
                                 </td>
                                 <td class="text-center">{{ row.registered_land_category }}</td>
                                 <td class="text-center">{{ row.current_land_category }}</td>
                                 <td class="text-end">{{ row.registered_area|intcomma }} ㎡</td>
                                 <td class="text-end">{{ row.current_area|intcomma }} ㎡</td>
                                 <td>{{ row.remarks }}</td>
+                                {% if can_manage_forest_surveys %}
+                                    <td>
+                                        {% for parcel in row.forest_survey_parcels.all %}
+                                            <a class="badge text-bg-light text-decoration-none mb-1" href="{% url 'soil:rokunohe_land_registry' %}?survey={{ parcel.survey_id }}">{{ parcel.survey.name }}</a>
+                                        {% empty %}
+                                            <span class="text-muted">—</span>
+                                        {% endfor %}
+                                    </td>
+                                {% endif %}
                             </tr>
                         {% empty %}
                             <tr>
-                                <td colspan="8" class="text-muted">データがありません。</td>
+                                <td colspan="{% if can_manage_forest_surveys %}9{% else %}8{% endif %}" class="text-muted">データがありません。</td>
                             </tr>
                         {% endfor %}
                     </tbody>

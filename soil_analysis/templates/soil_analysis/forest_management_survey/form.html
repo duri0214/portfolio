@@ -1,0 +1,193 @@
+{% extends "soil_analysis/base.html" %}
+{% load humanize %}
+
+{% block content %}
+    <div class="container mt-4 mb-5">
+        <nav aria-label="breadcrumb" class="mb-4" style="--bs-breadcrumb-divider: '>';">
+            <ol class="breadcrumb mb-0 small">
+                <li class="breadcrumb-item"><a href="{% url 'soil:home' %}" class="text-decoration-none">HOME</a></li>
+                <li class="breadcrumb-item"><a href="{% url 'soil:rokunohe_land_registry' %}" class="text-decoration-none">六戸の登記簿一覧</a></li>
+                <li class="breadcrumb-item active" aria-current="page">意向調査の登録</li>
+            </ol>
+        </nav>
+
+        <h1 class="h2 mb-2">{% if object %}意向調査の編集{% else %}意向調査の登録{% endif %}</h1>
+        <p class="text-muted mb-4">調査票と照合して対象筆を選択してください。地目から対象を推定せず、登記簿の地番・住所を確認して登録します。</p>
+
+        <form method="post" novalidate>
+            {% csrf_token %}
+            {{ form.non_field_errors }}
+
+            <section class="card border-0 shadow-sm mb-4" aria-labelledby="survey-information-heading">
+                <div class="card-body">
+                    <h2 id="survey-information-heading" class="h5 mb-3">調査基本情報</h2>
+                    <div class="row g-3">
+                        <div class="col-12 col-lg-6">
+                            <label class="form-label" for="{{ form.name.id_for_label }}">{{ form.name.label }}</label>
+                            {{ form.name }}
+                            {{ form.name.errors }}
+                        </div>
+                        <div class="col-12 col-lg-6">
+                            <label class="form-label" for="{{ form.issuer.id_for_label }}">{{ form.issuer.label }}</label>
+                            {{ form.issuer }}
+                            {{ form.issuer.errors }}
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label class="form-label" for="{{ form.issued_on.id_for_label }}">{{ form.issued_on.label }}</label>
+                            {{ form.issued_on }}
+                            <div class="form-text">年4桁の YYYY-MM-DD 形式。</div>
+                            {{ form.issued_on.errors }}
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label class="form-label" for="{{ form.response_deadline.id_for_label }}">{{ form.response_deadline.label }}</label>
+                            {{ form.response_deadline }}
+                            <div class="form-text">年4桁の YYYY-MM-DD 形式。</div>
+                            {{ form.response_deadline.errors }}
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="card border-0 shadow-sm mb-4" aria-labelledby="target-lands-heading">
+                <div class="card-body">
+                    <div class="d-flex flex-column flex-lg-row justify-content-between gap-3 mb-3">
+                        <div>
+                            <h2 id="target-lands-heading" class="h5 mb-1">対象筆</h2>
+                            <p class="small text-muted mb-0">選択肢は六戸登記簿の全筆です。住所には字名と地番が含まれます。地図の座標は参考点で、筆界を示しません。</p>
+                        </div>
+                        <div class="col-12 col-lg-5">
+                            <label for="land-search" class="form-label small mb-1">地番・住所などで絞り込み</label>
+                            <input id="land-search" class="form-control" type="search" autocomplete="off" placeholder="例: 下久保 166-3">
+                        </div>
+                    </div>
+
+                    {{ form.target_lands.errors }}
+                    <div class="border rounded p-2 p-md-3" style="max-height: 34rem; overflow-y: auto;">
+                        {% for land in land_options %}
+                            {% with land_id=land.pk|stringformat:"s" %}
+                                <div class="form-check border-bottom py-2 survey-land-option"
+                                     data-land-search="{{ land.ledger_type }} {{ land.address }} {{ land.registered_land_category }} {{ land.current_land_category }}"
+                                     data-registered-area="{{ land.registered_area }}"
+                                     data-current-area="{{ land.current_area }}"
+                                     data-current-category="{{ land.current_land_category }}">
+                                    <input class="form-check-input survey-land-checkbox" type="checkbox"
+                                           name="{{ form.target_lands.html_name }}" id="land-{{ land.pk }}"
+                                           value="{{ land.pk }}"
+                                           {% if land_id in selected_target_land_ids %}checked{% endif %}>
+                                    <label class="form-check-label w-100" for="land-{{ land.pk }}">
+                                        <strong>{{ land.address }}</strong>
+                                        <span class="small text-muted">（{{ land.ledger_type }}）</span>
+                                        <br>
+                                        <span class="small">登記地目: {{ land.registered_land_category }} / {{ land.registered_area|intcomma }} ㎡</span>
+                                        <span class="small ms-2">現況地目: {{ land.current_land_category }} / {{ land.current_area|intcomma }} ㎡</span>
+                                    </label>
+                                    <div class="small ms-4">
+                                        {% if land.valid_google_maps_url %}
+                                            <a href="{{ land.valid_google_maps_url }}" target="_blank" rel="noopener noreferrer">地図を確認（{{ land.coordinate }}）</a>
+                                        {% else %}
+                                            <span class="text-muted">位置未登録</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            {% endwith %}
+                        {% empty %}
+                            <p class="text-muted mb-0">六戸登記簿に土地が登録されていません。</p>
+                        {% endfor %}
+                        <p id="land-search-empty" class="text-muted mb-0 p-2 d-none">検索条件に一致する筆がありません。</p>
+                    </div>
+
+                    <div class="mt-4 p-3 bg-light rounded" aria-live="polite">
+                        <h3 class="h6 mb-2">選択内容</h3>
+                        <p class="mb-1"><strong id="target-land-count">0</strong> 筆</p>
+                        <p class="mb-1">対象筆の登記面積合計: <strong id="selected-registered-area">0</strong> ㎡</p>
+                        <p class="mb-2">対象筆の現況面積合計: <strong id="selected-current-area">0</strong> ㎡</p>
+                        <p class="small text-muted mb-2">割合 = 対象筆の現況面積合計 ÷ 現況地目が山林の全筆面積（選択対象を地目で絞りません）。山林以外の筆も対象にできるため100%を超える場合があります。数値は実際の割合、バーは最大100%で表示します。</p>
+                        <div class="d-flex justify-content-between gap-2 mb-1">
+                            <span>現況山林全体: <strong id="current-forest-area">0</strong> ㎡</span>
+                            <span>対象割合: <strong id="target-ratio">算出不可</strong></span>
+                        </div>
+                        <div class="progress" role="progressbar" aria-label="現況山林に占める対象筆の割合" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                            <div id="target-ratio-bar" class="progress-bar" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <div class="d-flex flex-wrap gap-2">
+                <button class="btn btn-primary" type="submit">{% if object %}変更を保存{% else %}調査を登録{% endif %}</button>
+                <a class="btn btn-outline-secondary" href="{% url 'soil:rokunohe_land_registry' %}">登記簿一覧へ戻る</a>
+            </div>
+        </form>
+    </div>
+{% endblock %}
+
+{% block extra_js %}
+    <script>
+        (() => {
+            const options = [...document.querySelectorAll(".survey-land-option")];
+            const checkboxes = [...document.querySelectorAll(".survey-land-checkbox")];
+            const searchInput = document.getElementById("land-search");
+            const searchEmpty = document.getElementById("land-search-empty");
+            const countOutput = document.getElementById("target-land-count");
+            const registeredAreaOutput = document.getElementById("selected-registered-area");
+            const currentAreaOutput = document.getElementById("selected-current-area");
+            const forestAreaOutput = document.getElementById("current-forest-area");
+            const ratioOutput = document.getElementById("target-ratio");
+            const ratioBar = document.getElementById("target-ratio-bar");
+            const progress = ratioBar.parentElement;
+            const formatArea = value => new Intl.NumberFormat("ja-JP").format(value);
+
+            const updateSelection = () => {
+                let count = 0;
+                let registeredArea = 0;
+                let currentArea = 0;
+                let currentForestArea = 0;
+
+                options.forEach(option => {
+                    const optionArea = Number(option.dataset.currentArea || 0);
+                    if (option.dataset.currentCategory === "山林") {
+                        currentForestArea += optionArea;
+                    }
+                    const checkbox = option.querySelector(".survey-land-checkbox");
+                    if (checkbox.checked) {
+                        count += 1;
+                        registeredArea += Number(option.dataset.registeredArea || 0);
+                        currentArea += optionArea;
+                    }
+                });
+
+                countOutput.textContent = formatArea(count);
+                registeredAreaOutput.textContent = formatArea(registeredArea);
+                currentAreaOutput.textContent = formatArea(currentArea);
+                forestAreaOutput.textContent = formatArea(currentForestArea);
+                if (currentForestArea === 0) {
+                    ratioOutput.textContent = "算出不可";
+                    ratioBar.style.width = "0%";
+                    progress.setAttribute("aria-valuenow", "0");
+                    return;
+                }
+
+                const ratio = currentArea / currentForestArea * 100;
+                ratioOutput.textContent = `${ratio.toFixed(1)}%`;
+                const barWidth = Math.min(Math.max(ratio, 0), 100);
+                ratioBar.style.width = `${barWidth}%`;
+                progress.setAttribute("aria-valuenow", String(barWidth));
+            };
+
+            const filterLands = () => {
+                const query = searchInput.value.trim().toLocaleLowerCase();
+                let visibleCount = 0;
+                options.forEach(option => {
+                    const matches = option.dataset.landSearch.toLocaleLowerCase().includes(query);
+                    option.classList.toggle("d-none", !matches);
+                    if (matches) visibleCount += 1;
+                });
+                searchEmpty.classList.toggle("d-none", visibleCount !== 0);
+            };
+
+            checkboxes.forEach(checkbox => checkbox.addEventListener("change", updateSelection));
+            searchInput.addEventListener("input", filterLands);
+            updateSelection();
+        })();
+    </script>
+{% endblock %}
