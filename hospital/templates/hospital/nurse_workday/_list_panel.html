@@ -19,48 +19,52 @@
             2週目の木曜を水曜に替える場合は、各メンバーの木曜を×、水曜を○にします。
         </p>
     </div>
-    <div class="d-flex flex-wrap align-items-center gap-2">
-        <form method="get"
-              action="{% url 'hsp:index' %}"
-              class="d-flex flex-nowrap align-items-center gap-2">
-            <input type="hidden" name="tab" value="schedule">
-            <input type="month"
-                   name="month"
-                   class="form-control"
-                   value="{{ schedule_month }}"
-                   aria-label="勤務表の月">
-            <button type="submit" class="btn btn-outline-secondary text-nowrap">表示</button>
-        </form>
-        <a href="?tab=schedule&amp;month={{ previous_schedule_month }}"
-           class="btn btn-outline-secondary" aria-label="前月">前月</a>
-        <a href="?tab=schedule&amp;month={{ next_schedule_month }}"
-           class="btn btn-outline-secondary" aria-label="翌月">翌月</a>
-        {% if request.user.is_superuser %}
-            <a href="{% url 'hsp:nurse_member_list' %}"
-               class="btn btn-outline-primary">メンバー・勤務条件を管理</a>
-        {% else %}
-            <button type="button" class="btn btn-outline-primary"
-                    data-admin-required aria-disabled="true"
-                    title="管理者権限でログインすると利用できます。">
-                メンバー・勤務条件を管理
-            </button>
-        {% endif %}
-        {% if nurse_count >= 2 %}
-            <a href="{% url 'hsp:nurse_workday_schedule_create' %}?month={{ schedule_month }}"
-               class="btn btn-primary">勤務表を自動作成</a>
-        {% else %}
-            <div>
-                <button type="button" class="btn btn-primary" disabled
-                        aria-describedby="nurse-generation-help">勤務表を自動作成</button>
-                <div class="small text-muted" id="nurse-generation-help">
-                    {% if nurse_count == 0 %}
-                        先に看護師メンバーを2人以上登録してください。
-                    {% else %}
-                        自動作成には看護師メンバーが2人以上必要です。
-                    {% endif %}
+    <div class="d-flex flex-column align-items-start align-items-xl-end gap-2">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <form method="get"
+                  action="{% url 'hsp:index' %}"
+                  class="d-flex flex-nowrap align-items-center gap-2">
+                <input type="hidden" name="tab" value="schedule">
+                <input type="month"
+                       name="month"
+                       class="form-control"
+                       value="{{ schedule_month }}"
+                       aria-label="勤務表の月">
+                <button type="submit" class="btn btn-outline-secondary text-nowrap">表示</button>
+            </form>
+            <a href="?tab=schedule&amp;month={{ previous_schedule_month }}"
+               class="btn btn-outline-secondary" aria-label="前月">前月</a>
+            <a href="?tab=schedule&amp;month={{ next_schedule_month }}"
+               class="btn btn-outline-secondary" aria-label="翌月">翌月</a>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            {% if request.user.is_superuser %}
+                <a href="{% url 'hsp:nurse_member_list' %}"
+                   class="btn btn-outline-primary">メンバー・勤務条件を管理</a>
+            {% else %}
+                <button type="button" class="btn btn-outline-primary"
+                        data-admin-required aria-disabled="true"
+                        title="管理者権限でログインすると利用できます。">
+                    メンバー・勤務条件を管理
+                </button>
+            {% endif %}
+            {% if nurse_count >= 2 %}
+                <a href="{% url 'hsp:nurse_workday_schedule_create' %}?month={{ schedule_month }}"
+                   class="btn btn-primary">勤務表を自動作成</a>
+            {% else %}
+                <div>
+                    <button type="button" class="btn btn-primary" disabled
+                            aria-describedby="nurse-generation-help">勤務表を自動作成</button>
+                    <div class="small text-muted" id="nurse-generation-help">
+                        {% if nurse_count == 0 %}
+                            先に看護師メンバーを2人以上登録してください。
+                        {% else %}
+                            自動作成には看護師メンバーが2人以上必要です。
+                        {% endif %}
+                    </div>
                 </div>
-            </div>
-        {% endif %}
+            {% endif %}
+        </div>
     </div>
 </div>
 
