@@ -35,8 +35,32 @@
            class="btn btn-outline-secondary" aria-label="前月">前月</a>
         <a href="?tab=schedule&amp;month={{ next_schedule_month }}"
            class="btn btn-outline-secondary" aria-label="翌月">翌月</a>
-        <a href="{% url 'hsp:nurse_workday_schedule_create' %}?month={{ schedule_month }}"
-           class="btn btn-primary">勤務表を自動作成</a>
+        {% if request.user.is_superuser %}
+            <a href="{% url 'hsp:nurse_member_list' %}"
+               class="btn btn-outline-primary">メンバー・勤務条件を管理</a>
+        {% else %}
+            <div>
+                <button type="button" class="btn btn-outline-primary" disabled
+                        aria-describedby="nurse-member-admin-help">メンバー・勤務条件を管理</button>
+                <div class="small text-muted" id="nurse-member-admin-help">管理者権限が必要です。</div>
+            </div>
+        {% endif %}
+        {% if nurse_count >= 2 %}
+            <a href="{% url 'hsp:nurse_workday_schedule_create' %}?month={{ schedule_month }}"
+               class="btn btn-primary">勤務表を自動作成</a>
+        {% else %}
+            <div>
+                <button type="button" class="btn btn-primary" disabled
+                        aria-describedby="nurse-generation-help">勤務表を自動作成</button>
+                <div class="small text-muted" id="nurse-generation-help">
+                    {% if nurse_count == 0 %}
+                        先に看護師メンバーを2人以上登録してください。
+                    {% else %}
+                        自動作成には看護師メンバーが2人以上必要です。
+                    {% endif %}
+                </div>
+            </div>
+        {% endif %}
     </div>
 </div>
 
@@ -102,7 +126,22 @@
         </div>
     </form>
 {% else %}
-    <div class="alert alert-info mb-0">勤務表に表示するスタッフがいません。</div>
+    <div class="alert alert-info mb-0">
+        <p class="mb-2">
+            {% if nurse_count == 0 %}
+                看護師メンバーはまだ登録されていません。自動作成ではメンバーを追加しないため、先に登録してください。
+            {% else %}
+                看護師メンバーが {{ nurse_count }} 人です。自動作成には2人以上の登録が必要です。
+            {% endif %}
+        </p>
+        {% if request.user.is_superuser %}
+            <a href="{% url 'hsp:nurse_member_list' %}" class="btn btn-primary btn-sm">
+                メンバーを登録・管理
+            </a>
+        {% else %}
+            <p class="small mb-0">メンバーの登録・勤務条件の変更には管理者権限が必要です。</p>
+        {% endif %}
+    </div>
 {% endif %}
 
 <details class="mt-4">

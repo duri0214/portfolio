@@ -17,6 +17,13 @@ from hospital.models import (
 )
 
 
+class HospitalStaffChoiceField(forms.ModelChoiceField):
+    """病院スタッフの選択肢を氏名で表示する。"""
+
+    def label_from_instance(self, obj):
+        return obj.get_full_name() or obj.username
+
+
 class ElectionLedgerCreateForm(forms.ModelForm):
     election = forms.ModelChoiceField(
         queryset=Election.objects.all(),
@@ -94,8 +101,10 @@ class ElectionLedgerCreateForm(forms.ModelForm):
         widget=forms.Select(attrs={"class": "form-control", "tabindex": "11"}),
     )
 
-    vote_observer = forms.ModelChoiceField(
-        queryset=User.objects.filter(userAttribute__role=UserAttribute.Role.STAFF),
+    vote_observer = HospitalStaffChoiceField(
+        queryset=User.objects.filter(
+            userAttribute__role=UserAttribute.Role.STAFF
+        ).order_by("first_name", "username"),
         label="投票立会人",
         required=False,
         widget=forms.Select(attrs={"class": "form-control", "tabindex": "12"}),
@@ -131,10 +140,10 @@ class ElectionLedgerUpdateForm(ElectionLedgerCreateForm):
 
 
 class NurseWorkdayForm(forms.ModelForm):
-    nurse = forms.ModelChoiceField(
+    nurse = HospitalStaffChoiceField(
         queryset=User.objects.filter(
             userAttribute__role=UserAttribute.Role.STAFF
-        ).order_by("username"),
+        ).order_by("first_name", "username"),
         label="看護師",
         empty_label="看護師を選択",
         widget=forms.Select(attrs={"class": "form-select"}),
@@ -147,6 +156,67 @@ class NurseWorkdayForm(forms.ModelForm):
     class Meta:
         model = NurseWorkday
         fields = ["nurse", "work_date"]
+
+
+class NurseMemberForm(forms.ModelForm):
+    name = forms.CharField(
+        label="氏名",
+        max_length=150,
+        widget=forms.TextInput(attrs={"class": "form-control"}),
+    )
+    experience_years = forms.IntegerField(
+        label="看護師経験年数",
+        min_value=0,
+        max_value=60,
+        initial=0,
+        help_text="勤務表で経験者の配置条件を指定するときに使います。",
+        widget=forms.NumberInput(attrs={"class": "form-control", "min": 0, "max": 60}),
+    )
+    can_supervise_new_staff = forms.BooleanField(
+        label="新人の指導が可能",
+        required=False,
+        help_text="指導者が必要なメンバーと同じ日に勤務できる候補になります。",
+        widget=forms.CheckboxInput(attrs={"class": "form-check-input"}),
+    )
+    requires_supervision = forms.BooleanField(
+        label="勤務時に指導者が必要",
+        required=False,
+        help_text="このメンバーが勤務する日は、指導可能なメンバーも必要です。",
+        widget=forms.CheckboxInput(attrs={"class": "form-check-input"}),
+    )
+    contract_work_ratio = forms.IntegerField(
+        label="契約稼働率 (%)",
+        min_value=0,
+        max_value=100,
+        initial=100,
+        help_text="月間の勤務目標と土日勤務の配分に使います。",
+        widget=forms.NumberInput(attrs={"class": "form-control", "min": 0, "max": 100}),
+    )
+    max_consecutive_workdays = forms.IntegerField(
+        label="連続勤務上限（日）",
+        min_value=1,
+        max_value=31,
+        initial=5,
+        widget=forms.NumberInput(attrs={"class": "form-control", "min": 1, "max": 31}),
+    )
+
+    class Meta:
+        model = UserAttribute
+        fields = (
+            "name",
+            "experience_years",
+            "can_supervise_new_staff",
+            "requires_supervision",
+            "contract_work_ratio",
+            "max_consecutive_workdays",
+        )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance.pk:
+            self.fields["name"].initial = (
+                self.instance.user.get_full_name() or self.instance.user.username
+            )
 
 
 WEEKDAY_CHOICES = [

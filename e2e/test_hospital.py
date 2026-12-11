@@ -87,6 +87,10 @@ def check_nurse_schedule(page, context, live_server, data):
     page.set_viewport_size({"width": 600, "height": 900})
     page.goto(f"{live_server.url}/hospital/?tab=schedule&month=2027-01")
     expect(page.get_by_role("heading", name="2027年1月の勤務表")).to_be_visible()
+    expect(
+        page.get_by_role("button", name="メンバー・勤務条件を管理").first
+    ).to_be_disabled()
+    expect(page.get_by_text("管理者権限が必要です").first).to_be_visible()
 
     month_input = page.locator('input[type="month"][name="month"]')
     show_button = page.locator('form[method="get"] button[type="submit"]')
@@ -148,10 +152,52 @@ def check_nurse_schedule(page, context, live_server, data):
     ).to_be_visible()
 
 
+def check_nurse_member_management(page, context, live_server, data):
+    context.clear_cookies()
+    context.add_cookies(
+        [
+            {
+                "name": "sessionid",
+                "value": data["admin_session"].session_key,
+                "url": live_server.url,
+            }
+        ]
+    )
+    page.goto(f"{live_server.url}/hospital/nurse-members/")
+    expect(page.get_by_role("heading", name="メンバー・勤務条件")).to_be_visible()
+    expect(page.get_by_role("row").filter(has_text="e2e-nurse-one")).to_be_visible()
+
+    page.get_by_role("link", name="看護師メンバーを追加").click()
+    page.locator("#id_name").fill("画面テスト看護師")
+    page.locator("#id_experience_years").fill("8")
+    page.locator("#id_can_supervise_new_staff").check()
+    page.locator("#id_contract_work_ratio").fill("80")
+    page.locator("#id_max_consecutive_workdays").fill("4")
+    page.get_by_role("button", name="保存").click()
+
+    member_row = page.get_by_role("row").filter(has_text="画面テスト看護師")
+    expect(member_row).to_contain_text("8年")
+    expect(member_row).to_contain_text("80%")
+    member_row.get_by_role("link", name="編集").click()
+    page.locator("#id_experience_years").fill("9")
+    page.locator("#id_requires_supervision").check()
+    page.get_by_role("button", name="保存").click()
+
+    member_row = page.get_by_role("row").filter(has_text="画面テスト看護師")
+    expect(member_row).to_contain_text("9年")
+    expect(member_row).to_contain_text("指導者が必要")
+
+    page.goto(f"{live_server.url}/hospital/nurse-workdays/create/?month=2027-01")
+    expect(
+        page.locator("#id_nurse option").filter(has_text="画面テスト看護師")
+    ).to_have_count(1)
+
+
 def check_hospital_workflows(page, context, live_server, data):
     check_nurse_schedule(page, context, live_server, data)
     check_ledger_update(page, context, live_server, data)
     check_ledger_registration_and_delete(page, context, live_server, data)
+    check_nurse_member_management(page, context, live_server, data)
 
 
 @pytest.mark.django_db(transaction=True)
@@ -184,6 +230,8 @@ def test_hospital_pages(live_server, e2e_data):
             "hsp:nurse_workday_create",
             "hsp:nurse_workday_schedule_create",
             "hsp:nurse_workday_preference_toggle",
+            "hsp:nurse_member_list",
+            "hsp:nurse_member_create",
             "/hospital/nurse-workdays/1/update/",
             "/hospital/nurse-workdays/1/delete/",
         ),

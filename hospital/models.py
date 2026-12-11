@@ -70,7 +70,7 @@ class UserAttribute(models.Model):
         - user (OneToOneField): ユーザ
         - role (CharField): ロール (STAFF/PATIENT)
         - address (TextField): 住所
-        - date_of_birth (DateField): 生年月日
+        - date_of_birth (DateField | None): 生年月日。病院スタッフには不要
         - remark (TextField): 備考
         - experience_years (PositiveSmallIntegerField): 看護師経験年数
         - can_supervise_new_staff (BooleanField): 新人の指導可否
@@ -103,7 +103,7 @@ class UserAttribute(models.Model):
         verbose_name="ロール",
     )
     address = models.TextField(verbose_name="住所")
-    date_of_birth = models.DateField(verbose_name="生年月日")
+    date_of_birth = models.DateField(verbose_name="生年月日", null=True)
     remark = models.TextField(verbose_name="備考", null=True, blank=True)
     experience_years = models.PositiveSmallIntegerField(
         verbose_name="看護師経験年数",

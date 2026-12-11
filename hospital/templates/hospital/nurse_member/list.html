@@ -1,0 +1,89 @@
+{% extends "hospital/base.html" %}
+
+{% block content %}
+    <div class="container mt-4 mb-5">
+        <nav aria-label="breadcrumb" class="mb-4 border-bottom pb-2">
+            <ol class="breadcrumb mb-0 small">
+                <li class="breadcrumb-item">
+                    <a href="{% url 'hsp:index' %}?tab=schedule">勤務表</a>
+                </li>
+                <li class="breadcrumb-item active" aria-current="page">メンバー・勤務条件</li>
+            </ol>
+        </nav>
+
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+            <div>
+                <h1 class="h2 mb-2">メンバー・勤務条件</h1>
+                <p class="text-muted mb-0">
+                    ここで登録したメンバーだけが自動作成の対象です。2人以上登録すると勤務表を作成できます。
+                    自動作成ではメンバーを追加しません。
+                </p>
+            </div>
+            <a href="{% url 'hsp:nurse_member_create' %}" class="btn btn-primary">
+                看護師メンバーを追加
+            </a>
+        </div>
+
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags }}" role="status">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+
+        <div class="card shadow-sm border-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                    <tr>
+                        <th scope="col">メンバー</th>
+                        <th scope="col">経験年数</th>
+                        <th scope="col">指導</th>
+                        <th scope="col">契約稼働率</th>
+                        <th scope="col">連続勤務上限</th>
+                        <th scope="col" class="text-end">操作</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {% for member in members %}
+                        <tr>
+                            <th scope="row">{{ member.user.get_full_name|default:member.user.username }}</th>
+                            <td>{{ member.experience_years }}年</td>
+                            <td>
+                                {% if member.requires_supervision %}
+                                    指導者が必要
+                                {% else %}
+                                    指導者不要
+                                {% endif %}
+                                <span class="text-muted">/</span>
+                                {% if member.can_supervise_new_staff %}
+                                    指導可能
+                                {% else %}
+                                    指導不可
+                                {% endif %}
+                            </td>
+                            <td>{{ member.contract_work_ratio }}%</td>
+                            <td>{{ member.max_consecutive_workdays }}日</td>
+                            <td class="text-end">
+                                <a href="{% url 'hsp:nurse_member_update' member.pk %}"
+                                   class="btn btn-outline-primary btn-sm">編集</a>
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="6" class="text-center text-muted py-4">
+                                メンバーはまだ登録されていません。自動作成を使う前に登録してください。
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="mt-4">
+            <a href="{% url 'hsp:index' %}?tab=schedule" class="btn btn-outline-secondary">
+                勤務表へ戻る
+            </a>
+        </div>
+    </div>
+{% endblock %}

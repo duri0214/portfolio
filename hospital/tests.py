@@ -534,3 +534,189 @@ class NurseScheduleViewTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "休み希望と必要人数が両立しません")
         self.assertFalse(NurseWorkday.objects.exists())
+
+
+class NurseMemberViewTests(TestCase):
+    def setUp(self):
+        self.admin = User.objects.create_superuser(
+            "hospital-admin", "hospital-admin@example.test", "test-password"
+        )
+        self.client.force_login(self.admin)
+
+    def create_member(self):
+        user = User.objects.create_user("existing-nurse", password="test-password")
+        return UserAttribute.objects.create(
+            user=user,
+            role=UserAttribute.Role.STAFF,
+            address="",
+            date_of_birth=None,
+        )
+
+    def test_admin_can_create_member_with_schedule_conditions(self):
+        """シナリオ:
+        - 入力: 氏名と経験、指導可否、契約稼働率、連続勤務上限。
+        - 処理: 病院アプリ内のメンバー追加画面から登録する。
+        - 期待値: 勤務対象のスタッフと指定条件が保存され、ログイン用パスワードは作られない。
+        """
+        response = self.client.post(
+            reverse("hsp:nurse_member_create"),
+            {
+                "name": "坂本 花子",
+                "experience_years": 8,
+                "can_supervise_new_staff": "on",
+                "requires_supervision": "on",
+                "contract_work_ratio": 80,
+                "max_consecutive_workdays": 4,
+            },
+        )
+
+        self.assertRedirects(response, reverse("hsp:nurse_member_list"))
+        member = UserAttribute.objects.get(role=UserAttribute.Role.STAFF)
+        self.assertEqual(member.user.first_name, "坂本 花子")
+        self.assertFalse(member.user.is_active)
+        self.assertFalse(member.user.has_usable_password())
+        self.assertIsNone(member.date_of_birth)
+        self.assertEqual(member.experience_years, 8)
+        self.assertTrue(member.can_supervise_new_staff)
+        self.assertTrue(member.requires_supervision)
+        self.assertEqual(member.contract_work_ratio, 80)
+        self.assertEqual(member.max_consecutive_workdays, 4)
+
+    def test_admin_can_update_member_name_and_schedule_conditions(self):
+        """シナリオ:
+        - 入力: 登録済みメンバーと更新後の氏名・勤務条件。
+        - 処理: メンバー編集画面をPOSTする。
+        - 期待値: 氏名と勤務条件が保存される。
+        """
+        member = self.create_member()
+
+        response = self.client.post(
+            reverse("hsp:nurse_member_update", args=[member.pk]),
+            {
+                "name": "変更後の氏名",
+                "experience_years": 12,
+                "contract_work_ratio": 60,
+                "max_consecutive_workdays": 3,
+            },
+        )
+
+        self.assertRedirects(response, reverse("hsp:nurse_member_list"))
+        member.refresh_from_db()
+        member.user.refresh_from_db()
+        self.assertEqual(member.user.first_name, "変更後の氏名")
+        self.assertEqual(member.experience_years, 12)
+        self.assertFalse(member.can_supervise_new_staff)
+        self.assertFalse(member.requires_supervision)
+        self.assertEqual(member.contract_work_ratio, 60)
+        self.assertEqual(member.max_consecutive_workdays, 3)
+
+    def test_member_management_requires_superuser(self):
+        """シナリオ:
+        - 入力: 未ログイン、一般スタッフ、スーパーユーザーと管理画面のURL。
+        - 処理: 一覧・追加・編集画面へ直接GETする。
+        - 期待値: スーパーユーザーだけが画面を表示できる。
+        """
+        member = self.create_member()
+        staff = User.objects.create_user(
+            "hospital-staff", password="test-password", is_staff=True
+        )
+        urls = (
+            reverse("hsp:nurse_member_list"),
+            reverse("hsp:nurse_member_create"),
+            reverse("hsp:nurse_member_update", args=[member.pk]),
+        )
+
+        self.client.logout()
+        for url in urls:
+            with self.subTest(user="anonymous", url=url):
+                self.assertEqual(self.client.get(url).status_code, 403)
+
+        self.client.force_login(staff)
+        for url in urls:
+            with self.subTest(user=staff.username, url=url):
+                self.assertEqual(self.client.get(url).status_code, 403)
+
+        self.client.force_login(self.admin)
+        for url in urls:
+            with self.subTest(user=self.admin.username, url=url):
+                self.assertEqual(self.client.get(url).status_code, 200)
+
+
+class NurseScheduleRosterGateTests(TestCase):
+    def test_empty_roster_blocks_schedule_generation_without_creating_members(self):
+        """シナリオ:
+        - 入力: 看護師メンバーが0人の状態で、自動作成画面をGET・POSTする。
+        - 処理: 勤務表の自動作成URLへ直接アクセスする。
+        - 期待値: 勤務表画面へ戻し、メンバーを追加せず登録が必要と伝える。
+        """
+        url = reverse("hsp:nurse_workday_schedule_create")
+        for method in (self.client.get, self.client.post):
+            with self.subTest(method=method.__name__):
+                response = method(
+                    url,
+                    {
+                        "month": "2027-01",
+                        "required_nurses_per_workday": 1,
+                        "first_week_workdays": ["0"],
+                    },
+                )
+                self.assertEqual(response.status_code, 302)
+                self.assertEqual(
+                    response["Location"], "/hospital/?tab=schedule&month=2027-01"
+                )
+                self.assertEqual(
+                    UserAttribute.objects.filter(role=UserAttribute.Role.STAFF).count(),
+                    0,
+                )
+                self.assertEqual(User.objects.count(), 0)
+                schedule_response = self.client.get(response["Location"])
+                self.assertContains(
+                    schedule_response,
+                    "看護師メンバーが登録されていません。先にメンバーを登録してください。",
+                )
+
+    def test_schedule_tab_disables_generation_until_two_members_are_registered(self):
+        """シナリオ:
+        - 入力: 看護師メンバーが登録されていない勤務表タブ。
+        - 処理: 勤務表タブを一般ユーザーとして表示する。
+        - 期待値: 自動作成は無効で、メンバー不足と管理者権限の案内を表示する。
+        """
+        response = self.client.get(
+            reverse("hsp:index"), {"tab": "schedule", "month": "2027-01"}
+        )
+
+        self.assertContains(response, "先に看護師メンバーを2人以上登録してください")
+        self.assertContains(response, "管理者権限が必要です")
+        self.assertNotContains(
+            response,
+            'href="/hospital/nurse-workdays/generate/?month=2027-01"',
+        )
+
+    def test_one_member_is_not_enough_to_open_the_generation_page(self):
+        """シナリオ:
+        - 入力: 看護師メンバーを1人だけ登録した状態。
+        - 処理: 勤務表タブと自動作成URLを開く。
+        - 期待値: 2人目が必要と案内し、自動作成画面へ進ませない。
+        """
+        nurse = User.objects.create_user("one-nurse", password="test-password")
+        UserAttribute.objects.create(
+            user=nurse,
+            role=UserAttribute.Role.STAFF,
+            address="",
+            date_of_birth=None,
+        )
+
+        response = self.client.get(
+            reverse("hsp:index"), {"tab": "schedule", "month": "2027-01"}
+        )
+        self.assertContains(response, "自動作成には看護師メンバーが2人以上必要です")
+        self.assertNotContains(
+            response,
+            'href="/hospital/nurse-workdays/generate/?month=2027-01"',
+        )
+
+        response = self.client.get(
+            reverse("hsp:nurse_workday_schedule_create"), {"month": "2027-01"}
+        )
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response["Location"], "/hospital/?tab=schedule&month=2027-01")

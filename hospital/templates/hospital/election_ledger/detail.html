@@ -50,7 +50,13 @@
             <dd class="col-sm-9">{{ object.vote_place|default:"-" }}</dd>
 
             <dt class="col-sm-3">投票立会人</dt>
-            <dd class="col-sm-9">{{ object.vote_observer|default:"-" }}</dd>
+            <dd class="col-sm-9">
+                {% if object.vote_observer %}
+                    {{ object.vote_observer.get_full_name|default:object.vote_observer.username }}
+                {% else %}
+                    -
+                {% endif %}
+            </dd>
 
             <dt class="col-sm-3">代理投票申請の有無</dt>
             <dd class="col-sm-9">{{ object.applied_for_proxy_voting|yesno:"有,無" }}</dd>

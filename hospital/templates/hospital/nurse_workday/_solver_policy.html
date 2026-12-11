@@ -4,9 +4,23 @@
         <p class="small mb-2">
             <strong>必ず守る条件:</strong>
             必要人数、休み希望、指定した経験者数、新人に必要な指導者、看護師ごとの連続勤務上限。
-            経験年数と指導可否は管理画面で別々に登録します。契約稼働率と連続勤務上限も看護師ごとに設定します。
+            経験年数、指導可否、契約稼働率、連続勤務上限はメンバーごとに登録します。
             連続勤務は前後の月に確定済みの勤務予定も含めて判定します。
         </p>
+        <p class="small mb-2">
+            自動作成では登録済みメンバーだけを使い、新しいメンバーは追加しません。
+        </p>
+        {% if request.user.is_superuser %}
+            <a href="{% url 'hsp:nurse_member_list' %}" class="btn btn-outline-primary btn-sm">
+                メンバー・勤務条件を管理
+            </a>
+        {% else %}
+            <div class="mb-2">
+                <button type="button" class="btn btn-outline-primary btn-sm" disabled
+                        aria-describedby="solver-policy-member-help">メンバー・勤務条件を管理</button>
+                <span id="solver-policy-member-help" class="small text-muted">管理者権限が必要です。</span>
+            </div>
+        {% endif %}
         <p class="small mb-2"><strong>希望・公平性の優先順:</strong></p>
         <ol class="small mb-2">
             <li>勤務希望をできるだけ満たす</li>

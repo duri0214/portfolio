@@ -1,7 +1,9 @@
 from calendar import monthrange
 from datetime import date, datetime, timedelta
 from urllib.parse import urlencode
+from uuid import uuid4
 
+from django.contrib.auth.mixins import UserPassesTestMixin
 from django.contrib.auth.models import User
 from django.contrib import messages
 from django.db import transaction
@@ -27,6 +29,7 @@ from hospital.domain.service.export_report import (
 from hospital.forms import (
     ElectionLedgerCreateForm,
     ElectionLedgerUpdateForm,
+    NurseMemberForm,
     NurseWorkdayForm,
     NurseScheduleForm,
 )
@@ -61,6 +64,15 @@ def _schedule_tab_url(month=None) -> str:
     return f"{reverse('hsp:index')}?{urlencode(query)}"
 
 
+class HospitalSuperuserRequiredMixin(UserPassesTestMixin):
+    """病院メンバーの管理画面をスーパーユーザーだけに許可する。"""
+
+    raise_exception = True
+
+    def test_func(self):
+        return self.request.user.is_superuser
+
+
 class IndexView(ListView):
     model = ElectionLedger
     template_name = "hospital/index.html"
@@ -88,15 +100,16 @@ class IndexView(ListView):
         nurses = list(
             User.objects.filter(userAttribute__role=UserAttribute.Role.STAFF)
             .select_related("userAttribute")
-            .order_by("username")
+            .order_by("first_name", "username")
         )
+        context["nurse_count"] = len(nurses)
         workdays = list(
             NurseWorkday.objects.filter(
                 work_date__gte=month,
                 work_date__lt=next_month,
             )
             .select_related("nurse")
-            .order_by("work_date", "nurse__username")
+            .order_by("work_date", "nurse__first_name", "nurse__username")
         )
         preferences = NurseWorkdayPreference.objects.filter(
             work_date__gte=month,
@@ -218,6 +231,25 @@ class NurseWorkdayScheduleCreateView(FormView):
         initial["month"] = _get_schedule_month(self.request.GET.get("month"))
         return initial
 
+    def dispatch(self, request, *args, **kwargs):
+        nurse_count = UserAttribute.objects.filter(
+            role=UserAttribute.Role.STAFF
+        ).count()
+        if nurse_count < 2:
+            if nurse_count == 0:
+                messages.warning(
+                    request,
+                    "看護師メンバーが登録されていません。先にメンバーを登録してください。",
+                )
+            else:
+                messages.warning(
+                    request,
+                    "勤務表の自動作成には看護師メンバーが2人以上必要です。",
+                )
+            month = request.GET.get("month") or request.POST.get("month")
+            return HttpResponseRedirect(_schedule_tab_url(month))
+        return super().dispatch(request, *args, **kwargs)
+
     def get_success_url(self):
         return _schedule_tab_url(self.schedule_month)
 
@@ -227,12 +259,12 @@ class NurseWorkdayScheduleCreateView(FormView):
         nurses = list(
             User.objects.filter(userAttribute__role=UserAttribute.Role.STAFF)
             .select_related("userAttribute")
-            .order_by("username")
+            .order_by("first_name", "username")
         )
         if len(nurses) < 2:
             form.add_error(
                 None,
-                "勤務表の作成には看護師が2人以上必要です。",
+                "勤務表の自動作成には看護師メンバーが2人以上必要です。",
             )
             return self.form_invalid(form)
 
@@ -338,6 +370,74 @@ class NurseWorkdayScheduleCreateView(FormView):
             f"{month.year}年{month.month}月の勤務表を作成しました。{len(work_dates)}日 × {required_nurses}人 = {len(assignments)}件です。",
         )
         return super().form_valid(form)
+
+
+class NurseMemberListView(HospitalSuperuserRequiredMixin, ListView):
+    """登録済み看護師と勤務条件の一覧を表示する。"""
+
+    model = UserAttribute
+    template_name = "hospital/nurse_member/list.html"
+    context_object_name = "members"
+
+    def get_queryset(self):
+        return (
+            UserAttribute.objects.filter(role=UserAttribute.Role.STAFF)
+            .select_related("user")
+            .order_by("user__first_name", "user__username")
+        )
+
+
+class NurseMemberCreateView(HospitalSuperuserRequiredMixin, CreateView):
+    """氏名と勤務条件を入力して看護師メンバーを登録する。"""
+
+    form_class = NurseMemberForm
+    template_name = "hospital/nurse_member/form.html"
+    success_url = reverse_lazy("hsp:nurse_member_list")
+
+    def form_valid(self, form):
+        with transaction.atomic():
+            user = User(
+                username=f"hospital-nurse-{uuid4().hex}",
+                first_name=form.cleaned_data["name"],
+                is_active=False,
+            )
+            user.set_unusable_password()
+            user.save()
+            member = form.save(commit=False)
+            member.user = user
+            member.role = UserAttribute.Role.STAFF
+            member.address = ""
+            member.date_of_birth = None
+            member.save()
+            self.object = member
+
+        messages.success(self.request, "看護師メンバーを登録しました。")
+        return HttpResponseRedirect(self.get_success_url())
+
+
+class NurseMemberUpdateView(HospitalSuperuserRequiredMixin, UpdateView):
+    """看護師メンバーの氏名と勤務条件を更新する。"""
+
+    model = UserAttribute
+    form_class = NurseMemberForm
+    template_name = "hospital/nurse_member/form.html"
+    success_url = reverse_lazy("hsp:nurse_member_list")
+
+    def get_queryset(self):
+        return UserAttribute.objects.filter(
+            role=UserAttribute.Role.STAFF
+        ).select_related("user")
+
+    def form_valid(self, form):
+        with transaction.atomic():
+            user = form.instance.user
+            user.first_name = form.cleaned_data["name"]
+            user.last_name = ""
+            user.save(update_fields=["first_name", "last_name"])
+            response = super().form_valid(form)
+
+        messages.success(self.request, "看護師メンバーの情報を更新しました。")
+        return response
 
 
 class NurseWorkdayPreferenceToggleView(View):
