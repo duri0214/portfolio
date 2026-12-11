@@ -26,7 +26,7 @@ cd /var/www/html
 git clone https://github.com/duri0214/portfolio.git
 ```
 
-venv から uv へ移行する場合は、変更が master にマージされた後、Apache を停止して既存リポジトリに取り込みます。作業前に DB と現在のリビジョンを記録してください。
+requirements.txt で運用中の portfolio を uv に移行する場合は、変更が master にマージされた後、Apache を停止して既存リポジトリに取り込みます。作業前に DB と現在のリビジョンを記録してください。
 
 ```bash
 cd /var/www/html/portfolio
