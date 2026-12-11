@@ -87,10 +87,17 @@ def check_nurse_schedule(page, context, live_server, data):
     page.set_viewport_size({"width": 600, "height": 900})
     page.goto(f"{live_server.url}/hospital/?tab=schedule&month=2027-01")
     expect(page.get_by_role("heading", name="2027年1月の勤務表")).to_be_visible()
-    expect(
-        page.get_by_role("button", name="メンバー・勤務条件を管理").first
-    ).to_be_disabled()
-    expect(page.get_by_text("管理者権限が必要です").first).to_be_visible()
+    manager_button = page.get_by_role("button", name="メンバー・勤務条件を管理")
+    expect(manager_button).to_have_attribute("aria-disabled", "true")
+    expect(manager_button).to_have_attribute(
+        "title", "管理者権限でログインすると利用できます。"
+    )
+    manager_button.click(force=True)
+    assert "admin-required-shake" in manager_button.get_attribute("class")
+    expect(page.locator("#hospital-permission-feedback")).to_be_visible()
+    expect(page.locator("#hospital-permission-feedback")).to_contain_text(
+        "管理者でログインしてください"
+    )
 
     month_input = page.locator('input[type="month"][name="month"]')
     show_button = page.locator('form[method="get"] button[type="submit"]')

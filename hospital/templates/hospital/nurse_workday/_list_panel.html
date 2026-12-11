@@ -39,11 +39,11 @@
             <a href="{% url 'hsp:nurse_member_list' %}"
                class="btn btn-outline-primary">メンバー・勤務条件を管理</a>
         {% else %}
-            <div>
-                <button type="button" class="btn btn-outline-primary" disabled
-                        aria-describedby="nurse-member-admin-help">メンバー・勤務条件を管理</button>
-                <div class="small text-muted" id="nurse-member-admin-help">管理者権限が必要です。</div>
-            </div>
+            <button type="button" class="btn btn-outline-primary"
+                    data-admin-required aria-disabled="true"
+                    title="管理者権限でログインすると利用できます。">
+                メンバー・勤務条件を管理
+            </button>
         {% endif %}
         {% if nurse_count >= 2 %}
             <a href="{% url 'hsp:nurse_workday_schedule_create' %}?month={{ schedule_month }}"
@@ -63,6 +63,11 @@
         {% endif %}
     </div>
 </div>
+
+<div id="hospital-permission-feedback"
+     class="alert alert-warning d-none"
+     role="status"
+     aria-live="polite"></div>
 
 {% if messages %}
     {% for message in messages %}

@@ -14,12 +14,6 @@
             <a href="{% url 'hsp:nurse_member_list' %}" class="btn btn-outline-primary btn-sm">
                 メンバー・勤務条件を管理
             </a>
-        {% else %}
-            <div class="mb-2">
-                <button type="button" class="btn btn-outline-primary btn-sm" disabled
-                        aria-describedby="solver-policy-member-help">メンバー・勤務条件を管理</button>
-                <span id="solver-policy-member-help" class="small text-muted">管理者権限が必要です。</span>
-            </div>
         {% endif %}
         <p class="small mb-2"><strong>希望・公平性の優先順:</strong></p>
         <ol class="small mb-2">

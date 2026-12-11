@@ -64,6 +64,28 @@
     outline: 2px solid rgb(9 105 218 / 18%);
 }
 
+.admin-required-shake {
+    animation: admin-required-shake 0.4s ease-in-out;
+}
+
+@keyframes admin-required-shake {
+    25% {
+        transform: translateX(-5px);
+    }
+    50% {
+        transform: translateX(5px);
+    }
+    75% {
+        transform: translateX(-3px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .admin-required-shake {
+        animation: none;
+    }
+}
+
 .nurse-schedule-mark.is-scheduled,
 .schedule-legend-work {
     border-color: #40c463;

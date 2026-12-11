@@ -204,5 +204,32 @@
                 window.history.replaceState({}, "", url);
             });
         });
+
+        let permissionFeedbackTimeout;
+        document.querySelectorAll("[data-admin-required]").forEach((button) => {
+            button.addEventListener("click", () => {
+                button.classList.remove("admin-required-shake");
+                void button.offsetWidth;
+                button.classList.add("admin-required-shake");
+                window.setTimeout(() => {
+                    button.classList.remove("admin-required-shake");
+                }, 500);
+
+                const feedback = document.getElementById(
+                    "hospital-permission-feedback"
+                );
+                if (!feedback) {
+                    return;
+                }
+                feedback.textContent =
+                    "メンバー・勤務条件の変更には管理者権限が必要です。管理者でログインしてください。";
+                feedback.classList.remove("d-none");
+                window.clearTimeout(permissionFeedbackTimeout);
+                permissionFeedbackTimeout = window.setTimeout(() => {
+                    feedback.classList.add("d-none");
+                    feedback.textContent = "";
+                }, 4000);
+            });
+        });
     </script>
 {% endblock %}
