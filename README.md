@@ -49,15 +49,12 @@ Ubuntu + Apache での設定と更新手順です。
 - `ubuntu`: Git操作、`collectstatic` 実行（ソースコード管理・静的ファイル生成）
 - `www-data`: Webサーバ実行ユーザー（`media/`, `media/logs/` への書き込み権限が必要）
 
-### portfolio 初期構築・venv から uv への移行（必要な場合のみ）
+### portfolio の初期構築・venv から uv への移行
 
 portfolio の初期構築と venv から uv への移行手順は[別ドキュメント](docs/ubuntu_initial_setup.md)にまとめています。内容は次の通りです。
 
-- venv から uv への移行: 仮想環境の退避、依存同期、失敗時の復旧。
-- 権限設定: portfolio 初期構築時または権限エラー時の所有者・権限・media用ACL。
-- 初期データ投入: 管理者アカウント作成とfixture投入。
-
-日常更新ではApacheやcronを止めず、復旧用のHEAD記録も不要です。普段の更新はこの下の「通常更新」だけを使います。
+- uv と Python の準備、コード取得、権限設定、初期データ投入。
+- venv から uv へ移行する場合の仮想環境退避、依存同期、失敗時の復旧。
 
 ### 通常更新
 
@@ -76,15 +73,13 @@ uv run --locked --no-sync python manage.py collectstatic --noinput
 sudo systemctl reload apache2
 ```
 
-`clearsessions` は期限切れセッションの整理に使う管理コマンドです。通常更新ごとに実行せず、必要なタイミングで実行します。
+`clearsessions` は期限切れセッションを削除します。期限切れセッションを整理するときに実行します。
 
 ```bash
 uv run --locked --no-sync python manage.py clearsessions
 ```
 
-`git status --short` に変更が表示されたら、破棄せず内容を確認してから続けてください。migration が含まれる更新では、適用前に変更範囲を復元できる DB バックアップと復元方法を確認します。
-
-DB のバックアップが必要な更新では、変更範囲を復元できる方法で事前に取得してください。venv から uv への移行用 `.venv` 退避、権限設定、cron の一時停止・退避、復旧用の HEAD 記録は通常更新では行いません。
+`git status --short` に変更が表示された場合は pull せず、変更をコミットするか退避して作業ツリーを clean にしてから更新を再開します。未適用の DB migration がある場合は、適用前に DB をバックアップし、そのバックアップから復元できることを確認します。
 
 #### 8. Bookman を同じサーバーで動かしている場合
 
