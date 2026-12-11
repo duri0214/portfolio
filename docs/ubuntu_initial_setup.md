@@ -82,7 +82,7 @@ sudo setfacl -R -d -m o::rx /var/www/html/portfolio/media
 
 uv は依存ライブラリを `.venv` にインストールします。Apache もこの場所の Python を使うため、移行後も同じパスで環境を作ります。
 
-venv から uv へ移行する場合は、従来の仮想環境を復旧に使えるよう別の場所へ移します。退避先が存在しないことを確認し、1行ずつ実行してください。
+venv から uv へ移行する場合は、移行前の仮想環境を `/var/www/html/portfolio-venv-before-uv` へ移し、失敗時に戻せるよう残します。このパスが既に使われている場合は、以前の退避環境を確認し、上書きせずに作業を止めてください。
 
 ```bash
 cd /var/www/html/portfolio
@@ -90,7 +90,7 @@ cd /var/www/html/portfolio
 # venv から uv への移行時だけ実行。移行元の仮想環境があることを確認
 test -d .venv
 
-# 既存の退避環境を誤って上書きしないよう確認
+# バックアップ用の /var/www/html/portfolio-venv-before-uv が未使用であることを確認
 test ! -e /var/www/html/portfolio-venv-before-uv
 ```
 
