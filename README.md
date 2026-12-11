@@ -19,16 +19,15 @@ uv run --locked python manage.py check
 
 `pyproject.toml` は直接利用する依存の台帳、`uv.lock` は推移的依存を含む解決結果です。依存の追加は `uv add <パッケージ名>`、開発用は `uv add --dev <パッケージ名>` を使い、両ファイルをコミットします。Windows と Linux では同じロックファイルを使い、仮想環境は各 OS で作成します。
 
-## 2. 本番サーバ メンテナンス手順
+## 2. 本番サーバー運用
 
-サーバ（Ubuntu + Apache）でのデプロイ・更新手順です。
+Ubuntu + Apache での設定と更新手順です。
 
 **事前チェック:**
 
 * `.env` が作成済みであること（各アプリの `.env.example` を参考に作成）
 * Python 3.12、[uv](https://docs.astral.sh/uv/getting-started/installation/)、`libmysqlclient-dev`、`pkg-config`、`python3.12-dev` が利用できること
 * Apache の `WSGIDaemonProcess` が `/var/www/html/portfolio/.venv` を参照し、mod_wsgi と同じ Python 3.12 を使用していること
-* 切り替え中は portfolio の cron ジョブも停止し、DB と現在のソースのリビジョンをバックアップしておくこと
 
 ### .env 運用ルール
 
@@ -55,8 +54,8 @@ uv run --locked python manage.py check
 portfolio の初期構築と venv から uv への移行手順は[別ドキュメント](docs/ubuntu_initial_setup.md)にまとめています。内容は次の通りです。
 
 - venv から uv への移行: 仮想環境の退避、依存同期、失敗時の復旧。
-- 権限設定: サーバー構築時または権限エラー時の所有者・権限・media用ACL。
-- 初回データ準備: スーパーユーザー作成とfixture投入。
+- 権限設定: portfolio 初期構築時または権限エラー時の所有者・権限・media用ACL。
+- 初期データ投入: 管理者アカウント作成とfixture投入。
 
 日常更新ではApacheやcronを止めず、復旧用のHEAD記録も不要です。普段の更新はこの下の「通常更新」だけを使います。
 

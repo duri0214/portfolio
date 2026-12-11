@@ -2,20 +2,20 @@
 
 > portfolio の初期構築と venv から uv への移行手順です。日々のコード更新は [README の通常更新手順](../README.md#通常更新) を参照してください。
 
-## venv から uv への移行
+## 手順
+
+### 1. uv と Python の準備
 
 Ubuntu に [公式手順](https://docs.astral.sh/uv/getting-started/installation/)で uv をインストールし、シェルを再読み込みして `command -v uv` と `uv --version` を確認します。必要なら `~/.local/bin` を PATH に追加します。`python3.12 --version` と `pkg-config --version` を確認し、必要なパッケージを導入します。
 
 ```bash
 sudo apt update
-sudo apt install python3.12 python3.12-dev libmysqlclient-dev pkg-config
+sudo apt install python3.12 python3.12-dev libmysqlclient-dev pkg-config acl
 ```
 
-PR の Ubuntu CI を確認して master にマージした後、本番サーバーで以下の手順を実行します。ブランチへの切り替えは不要です。Apache と portfolio の cron を停止し、旧環境、切り替え前のコミット、DB のバックアップを確保してから取り込みます。
+### 2. 移行用コードの取り込み（venv から uv への移行時）
 
-移行後は Django のチェック、DEBUG 設定、Apache のログと画面、主要バッチを確認してから cron を再開します。問題があればサービスを停止したまま、後述の手順で旧環境と切り替え前のソースに戻し、DB に変更があればバックアップからの復旧を判断します。
-
-### 1. 移行用コードの取り込み
+PR の Ubuntu CI を確認して master にマージした後、本番環境で実行します。Apache と portfolio の cron を停止し、旧環境、切り替え前のコミット、DB のバックアップを確保してから取り込みます。
 
 稼働中の portfolio を venv から移行するため、最初に crontab に登録済みの portfolio ジョブを一時停止します。cron デーモンや他のジョブは止めず、ubuntu ユーザーで実行してください。変更前の crontab を保存し、`/var/www/html/portfolio/` を含む行だけをコメントアウトします。
 
@@ -69,9 +69,7 @@ git pull --ff-only origin master
 
 pull が失敗した場合は続きの更新コマンドを実行せず、エラーと対象ファイルを確認します。
 
-## portfolio の環境構築
-
-### 2. portfolio の権限設定
+### 3. portfolio の権限設定
 
 portfolio の初期構築時に実行します。所有者や権限の不整合が起きた場合は、状態を確認して必要な設定を行います。
 .venv は実行ファイルを含むため、一括 `chmod 664` の対象から除外します。
@@ -83,13 +81,12 @@ sudo chown -R ubuntu:www-data /var/www/html/portfolio
 sudo find /var/www/html/portfolio -path /var/www/html/portfolio/.venv -prune -o -type d -exec chmod 775 {} +
 sudo find /var/www/html/portfolio -path /var/www/html/portfolio/.venv -prune -o -type f -exec chmod 664 {} +
 sudo chmod +x /var/www/html/portfolio/scripts/step1_industry_backup.sh /var/www/html/portfolio/scripts/step2_import_data.sh
-sudo apt update && sudo apt install acl -y
 sudo setfacl -R -d -m u:ubuntu:rwx /var/www/html/portfolio/media
 sudo setfacl -R -d -m g:www-data:rwx /var/www/html/portfolio/media
 sudo setfacl -R -d -m o::rx /var/www/html/portfolio/media
 ```
 
-### 3. uv による本番環境の構築
+### 4. uv 環境の構築
 
 uv は Apache や cron の設定から参照する `.venv` のパスに環境を作成します。
 
@@ -120,7 +117,7 @@ uv run --locked --no-sync python manage.py shell -c "from django.conf import set
 
 venv から uv への移行を戻す場合は Apache と portfolio の cron を停止したまま、新しい `.venv` を別名に退避し、`/var/www/html/portfolio-venv-before-uv` を元の `.venv` に戻します。ソースも記録したリビジョンに戻してから起動を確認します。マイグレーション済みの場合、コードや環境を戻すだけでは DB は戻らないため、適用した変更に応じて事前の DB バックアップからの復旧を判断してください。新環境の動作確認後に旧環境を削除できます。
 
-### 4. スーパーユーザーの作成
+### 5. 管理者アカウントの作成
 
 portfolio の初期構築時に管理者アカウントを作成します。
 
@@ -130,7 +127,7 @@ uv run --locked --no-sync python manage.py createsuperuser
 # （vietnam_research 等の一部の fixture が、作成者/管理者として user_id: 1 に依存しています）
 ```
 
-### 5. データのインポート手順
+### 6. 初期データの投入
 
 portfolio の初期データを投入します。空のデータベースを準備した後に実行してください。
 
@@ -159,7 +156,7 @@ step2_import_data.sh は `bash` で実行するため、`chmod +x` は不要で�
 uv run --locked --no-sync bash scripts/step2_import_data.sh
 ```
 
-### 6. Apache の起動確認と cron の復元
+### 7. Apache の起動確認と cron の復元
 
 ```bash
 sudo systemctl restart apache2
@@ -172,7 +169,7 @@ sudo -u www-data /var/www/html/portfolio/.venv/bin/python /var/www/html/portfoli
 
 Django の最後の出力が False であること、Apache が稼働中であること、ログと画面にエラーがないことを確認します。portfolio の cron を停止した場合は、確認が済むまで停止したままにします。問題があれば cron を再開せず原因を調べます。
 
-セクション1で退避した crontab がある場合は、画面と必要なバッチを確認した後に ubuntu ユーザーで復元します。cron デーモン自体は停止していないため、元の設定を登録すると次の実行時刻から portfolio のジョブが動きます。復元と確認が成功した後にだけ、退避ファイルを削除します。
+手順2で退避した crontab がある場合は、画面と必要なバッチを確認した後に ubuntu ユーザーで復元します。cron デーモン自体は停止していないため、元の設定を登録すると次の実行時刻から portfolio のジョブが動きます。復元と確認が成功した後にだけ、退避ファイルを削除します。
 
 ```bash
 if test -f "$HOME/portfolio-crontab-before-update"; then
