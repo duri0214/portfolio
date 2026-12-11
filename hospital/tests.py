@@ -335,6 +335,34 @@ class NurseScheduleViewTests(TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertFalse(NurseWorkday.objects.exists())
 
+    def test_schedule_generation_rejects_invalid_month_without_replacing_assignments(
+        self,
+    ):
+        """シナリオ:
+        - 入力: 既存予定がある状態で、存在しない月を送信する。
+        - 処理: 勤務表作成Viewで対象月を検証する。
+        - 期待値: 入力エラーを表示し、既存予定を変更しない。
+        """
+        nurse = self.nurses[0]
+        work_date = date(2027, 1, 4)
+        NurseWorkday.objects.create(nurse=nurse, work_date=work_date)
+
+        response = self.client.post(
+            reverse("hsp:nurse_workday_schedule_create"),
+            {
+                "month": "2027-88",
+                "required_nurses_per_workday": 1,
+                "first_week_workdays": ["0"],
+            },
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("month", response.context["form"].errors)
+        self.assertEqual(
+            list(NurseWorkday.objects.values_list("nurse_id", "work_date")),
+            [(nurse.pk, work_date)],
+        )
+
     def test_schedule_generation_uses_preferences_and_replaces_month_assignments(self):
         """シナリオ:
         - 入力: 月曜を基本勤務日とし、1人の休み希望・勤務希望と月内の既存予定を登録する。

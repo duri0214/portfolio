@@ -174,9 +174,16 @@ class NurseScheduleForm(forms.Form):
     month = forms.DateField(
         label="対象月",
         input_formats=["%Y-%m"],
+        help_text="YYYY-MM形式で入力してください。例: 2027-01",
         widget=forms.DateInput(
             format="%Y-%m",
-            attrs={"class": "form-control", "type": "month"},
+            attrs={
+                "class": "form-control",
+                "type": "text",
+                "pattern": r"[0-9]{4}-(0[1-9]|1[0-2])",
+                "placeholder": "YYYY-MM",
+                "title": "対象月は YYYY-MM 形式で入力してください。",
+            },
         ),
     )
     required_nurses_per_workday = forms.IntegerField(
