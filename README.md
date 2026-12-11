@@ -6,18 +6,16 @@ Django（Python）を用いた、データ分析・可視化ツールのポー�
 ![Django 6.0](https://img.shields.io/badge/django-6.0-green)
 ![MySQL 8.4](https://img.shields.io/badge/mysql-8.4-green)
 
-## 1. 依存ライブラリの追加・同期
+## 1. 依存ライブラリの同期
 
-実行時に使うライブラリを追加するときは `uv add <パッケージ名>`、開発用ツールを追加するときは `uv add --dev <パッケージ名>` を使います。`uv` は `pyproject.toml` と `uv.lock` を更新するので、両方をコミットしてください。
-
-リポジトリ取得後や依存ライブラリを変更した後は、リポジトリのルートで同期と設定確認を実行します。Python 3.12 と [uv](https://docs.astral.sh/uv/getting-started/installation/) を使用してください。
+依存ライブラリを追加・変更した後は、Python 3.12 と [uv](https://docs.astral.sh/uv/getting-started/installation/) を使い、リポジトリのルートで仮想環境への同期と設定確認を実行します。
 
 ```bash
 uv sync --locked
 uv run --locked python manage.py check
 ```
 
-`pyproject.toml` には直接使うライブラリを記録し、`uv.lock` には間接的に必要なものも含めたバージョンを固定します。Windows と Linux では同じロックファイルを使い、仮想環境は各 OS で作成します。
+`pyproject.toml` には直接使うライブラリを記録し、`uv.lock` には間接的に必要なものも含めたバージョンを固定します。両方をコミットしてください。Windows と Linux では同じロックファイルを使い、仮想環境は各 OS で作成します。
 
 ## 2. 本番サーバー運用
 
