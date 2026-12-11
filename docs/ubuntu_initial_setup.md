@@ -80,6 +80,7 @@ venv から uv へ移行する場合は、従来の仮想環境を復旧に使�
 cd /var/www/html/portfolio
 # venv から uv への移行時だけ実行。移行元の仮想環境があることを確認
 test -d .venv
+
 # 既存の退避環境を誤って上書きしないよう確認
 test ! -e /var/www/html/portfolio-venv-before-uv
 ```
@@ -97,8 +98,10 @@ cd /var/www/html/portfolio
 uv lock --check
 uv sync --locked --no-dev --python /usr/bin/python3.12
 uv pip check
+
 # requirements.txt からの依存管理が残っていないことを確認
 test ! -e requirements.txt
+
 uv run --locked --no-sync python manage.py check
 uv run --locked --no-sync python manage.py migrate
 uv run --locked --no-sync python manage.py collectstatic --noinput
