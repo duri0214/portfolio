@@ -23,9 +23,7 @@ pkg-config --version
 
 ```bash
 cd /var/www/html
-sudo mkdir -p portfolio
-sudo chown ubuntu:www-data portfolio
-git clone https://github.com/duri0214/portfolio.git portfolio
+sudo git clone https://github.com/duri0214/portfolio.git
 ```
 
 requirements.txt で運用中の portfolio を uv に移行する場合は、変更が master にマージされた後、Apache を停止して既存リポジトリに取り込みます。作業前に DB と現在のリビジョンを記録してください。
