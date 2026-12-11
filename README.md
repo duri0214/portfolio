@@ -6,18 +6,18 @@ Django（Python）を用いた、データ分析・可視化ツールのポー�
 ![Django 6.0](https://img.shields.io/badge/django-6.0-green)
 ![MySQL 8.4](https://img.shields.io/badge/mysql-8.4-green)
 
-## 1. セットアップ
+## 1. 依存ライブラリの追加・同期
 
-### uv による環境構築
+実行時に使うライブラリを追加するときは `uv add <パッケージ名>`、開発用ツールを追加するときは `uv add --dev <パッケージ名>` を使います。`uv` は `pyproject.toml` と `uv.lock` を更新するので、両方をコミットしてください。
 
-Python 3.12 と [uv](https://docs.astral.sh/uv/getting-started/installation/) を用意し、リポジトリのルートで実行します。uv が `.venv` を作成します。
+リポジトリ取得後や依存ライブラリを変更した後は、リポジトリのルートで同期と設定確認を実行します。Python 3.12 と [uv](https://docs.astral.sh/uv/getting-started/installation/) を使用してください。
 
 ```bash
 uv sync --locked
 uv run --locked python manage.py check
 ```
 
-`pyproject.toml` は直接利用する依存の台帳、`uv.lock` は推移的依存を含む解決結果です。依存の追加は `uv add <パッケージ名>`、開発用は `uv add --dev <パッケージ名>` を使い、両ファイルをコミットします。Windows と Linux では同じロックファイルを使い、仮想環境は各 OS で作成します。
+`pyproject.toml` には直接使うライブラリを記録し、`uv.lock` には間接的に必要なものも含めたバージョンを固定します。Windows と Linux では同じロックファイルを使い、仮想環境は各 OS で作成します。
 
 ## 2. 本番サーバー運用
 
@@ -51,7 +51,7 @@ Ubuntu + Apache での設定と更新手順です。
 
 ### 初期構築・venv から uv への移行
 
-初期構築と venv から uv への移行手順は[別ドキュメント](docs/ubuntu_initial_setup.md)にまとめています。
+初期構築と venv から uv への移行手順は [別ドキュメント](docs/ubuntu_initial_setup.md) にまとめています。
 
 - 初期構築: uv と Python の準備、コード取得、権限設定、初期データ投入。
 - venv から uv への移行: 仮想環境の退避、依存同期、失敗時の復旧。
