@@ -4,8 +4,6 @@
 
 ## venv から uv への移行
 
-### uv・Python の準備（Issue #343）
-
 Ubuntu に [公式手順](https://docs.astral.sh/uv/getting-started/installation/)で uv をインストールし、シェルを再読み込みして `command -v uv` と `uv --version` を確認します。必要なら `~/.local/bin` を PATH に追加します。`python3.12 --version` と `pkg-config --version` を確認し、必要なパッケージを導入します。
 
 ```bash
