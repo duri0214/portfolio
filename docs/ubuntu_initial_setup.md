@@ -57,7 +57,7 @@ sudo systemctl stop apache2
 git pull --ff-only origin master
 ```
 
-`git status --short` に変更が表示された場合は、pullせずに変更を保全してください。変更をコミットするか退避して作業ツリーを clean にした後、手順を再開します。
+`git status --short` に変更が表示された場合は、pullせずに変更を保全してください。変更をコミットするか退避し、作業ツリーに変更がない状態にしてから手順を再開します。
 
 ### 3. ファイル権限の設定
 
@@ -86,6 +86,7 @@ venv から uv へ移行する場合は、従来の仮想環境を復旧に使�
 
 ```bash
 cd /var/www/html/portfolio
+
 # venv から uv への移行時だけ実行。移行元の仮想環境があることを確認
 test -d .venv
 
@@ -132,9 +133,9 @@ uv 移行に失敗した場合は Apache を停止したまま、uv が作った
 管理者アカウントを作成します。
 
 ```bash
-uv run --locked --no-sync python manage.py createsuperuser
-
 # ID 1 のユーザーが一部の初期データで作成者・管理者として必要です。
+
+uv run --locked --no-sync python manage.py createsuperuser
 ```
 
 ### 6. 初期データの投入

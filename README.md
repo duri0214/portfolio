@@ -66,10 +66,23 @@ git status --short
 git pull --ff-only origin master
 uv sync --locked --no-dev --python /usr/bin/python3.12
 uv run --locked --no-sync python manage.py check
-# 未適用のDB migrationを適用（未適用がなければ何もしない）
+
+# 未適用のデータベースマイグレーションを適用（未適用がなければ何もしない）
 uv run --locked --no-sync python manage.py migrate
-# CSS・画像など静的ファイルを変更した場合だけ実行
+```
+
+CSS・画像など静的ファイルを変更した場合は、Apache を reload する前に次を実行します。
+
+```bash
+cd /var/www/html/portfolio
+
+# 変更した静的ファイルを公開用ディレクトリへコピー
 uv run --locked --no-sync python manage.py collectstatic --noinput
+```
+
+更新の最後に Apache を reload します。静的ファイルを変更した場合は、`collectstatic` の後に実行してください。
+
+```bash
 sudo systemctl reload apache2
 ```
 
@@ -94,12 +107,29 @@ git pull
 source .venv/bin/activate
 python manage.py check
 python manage.py migrate
+```
 
-# データを入れ直す場合だけ実行する
+既存データを削除して初期データを入れ直す場合だけ、次を実行します。
+
+```bash
+cd /var/www/html/bookman_backend
+source .venv/bin/activate
+
+# 対象DBを確認し、既存データを削除してよい場合だけ実行
+
 python manage.py flush --noinput
+```
+
+Bookman の初期データを投入する場合は、次を実行します。
+
+```bash
+cd /var/www/html/bookman_backend
+
 chmod +x scripts/import_data.sh
 ./scripts/import_data.sh
+```
 
+```bash
 cd /var/www/html/bookman_nextjs
 git fetch --prune origin
 git pull
