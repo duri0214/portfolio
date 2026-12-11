@@ -4,20 +4,31 @@ portfolio の初期構築と venv から uv への移行手順です。日々の
 
 ## 手順
 
-### 1. uv と Python の準備
+### 1. uv と Python のインストール
 
-Ubuntu に [公式手順](https://docs.astral.sh/uv/getting-started/installation/)で uv をインストールします。`command -v uv` が何も表示しない場合は、シェルが uv の実行ファイルを探せるよう `~/.local/bin` を PATH に追加してください。以降はこのディレクトリから `uv` を実行します。
+uv は公式インストール手順に従ってインストールします。
+
+```bash
+curl -LsSf https://astral.sh/uv/install.sh | sh
+```
+
+`uv` が見つからない場合は `~/.local/bin` を PATH に追加してから、確認コマンドを実行します。
+
+```bash
+command -v uv
+uv --version
+```
+
+Python とビルドに必要な Ubuntu パッケージをインストールし、利用できることを確認します。
 
 ```bash
 sudo apt update
 sudo apt install python3.12 python3.12-dev libmysqlclient-dev pkg-config acl
-command -v uv
-uv --version
 python3.12 --version
 pkg-config --version
 ```
 
-### 2. portfolio のコードを用意する
+### 2. ソースコードの取得
 
 初期構築ではリポジトリを clone します。
 
@@ -38,7 +49,7 @@ git pull --ff-only origin master
 
 `git status --short` に変更が表示された場合は、pullせずに変更を保全してください。変更をコミットするか退避して作業ツリーを clean にした後、手順を再開します。
 
-### 3. portfolio の権限設定
+### 3. ファイル権限の設定
 
 初期構築時は、Git 操作をする `ubuntu` と Apache の実行ユーザー `www-data` の両方がアプリのファイルを読めるようにします。ディレクトリには入るための実行権限を付けます。`media` はユーザーがアップロードしたファイルの保存先なので、Apache が読み書きできるようにします。移行時や権限エラー時は、現状を確認して必要な設定だけを行ってください。
 
@@ -48,7 +59,8 @@ git pull --ff-only origin master
 sudo chown -R ubuntu:www-data /var/www/html/portfolio
 sudo find /var/www/html/portfolio -path /var/www/html/portfolio/.venv -prune -o -type d -exec chmod 775 {} +
 sudo find /var/www/html/portfolio -path /var/www/html/portfolio/.venv -prune -o -type f -exec chmod 664 {} +
-sudo chmod +x /var/www/html/portfolio/scripts/step1_industry_backup.sh /var/www/html/portfolio/scripts/step2_import_data.sh
+sudo chmod +x /var/www/html/portfolio/scripts/step1_industry_backup.sh
+sudo chmod +x /var/www/html/portfolio/scripts/step2_import_data.sh
 sudo setfacl -R -d -m u:ubuntu:rwx /var/www/html/portfolio/media
 sudo setfacl -R -d -m g:www-data:rwx /var/www/html/portfolio/media
 sudo setfacl -R -d -m o::rx /var/www/html/portfolio/media
@@ -64,6 +76,11 @@ venv から uv へ移行する場合は、従来の仮想環境を復旧に使�
 cd /var/www/html/portfolio
 test -d .venv
 test ! -e /var/www/html/portfolio-venv-before-uv
+```
+
+退避先が存在しないことを確認できたら、仮想環境を移動します。
+
+```bash
 mv -T .venv /var/www/html/portfolio-venv-before-uv
 ```
 
