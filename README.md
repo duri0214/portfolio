@@ -65,6 +65,8 @@ git status --short
 
 `git status --short` に出力があれば、変更をコミットするか退避してから確認し直してください。出力がなければコードを取り込みます。どのコマンドでも失敗したら、その時点で止めて原因を解消してください。
 
+`static/` は `collectstatic` が生成する公開用ファイルの出力先で、Git 管理対象外です。
+
 ```bash
 cd /var/www/html/portfolio
 git pull --ff-only origin master
