@@ -101,6 +101,9 @@
                         <p class="mb-1"><strong id="target-land-count">0</strong> 筆</p>
                         <p class="mb-1">対象筆の登記面積合計: <strong id="selected-registered-area">0</strong> ㎡</p>
                         <p class="mb-2">対象筆の現況面積合計: <strong id="selected-current-area">0</strong> ㎡</p>
+                        {% if object %}
+                            <p class="small text-muted mb-2">既にこの調査に登録済みの筆は保存済みの面積を集計し、新たに追加する筆は現在の台帳面積を使います。対象筆を変更した場合は分母を現在の台帳から再集計し、変更しない場合は保存済みの分母を維持します。</p>
+                        {% endif %}
                         <p class="small text-muted mb-2">割合 = 対象筆の現況面積合計 ÷ 現況地目が山林の全筆面積（選択対象を地目で絞りません）。山林以外の筆も対象にできるため100%を超える場合があります。数値は実際の割合、バーは最大100%で表示します。</p>
                         <div class="d-flex justify-content-between gap-2 mb-1">
                             <span>現況山林全体: <strong id="current-forest-area">0</strong> ㎡</span>
@@ -122,10 +125,15 @@
 {% endblock %}
 
 {% block extra_js %}
+    {{ survey_snapshot_state|json_script:"survey-snapshot-state" }}
     <script>
         (() => {
             const options = [...document.querySelectorAll(".survey-land-option")];
             const checkboxes = [...document.querySelectorAll(".survey-land-checkbox")];
+            const snapshotState = JSON.parse(
+                document.getElementById("survey-snapshot-state").textContent
+            );
+            const initialTargetIds = new Set(snapshotState.initial_target_ids);
             const searchInput = document.getElementById("land-search");
             const searchEmpty = document.getElementById("land-search-empty");
             const countOutput = document.getElementById("target-land-count");
@@ -142,6 +150,7 @@
                 let registeredArea = 0;
                 let currentArea = 0;
                 let currentForestArea = 0;
+                const selectedTargetIds = new Set();
 
                 options.forEach(option => {
                     const optionArea = Number(option.dataset.currentArea || 0);
@@ -151,23 +160,36 @@
                     const checkbox = option.querySelector(".survey-land-checkbox");
                     if (checkbox.checked) {
                         count += 1;
-                        registeredArea += Number(option.dataset.registeredArea || 0);
-                        currentArea += optionArea;
+                        selectedTargetIds.add(checkbox.value);
+                        const savedSnapshot = snapshotState.target_parcels[checkbox.value];
+                        registeredArea += Number(
+                            savedSnapshot?.registered_area ?? option.dataset.registeredArea ?? 0
+                        );
+                        currentArea += Number(
+                            savedSnapshot?.current_area ?? optionArea
+                        );
                     }
                 });
 
                 countOutput.textContent = formatArea(count);
                 registeredAreaOutput.textContent = formatArea(registeredArea);
                 currentAreaOutput.textContent = formatArea(currentArea);
-                forestAreaOutput.textContent = formatArea(currentForestArea);
-                if (currentForestArea === 0) {
+                const targetsUnchanged =
+                    selectedTargetIds.size === initialTargetIds.size &&
+                    [...selectedTargetIds].every(id => initialTargetIds.has(id));
+                const forestArea =
+                    targetsUnchanged && snapshotState.current_forest_area !== null
+                        ? Number(snapshotState.current_forest_area)
+                        : currentForestArea;
+                forestAreaOutput.textContent = formatArea(forestArea);
+                if (forestArea === 0) {
                     ratioOutput.textContent = "算出不可";
                     ratioBar.style.width = "0%";
                     progress.setAttribute("aria-valuenow", "0");
                     return;
                 }
 
-                const ratio = currentArea / currentForestArea * 100;
+                const ratio = currentArea / forestArea * 100;
                 ratioOutput.textContent = `${ratio.toFixed(1)}%`;
                 const barWidth = Math.min(Math.max(ratio, 0), 100);
                 ratioBar.style.width = `${barWidth}%`;

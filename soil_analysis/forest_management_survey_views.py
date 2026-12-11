@@ -124,6 +124,26 @@ class ForestManagementSurveyFormContextMixin:
         form = context["form"]
         context["land_options"] = form.fields["target_lands"].queryset
         context["selected_target_land_ids"] = form.selected_target_land_ids()
+        target_snapshots = {}
+        current_forest_area_snapshot = None
+        if form.instance.pk:
+            target_snapshots = {
+                str(land_id): {
+                    "registered_area": registered_area,
+                    "current_area": current_area,
+                }
+                for land_id, registered_area, current_area in form.instance.parcels.values_list(
+                    "land_registry_id",
+                    "registered_area_snapshot",
+                    "current_area_snapshot",
+                )
+            }
+            current_forest_area_snapshot = form.instance.current_forest_area_snapshot
+        context["survey_snapshot_state"] = {
+            "target_parcels": target_snapshots,
+            "initial_target_ids": sorted(target_snapshots),
+            "current_forest_area": current_forest_area_snapshot,
+        }
         return context
 
 

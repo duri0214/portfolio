@@ -171,9 +171,26 @@ class ForestManagementSurveyTests(TestCase):
         self.forest.current_land_category = "畑"
         self.forest.save()
         self.client.force_login(self.admin)
+        edit_url = reverse("soil:forest_management_survey_update", args=(survey.pk,))
+
+        edit_response = self.client.get(edit_url)
+
+        self.assertEqual(edit_response.status_code, 200)
+        self.assertEqual(
+            edit_response.context["survey_snapshot_state"],
+            {
+                "target_parcels": {
+                    str(self.forest.pk): {"registered_area": 100, "current_area": 120}
+                },
+                "initial_target_ids": [str(self.forest.pk)],
+                "current_forest_area": 340,
+            },
+        )
+        self.assertContains(edit_response, 'id="survey-snapshot-state"')
+        self.assertContains(edit_response, "保存済みの分母を維持します")
 
         response = self.client.post(
-            reverse("soil:forest_management_survey_update", args=(survey.pk,)),
+            edit_url,
             {
                 "name": survey.name,
                 "issuer": survey.issuer,
@@ -312,6 +329,15 @@ class ForestManagementSurveyTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, self.forest.address)
         self.assertContains(response, "登記地目ごとの集計")
+        self.assertContains(
+            response,
+            "https://www.google.com/maps?q=12.345678%2C%2010.20304",
+        )
+        self.assertContains(response, "位置未登録")
+        self.assertNotContains(
+            response,
+            "https://www.google.com/maps?q=invalid-coordinate",
+        )
 
     def test_ratio_over_one_hundred_is_shown_but_progress_is_capped(self):
         """シナリオ:
