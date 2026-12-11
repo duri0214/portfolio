@@ -41,12 +41,16 @@ sudo git clone https://github.com/duri0214/portfolio.git
 
 ```bash
 cd /var/www/html/portfolio
+
 # 移行前のコードへ戻すときに使うコミットIDを記録
 git rev-parse HEAD
+
 # 空なら作業ツリーに変更なし。出力があればpullせず変更を保全
 git status --short
+
 # uv 移行中のアクセスを止める
 sudo systemctl stop apache2
+
 # master の最新コードを取り込む
 git pull --ff-only origin master
 ```
@@ -63,8 +67,10 @@ git pull --ff-only origin master
 sudo chown -R ubuntu:www-data /var/www/html/portfolio
 sudo find /var/www/html/portfolio -path /var/www/html/portfolio/.venv -prune -o -type d -exec chmod 775 {} +
 sudo find /var/www/html/portfolio -path /var/www/html/portfolio/.venv -prune -o -type f -exec chmod 664 {} +
+
 sudo chmod +x /var/www/html/portfolio/scripts/step1_industry_backup.sh
 sudo chmod +x /var/www/html/portfolio/scripts/step2_import_data.sh
+
 sudo setfacl -R -d -m u:ubuntu:rwx /var/www/html/portfolio/media
 sudo setfacl -R -d -m g:www-data:rwx /var/www/html/portfolio/media
 sudo setfacl -R -d -m o::rx /var/www/html/portfolio/media
@@ -95,6 +101,7 @@ mv -T .venv /var/www/html/portfolio-venv-before-uv
 
 ```bash
 cd /var/www/html/portfolio
+
 uv lock --check
 uv sync --locked --no-dev --python /usr/bin/python3.12
 uv pip check
@@ -103,12 +110,18 @@ uv pip check
 test ! -e requirements.txt
 
 uv run --locked --no-sync python manage.py check
+
+# Django の未適用 migration をデータベースへ適用
 uv run --locked --no-sync python manage.py migrate
+
+# アプリで使う画像やCSSを公開用ディレクトリへコピー
 uv run --locked --no-sync python manage.py collectstatic --noinput
+
+# 本番では DEBUG が False であることを確認
 uv run --locked --no-sync python manage.py shell -c "from django.conf import settings; assert settings.DEBUG is False"
 ```
 
-最後のコマンドは Django の `DEBUG` 設定が `False`（本番向け設定）であることを確認します。コマンドが失敗した場合や確認が失敗した場合は、Apache を起動せず原因を解消してください。
+コマンドが失敗した場合は Apache を起動せず原因を解消してください。
 
 uv 移行に失敗した場合は Apache を停止したまま、uv が作った `.venv` を `/var/www/html/portfolio-venv-after-uv` に移し、退避しておいた venv を `/var/www/html/portfolio-venv-before-uv` から `.venv` に戻します。手順2で記録したコミットにコードも戻してください。DB migration を適用済みならコードだけ戻してもDBは戻らないため、事前のDBバックアップから復元します。旧環境で起動を確認してから、不要になった退避環境を削除します。
 
@@ -118,6 +131,7 @@ portfolio の初期構築時に管理者アカウントを作成します。
 
 ```bash
 uv run --locked --no-sync python manage.py createsuperuser
+
 # ID 1 のユーザーが一部の初期データで作成者・管理者として必要です。
 ```
 
