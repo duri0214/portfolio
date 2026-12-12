@@ -1,5 +1,9 @@
+import re
+
 from django import forms
 from django.contrib.auth import get_user_model
+from django.core.exceptions import ValidationError
+from django.db import transaction
 from django.forms import ClearableFileInput
 
 from soil_analysis.domain.valueobject.utm import (
@@ -17,6 +21,9 @@ from .models import (
     LandReviewTemplate,
     SamplingMethod,
     UserAttribute,
+    ForestManagementSurvey,
+    ForestManagementSurveyParcel,
+    RokunoheLandRegistry,
 )
 
 User = get_user_model()
@@ -577,3 +584,133 @@ class GeographicToUtmForm(forms.Form):
             raise forms.ValidationError(
                 "有効な緯度・経度を「緯度, 経度」の順に入力してください。"
             ) from error
+
+
+class FourDigitYearDateField(forms.DateField):
+    """年4桁の YYYY-MM-DD 形式だけを受け付ける日付フィールド。"""
+
+    def to_python(self, value):
+        if value in self.empty_values:
+            return None
+        if (
+            not isinstance(value, str)
+            or re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", value) is None
+        ):
+            raise ValidationError("日付は年4桁の YYYY-MM-DD 形式で入力してください。")
+        return super().to_python(value)
+
+
+class ForestManagementSurveyForm(forms.ModelForm):
+    """意向調査の基本情報と、六戸登記簿から選ぶ対象筆を入力します。"""
+
+    issued_on = FourDigitYearDateField(
+        label="発行日",
+        input_formats=("%Y-%m-%d",),
+        widget=forms.DateInput(
+            format="%Y-%m-%d",
+            attrs={"type": "date", "class": "form-control"},
+        ),
+    )
+    response_deadline = FourDigitYearDateField(
+        label="回答期限",
+        input_formats=("%Y-%m-%d",),
+        widget=forms.DateInput(
+            format="%Y-%m-%d",
+            attrs={"type": "date", "class": "form-control"},
+        ),
+    )
+    target_lands = forms.ModelMultipleChoiceField(
+        queryset=RokunoheLandRegistry.objects.none(),
+        label="対象筆",
+        required=False,
+        widget=forms.CheckboxSelectMultiple,
+    )
+
+    class Meta:
+        model = ForestManagementSurvey
+        fields = ("name", "issuer", "issued_on", "response_deadline")
+        widgets = {
+            "name": forms.TextInput(attrs={"class": "form-control"}),
+            "issuer": forms.TextInput(attrs={"class": "form-control"}),
+        }
+        labels = {"name": "調査名", "issuer": "発行元"}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["target_lands"].queryset = RokunoheLandRegistry.objects.order_by(
+            "address", "id"
+        )
+        if self.instance.pk:
+            self.initial.setdefault(
+                "target_lands",
+                self.instance.target_lands.values_list("pk", flat=True),
+            )
+
+    def selected_target_land_ids(self) -> set[str]:
+        """表示中フォームで選択されている土地マスタ ID を返します。"""
+        if self.is_bound:
+            return {
+                str(value)
+                for value in self.data.getlist(self.add_prefix("target_lands"))
+            }
+        values = self.initial.get("target_lands", ())
+        return {
+            str(value.pk if isinstance(value, RokunoheLandRegistry) else value)
+            for value in values
+        }
+
+    def save(self, commit=True):
+        survey = super().save(commit=False)
+        was_new = survey._state.adding
+        if commit:
+            with transaction.atomic():
+                survey.save()
+                self._save_target_lands(survey, was_new)
+        else:
+            self.save_m2m = lambda: self._save_target_lands(survey, was_new)
+        return survey
+
+    def _save_target_lands(self, survey, was_new: bool) -> None:
+        selected_lands = list(self.cleaned_data["target_lands"])
+        selected_ids = {land.pk for land in selected_lands}
+        current_ids = set(survey.parcels.values_list("land_registry_id", flat=True))
+        if not was_new and selected_ids == current_ids:
+            return
+
+        if selected_ids:
+            survey.parcels.exclude(land_registry_id__in=selected_ids).delete()
+        else:
+            survey.parcels.all().delete()
+
+        for land in selected_lands:
+            if land.pk not in current_ids:
+                ForestManagementSurveyParcel.objects.create(
+                    survey=survey,
+                    land_registry=land,
+                )
+        survey.capture_area_snapshots()
+
+
+class ForestManagementSurveyAdminForm(forms.ModelForm):
+    """管理画面で意向調査の基本情報を年4桁の日付形式で編集します。"""
+
+    issued_on = FourDigitYearDateField(
+        label="発行日",
+        input_formats=("%Y-%m-%d",),
+        widget=forms.DateInput(
+            format="%Y-%m-%d",
+            attrs={"type": "date", "class": "vDateField"},
+        ),
+    )
+    response_deadline = FourDigitYearDateField(
+        label="回答期限",
+        input_formats=("%Y-%m-%d",),
+        widget=forms.DateInput(
+            format="%Y-%m-%d",
+            attrs={"type": "date", "class": "vDateField"},
+        ),
+    )
+
+    class Meta:
+        model = ForestManagementSurvey
+        fields = ("name", "issuer", "issued_on", "response_deadline")

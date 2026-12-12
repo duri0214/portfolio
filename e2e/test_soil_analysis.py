@@ -265,12 +265,14 @@ def check_picture_land_association(page, live_server, data):
 
 
 @pytest.mark.django_db(transaction=True)
-def test_soil_analysis_pages(live_server, e2e_data):
+def test_soil_analysis_pages(live_server, e2e_data, settings):
     """シナリオ:
     - 入力: 対象アプリの URL と圃場・利用者のテストデータ。
     - 処理: 地図管理、定型コメント、圃場登録と写真・圃場の紐づけを操作する。
     - 期待値: 権限別導線と各画面が動作し、未選択時のエラー表示と表示座標・ルート目的地の一致を確認する。
     """
+    settings.ROKUNOHE_BASIC_AUTH_USERNAME = "e2e-user"
+    settings.ROKUNOHE_BASIC_AUTH_PASSWORD = "e2e-password"
     data = e2e_data
     association_land_centers = [
         "34.7441225,137.6487867",
@@ -325,7 +327,20 @@ def test_soil_analysis_pages(live_server, e2e_data):
         ("/soil_analysis/hardness/success", "page", 200, False),
         ("/soil_analysis/hardness/association/success", "page", 200, False),
         ("/soil_analysis/route_suggest/success", "page", 200, False),
-        ("/soil_analysis/rokunohe/land-registry", "page", 200, False),
+        ("/soil_analysis/rokunohe/land-registry", "page", 401, False),
+        ("/soil_analysis/rokunohe/land-registry/surveys/new", "page", 401, True),
+        (
+            "/soil_analysis/rokunohe/land-registry/surveys/99999999/edit",
+            "page",
+            401,
+            True,
+        ),
+        (
+            "/soil_analysis/rokunohe/land-registry/surveys/99999999/map.csv",
+            "page",
+            401,
+            True,
+        ),
         (
             f"/soil_analysis/analysis-institutions/{data['institution'].pk}/edit/",
             "page",

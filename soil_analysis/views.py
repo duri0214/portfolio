@@ -15,7 +15,7 @@ from django.core.exceptions import PermissionDenied
 from django.core.files.uploadedfile import UploadedFile
 from django.core.management import call_command
 from django.db import transaction
-from django.db.models import Case, Count, IntegerField, Prefetch, Sum, Value, When
+from django.db.models import Case, Count, IntegerField, Prefetch, Value, When
 from django.http import (
     HttpResponse,
     HttpResponseRedirect,
@@ -156,6 +156,12 @@ from soil_analysis.models import (
     JmaWarning,
     ShapeImportJob,
     LandReviewTemplate,
+)
+from soil_analysis.forest_management_survey_views import (
+    ForestManagementSurveyCreateView,
+    ForestManagementSurveyCsvView,
+    ForestManagementSurveyUpdateView,
+    RokunoheLandRegistryListView,
 )
 
 SAMPLING_TIMES_PER_BLOCK = 5
@@ -2607,62 +2613,6 @@ class AssociatePictureAndLandResultView(TemplateView):
             }
             context["photo_spot_coord"] = photo_spot_coord
 
-        return context
-
-
-class RokunoheLandRegistryListView(ListView):
-    model = RokunoheLandRegistry
-    template_name = "soil_analysis/rokunohe_land_registry/list.html"
-    context_object_name = "registries"
-
-    def get_queryset(self):
-        return RokunoheLandRegistry.objects.all().order_by("id")
-
-    @staticmethod
-    def _to_chobu(area_m2: int) -> str:
-        one_tan = 991.736
-        one_se = one_tan / 10
-        town = int(area_m2 // (one_tan * 10))
-        remain_after_town = area_m2 - int(town * one_tan * 10)
-        tan = int(remain_after_town // one_tan)
-        remain_after_tan = remain_after_town - int(tan * one_tan)
-        se = remain_after_tan / one_se
-        return f"{town}町 {tan}反 {se:.1f}畝"
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        registered_totals = (
-            RokunoheLandRegistry.objects.exclude(registered_land_category__isnull=True)
-            .exclude(registered_land_category__exact="")
-            .values("registered_land_category")
-            .annotate(total_m2=Sum("registered_area"))
-            .order_by("registered_land_category")
-        )
-        current_totals = (
-            RokunoheLandRegistry.objects.exclude(current_land_category__isnull=True)
-            .exclude(current_land_category__exact="")
-            .values("current_land_category")
-            .annotate(total_m2=Sum("current_area"))
-            .order_by("current_land_category")
-        )
-        context["registered_totals"] = [
-            {
-                "category": row["registered_land_category"],
-                "total_m2": row["total_m2"] or 0,
-                "total_ha": (row["total_m2"] or 0) / 10000,
-                "total_chobu": self._to_chobu(int(row["total_m2"] or 0)),
-            }
-            for row in registered_totals
-        ]
-        context["current_totals"] = [
-            {
-                "category": row["current_land_category"],
-                "total_m2": row["total_m2"] or 0,
-                "total_ha": (row["total_m2"] or 0) / 10000,
-                "total_chobu": self._to_chobu(int(row["total_m2"] or 0)),
-            }
-            for row in current_totals
-        ]
         return context
 
 

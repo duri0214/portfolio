@@ -245,6 +245,21 @@ urlpatterns = [
         name="rokunohe_land_registry",
     ),
     path(
+        "rokunohe/land-registry/surveys/new",
+        views.ForestManagementSurveyCreateView.as_view(),
+        name="forest_management_survey_create",
+    ),
+    path(
+        "rokunohe/land-registry/surveys/<int:pk>/edit",
+        views.ForestManagementSurveyUpdateView.as_view(),
+        name="forest_management_survey_update",
+    ),
+    path(
+        "rokunohe/land-registry/surveys/<int:pk>/map.csv",
+        views.ForestManagementSurveyCsvView.as_view(),
+        name="forest_management_survey_csv",
+    ),
+    path(
         "farmland-risk",
         views.FarmlandRiskView.as_view(),
         name="farmland_risk",
