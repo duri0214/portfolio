@@ -1,0 +1,73 @@
+{% extends "hospital/base.html" %}
+
+{% block content %}
+    <div class="container mt-4 mb-5">
+        <div class="row justify-content-center">
+            <div class="col-12 col-lg-8">
+                <nav aria-label="breadcrumb" class="mb-4 border-bottom pb-2">
+                    <ol class="breadcrumb mb-0 small">
+                        <li class="breadcrumb-item">
+                            <a href="{% url 'hsp:index' %}?tab=schedule">勤務表</a>
+                        </li>
+                        <li class="breadcrumb-item">
+                            <a href="{% url 'hsp:nurse_member_list' %}">メンバー・勤務条件</a>
+                        </li>
+                        <li class="breadcrumb-item active" aria-current="page">
+                            {% if object %}メンバーを編集{% else %}メンバーを追加{% endif %}
+                        </li>
+                    </ol>
+                </nav>
+
+                <h1 class="h2 mb-2">{% if object %}メンバーを編集{% else %}看護師メンバーを追加{% endif %}</h1>
+                <p class="text-muted mb-4">
+                    登録したメンバーと勤務条件を使って勤務表を作ります。住所や生年月日は登録せず、勤務表に必要な条件だけを設定します。
+                </p>
+
+                <div class="card shadow-sm border-0">
+                    <div class="card-body p-4">
+                        <form method="post">
+                            {% csrf_token %}
+                            {% for field in form %}
+                                {% if field.field.widget.input_type == "checkbox" %}
+                                    <div class="form-check mb-3">
+                                        {{ field }}
+                                        <label class="form-check-label" for="{{ field.id_for_label }}">
+                                            {{ field.label }}
+                                        </label>
+                                        {% if field.help_text %}
+                                            <div class="form-text">{{ field.help_text }}</div>
+                                        {% endif %}
+                                        {% for error in field.errors %}
+                                            <div class="text-danger small mt-1">{{ error }}</div>
+                                        {% endfor %}
+                                    </div>
+                                {% else %}
+                                    <div class="mb-3">
+                                        <label for="{{ field.id_for_label }}" class="form-label">
+                                            {{ field.label }}
+                                        </label>
+                                        {{ field }}
+                                        {% if field.help_text %}
+                                            <div class="form-text">{{ field.help_text }}</div>
+                                        {% endif %}
+                                        {% for error in field.errors %}
+                                            <div class="text-danger small mt-1">{{ error }}</div>
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                            {% endfor %}
+                            {% for error in form.non_field_errors %}
+                                <div class="alert alert-danger">{{ error }}</div>
+                            {% endfor %}
+                            <div class="d-flex gap-2 mt-4">
+                                <button type="submit" class="btn btn-primary">保存</button>
+                                <a href="{% url 'hsp:nurse_member_list' %}"
+                                   class="btn btn-outline-secondary">キャンセル</a>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}

@@ -12,6 +12,9 @@ from hospital.views import (
     NurseWorkdayPreferenceToggleView,
     NurseWorkdayUpdateView,
     NurseWorkdayDeleteView,
+    NurseMemberListView,
+    NurseMemberCreateView,
+    NurseMemberUpdateView,
     ExportBillingListView,
     ExportVotingManagementListView,
 )
@@ -19,6 +22,17 @@ from hospital.views import (
 app_name = "hsp"
 urlpatterns = [
     path("", IndexView.as_view(), name="index"),
+    path("nurse-members/", NurseMemberListView.as_view(), name="nurse_member_list"),
+    path(
+        "nurse-members/create/",
+        NurseMemberCreateView.as_view(),
+        name="nurse_member_create",
+    ),
+    path(
+        "nurse-members/<int:pk>/update/",
+        NurseMemberUpdateView.as_view(),
+        name="nurse_member_update",
+    ),
     path("nurse-workdays/", NurseWorkdayListView.as_view(), name="nurse_workday_list"),
     path(
         "nurse-workdays/create/",

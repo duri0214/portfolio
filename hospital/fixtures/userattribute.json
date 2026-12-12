@@ -7,6 +7,11 @@
       "role": "staff",
       "address": "（事務所等）",
       "date_of_birth": "1980-01-01",
+      "experience_years": 35,
+      "can_supervise_new_staff": true,
+      "requires_supervision": false,
+      "contract_work_ratio": 100,
+      "max_consecutive_workdays": 5,
       "created_at": "2024-09-23T10:00:00Z",
       "updated_at": "2024-09-23T10:00:00Z"
     }
@@ -19,6 +24,11 @@
       "role": "staff",
       "address": "（事務所等）",
       "date_of_birth": "1980-01-01",
+      "experience_years": 20,
+      "can_supervise_new_staff": true,
+      "requires_supervision": false,
+      "contract_work_ratio": 100,
+      "max_consecutive_workdays": 5,
       "created_at": "2024-09-23T10:00:00Z",
       "updated_at": "2024-09-23T10:00:00Z"
     }
@@ -31,6 +41,11 @@
       "role": "staff",
       "address": "（事務所等）",
       "date_of_birth": "1980-01-01",
+      "experience_years": 12,
+      "can_supervise_new_staff": true,
+      "requires_supervision": false,
+      "contract_work_ratio": 100,
+      "max_consecutive_workdays": 5,
       "created_at": "2024-09-23T10:00:00Z",
       "updated_at": "2024-09-23T10:00:00Z"
     }
@@ -43,6 +58,11 @@
       "role": "staff",
       "address": "（事務所等）",
       "date_of_birth": "1980-01-01",
+      "experience_years": 7,
+      "can_supervise_new_staff": false,
+      "requires_supervision": false,
+      "contract_work_ratio": 100,
+      "max_consecutive_workdays": 5,
       "created_at": "2024-09-23T10:00:00Z",
       "updated_at": "2024-09-23T10:00:00Z"
     }
@@ -55,6 +75,11 @@
       "role": "staff",
       "address": "大阪府大阪市北区梅田1丁目1-1",
       "date_of_birth": "1980-01-01",
+      "experience_years": 3,
+      "can_supervise_new_staff": false,
+      "requires_supervision": false,
+      "contract_work_ratio": 100,
+      "max_consecutive_workdays": 5,
       "created_at": "2024-09-23T10:00:00Z",
       "updated_at": "2024-09-23T10:00:00Z"
     }
@@ -175,6 +200,23 @@
       "role": "patient",
       "address": "（未登録）",
       "date_of_birth": "1990-01-01",
+      "created_at": "2024-09-23T10:00:00Z",
+      "updated_at": "2024-09-23T10:00:00Z"
+    }
+  },
+  {
+    "model": "hospital.UserAttribute",
+    "pk": 16,
+    "fields": {
+      "user": 24,
+      "role": "staff",
+      "address": "（事務所等）",
+      "date_of_birth": null,
+      "experience_years": 0,
+      "can_supervise_new_staff": false,
+      "requires_supervision": true,
+      "contract_work_ratio": 100,
+      "max_consecutive_workdays": 5,
       "created_at": "2024-09-23T10:00:00Z",
       "updated_at": "2024-09-23T10:00:00Z"
     }

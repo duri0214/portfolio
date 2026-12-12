@@ -19,26 +19,59 @@
             2週目の木曜を水曜に替える場合は、各メンバーの木曜を×、水曜を○にします。
         </p>
     </div>
-    <div class="d-flex flex-wrap align-items-center gap-2">
-        <form method="get"
-              action="{% url 'hsp:index' %}"
-              class="d-flex flex-nowrap align-items-center gap-2">
-            <input type="hidden" name="tab" value="schedule">
-            <input type="month"
-                   name="month"
-                   class="form-control"
-                   value="{{ schedule_month }}"
-                   aria-label="勤務表の月">
-            <button type="submit" class="btn btn-outline-secondary text-nowrap">表示</button>
-        </form>
-        <a href="?tab=schedule&amp;month={{ previous_schedule_month }}"
-           class="btn btn-outline-secondary" aria-label="前月">前月</a>
-        <a href="?tab=schedule&amp;month={{ next_schedule_month }}"
-           class="btn btn-outline-secondary" aria-label="翌月">翌月</a>
-        <a href="{% url 'hsp:nurse_workday_schedule_create' %}?month={{ schedule_month }}"
-           class="btn btn-primary">勤務表を自動作成</a>
+    <div class="d-flex flex-column align-items-start align-items-xl-end gap-2">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <form method="get"
+                  action="{% url 'hsp:index' %}"
+                  class="d-flex flex-nowrap align-items-center gap-2">
+                <input type="hidden" name="tab" value="schedule">
+                <input type="month"
+                       name="month"
+                       class="form-control"
+                       value="{{ schedule_month }}"
+                       aria-label="勤務表の月">
+                <button type="submit" class="btn btn-outline-secondary text-nowrap">表示</button>
+            </form>
+            <a href="?tab=schedule&amp;month={{ previous_schedule_month }}"
+               class="btn btn-outline-secondary" aria-label="前月">前月</a>
+            <a href="?tab=schedule&amp;month={{ next_schedule_month }}"
+               class="btn btn-outline-secondary" aria-label="翌月">翌月</a>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            {% if request.user.is_superuser %}
+                <a href="{% url 'hsp:nurse_member_list' %}"
+                   class="btn btn-outline-primary">メンバー・勤務条件を管理</a>
+            {% else %}
+                <button type="button" class="btn btn-outline-primary"
+                        data-admin-required aria-disabled="true"
+                        title="管理者権限でログインすると利用できます。">
+                    メンバー・勤務条件を管理
+                </button>
+            {% endif %}
+            {% if nurse_count >= 2 %}
+                <a href="{% url 'hsp:nurse_workday_schedule_create' %}?month={{ schedule_month }}"
+                   class="btn btn-primary">勤務表を自動作成</a>
+            {% else %}
+                <div>
+                    <button type="button" class="btn btn-primary" disabled
+                            aria-describedby="nurse-generation-help">勤務表を自動作成</button>
+                    <div class="small text-muted" id="nurse-generation-help">
+                        {% if nurse_count == 0 %}
+                            先に看護師メンバーを2人以上登録してください。
+                        {% else %}
+                            自動作成には看護師メンバーが2人以上必要です。
+                        {% endif %}
+                    </div>
+                </div>
+            {% endif %}
+        </div>
     </div>
 </div>
+
+<div id="hospital-permission-feedback"
+     class="alert alert-warning d-none"
+     role="status"
+     aria-live="polite"></div>
 
 {% if messages %}
     {% for message in messages %}
@@ -58,17 +91,7 @@
     </span>
 </div>
 
-<div class="card border-0 bg-light mb-3">
-    <div class="card-body py-3">
-        <h3 class="h6">ナーススケジューリングの条件</h3>
-        <div class="font-monospace small">
-            <span class="me-3">x<sub>n,d</sub> ∈ {0, 1}</span>
-            <span class="me-3">Σ<sub>n</sub>x<sub>n,d</sub> = k</span>
-            <span class="me-3">休み希望：x<sub>n,d</sub> = 0</span>
-            <span>勤務希望を優先し、勤務回数の差を小さくする</span>
-        </div>
-    </div>
-</div>
+{% include "hospital/nurse_workday/_solver_policy.html" %}
 
 {% if schedule_rows %}
     <form method="post" action="{% url 'hsp:nurse_workday_preference_toggle' %}">
@@ -112,7 +135,22 @@
         </div>
     </form>
 {% else %}
-    <div class="alert alert-info mb-0">勤務表に表示するスタッフがいません。</div>
+    <div class="alert alert-info mb-0">
+        <p class="mb-2">
+            {% if nurse_count == 0 %}
+                看護師メンバーはまだ登録されていません。自動作成ではメンバーを追加しないため、先に登録してください。
+            {% else %}
+                看護師メンバーが {{ nurse_count }} 人です。自動作成には2人以上の登録が必要です。
+            {% endif %}
+        </p>
+        {% if request.user.is_superuser %}
+            <a href="{% url 'hsp:nurse_member_list' %}" class="btn btn-primary btn-sm">
+                メンバーを登録・管理
+            </a>
+        {% else %}
+            <p class="small mb-0">メンバーの登録・勤務条件の変更には管理者権限が必要です。</p>
+        {% endif %}
+    </div>
 {% endif %}
 
 <details class="mt-4">

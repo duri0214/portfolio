@@ -1,1 +1,1 @@
-# Register your models here.
+"""病院アプリのモデルはDjango管理画面に登録せず、アプリ内の画面で管理する。"""

@@ -1,4 +1,5 @@
 from django.contrib.auth.models import User
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
 
@@ -69,8 +70,13 @@ class UserAttribute(models.Model):
         - user (OneToOneField): ユーザ
         - role (CharField): ロール (STAFF/PATIENT)
         - address (TextField): 住所
-        - date_of_birth (DateField): 生年月日
+        - date_of_birth (DateField | None): 生年月日。病院スタッフには不要
         - remark (TextField): 備考
+        - experience_years (PositiveSmallIntegerField): 看護師経験年数
+        - can_supervise_new_staff (BooleanField): 新人の指導可否
+        - requires_supervision (BooleanField): 勤務時の指導者要否
+        - contract_work_ratio (PositiveSmallIntegerField): 契約稼働率
+        - max_consecutive_workdays (PositiveSmallIntegerField): 連続勤務上限
         - created_at (DateTimeField): 作成日時
         - updated_at (DateTimeField): 更新日時
     """
@@ -97,8 +103,32 @@ class UserAttribute(models.Model):
         verbose_name="ロール",
     )
     address = models.TextField(verbose_name="住所")
-    date_of_birth = models.DateField(verbose_name="生年月日")
+    date_of_birth = models.DateField(verbose_name="生年月日", null=True)
     remark = models.TextField(verbose_name="備考", null=True, blank=True)
+    experience_years = models.PositiveSmallIntegerField(
+        verbose_name="看護師経験年数",
+        default=0,
+        help_text="勤務表で経験者数を指定するときに使用します。資格や指導能力は別項目で管理します。",
+    )
+    can_supervise_new_staff = models.BooleanField(
+        verbose_name="新人の指導が可能",
+        default=False,
+    )
+    requires_supervision = models.BooleanField(
+        verbose_name="勤務時に指導者が必要",
+        default=False,
+    )
+    contract_work_ratio = models.PositiveSmallIntegerField(
+        verbose_name="契約稼働率 (%)",
+        default=100,
+        validators=[MinValueValidator(0), MaxValueValidator(100)],
+        help_text="勤務可能量の比率です。勤務実績の稼働率ではありません。",
+    )
+    max_consecutive_workdays = models.PositiveSmallIntegerField(
+        verbose_name="連続勤務上限（日）",
+        default=5,
+        validators=[MinValueValidator(1), MaxValueValidator(31)],
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True, null=True)
 
