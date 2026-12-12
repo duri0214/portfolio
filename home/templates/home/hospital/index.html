@@ -5,11 +5,12 @@
     <div class="container">
         <article class="my-5">
             <header>
-                <h1 class="display-4 text-center">不在者投票事務用の転記ツール</h1>
-                <p class="text-muted text-center">2015年当時、友人の残業時間を減らすために作成されたツール</p>
-                <div class="d-flex justify-content-center gap-2 my-4">
+                <h1 class="display-4 text-center">病院事務Webアプリ</h1>
+                <p class="text-muted text-center">不在者投票事務とナーススケジューリング</p>
+                <div class="d-flex flex-wrap justify-content-center gap-2 my-4">
                     <a href="{% url 'home:index' %}" class="btn btn-outline-secondary">一覧に戻る</a>
                     <a href="{{ catalog.app_url }}" class="btn btn-primary">{{ catalog.app_label }}を開く</a>
+                    <a href="{% url 'hsp:index' %}?tab=schedule" class="btn btn-outline-primary">勤務表を開く</a>
                 </div>
             </header>
 
@@ -23,8 +24,26 @@
             <section class="py-3">
                 <h2>概要</h2>
                 <p>
-                    2015年に病院の事務作業の効率化を目的として作成されたツールです。友人の残業時間を減らすため、病棟別の不在者投票データを事務処理簿等に自動転記する仕組みを構築し、大幅な業務改善を実現しました。</p>
-                <p>成果物は6時間ほどで完成し、病院内でも注目されました。</p>
+                    病院で事務をしていた友人の作業を減らすため、2015年ごろに作ったExcel VBAツールが出発点です。病棟別の不在者投票データを整理し、名簿や事務処理簿へ転記する作業を自動化しました。最初の成果物は6時間ほどで形になり、現場の作業時間を減らすことができました。
+                </p>
+                <p>現在は、選挙事務を扱う画面に加え、希望入力から勤務表作成・個別調整までを扱うナーススケジューリング機能を持つDjangoアプリとして開発しています。</p>
+            </section>
+
+            <section class="py-3">
+                <h2>ナーススケジューリング</h2>
+                <p>
+                    メンバーごとの休み希望と勤務希望を月間グリッドに記録し、必要人数や勤務条件を守って勤務予定を自動作成します。作成した後も、勤務予定を個別に変更できます。
+                </p>
+                <p>
+                    自動作成では、休み希望や必要人数、経験者数、指導者の配置、連続勤務上限を必ず守り、勤務希望、契約稼働率に応じた勤務目標、土日勤務の負担の順で調整します。
+                </p>
+                <div class="text-center my-4">
+                    <img src="{% static 'hospital/images/nurse-schedule-sample.png' %}"
+                         alt="サンプル看護師5名の休み希望、勤務希望、確定勤務を示すナーススケジューリング画面"
+                         class="img-fluid rounded shadow">
+                    <p class="small text-muted mt-2">サンプルデータで作成したナーススケジューリング結果</p>
+                </div>
+                <a href="{% url 'hsp:index' %}?tab=schedule" class="btn btn-outline-primary">勤務表を確認する</a>
             </section>
 
             <section class="py-3">
@@ -32,7 +51,7 @@
                 <ul>
                     <li><a href="https://qiita.com/YoshitakaOkada/items/8100db539b0359aa8641" target="_blank">【ExcelVBA】病院事務を改善したときのメモ</a>
                     </li>
-                    <li><a href="https://qiita.com/YoshitakaOkada/items/6e33c54cb7def867482a" target="_blank">昔つくった病院事務VBAのWeb版をつくろう！</a>
+                    <li><a href="https://qiita.com/YoshitakaOkada/items/6e33c54cb7def867482a" target="_blank">病院事務Web版の記事（Qiita）</a>
                     </li>
                 </ul>
             </section>
@@ -107,9 +126,9 @@
             <section class="py-3">
                 <h2>成果</h2>
                 <ul>
-                    <li>病棟別リストを効率よく処理する仕組みを実現</li>
-                    <li>転記作業を自動化し、作業時間を削減</li>
-                    <li>病院で話題となり、他業務でも応用の可能性が示されました</li>
+                    <li>病棟別の不在者投票データから帳票を出力</li>
+                    <li>ナーススケジューリングの希望入力を月間グリッドで管理</li>
+                    <li>必要人数と勤務条件を守る自動割当と、作成後の個別調整</li>
                 </ul>
             </section>
         </article>
