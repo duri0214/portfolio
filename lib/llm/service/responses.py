@@ -1,15 +1,27 @@
 from pathlib import Path
-from typing import Any
+from typing import Any, NotRequired, TypedDict
 
 from dotenv import load_dotenv
 from openai import OpenAI
 
 from lib.llm.service.base import LlmService
 from lib.llm.valueobject.completion import ChatResult
-from lib.llm.valueobject.config import OpenAIResponsesConfig
+from lib.llm.valueobject.config import OpenAIResponsesConfig, OpenAiModel
 
 LLM_BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(LLM_BASE_DIR / ".env")
+
+
+class ResponsesRequestParams(TypedDict):
+    """Responses APIへ送るリクエストの転送形式。"""
+
+    model: OpenAiModel
+    instructions: str
+    input: str | list[dict[str, Any]]
+    max_output_tokens: int
+    store: bool
+    reasoning: NotRequired[dict[str, Any]]
+    text: NotRequired[dict[str, Any]]
 
 
 class LlmResponsesService(LlmService):
@@ -32,7 +44,7 @@ class LlmResponsesService(LlmService):
         text: dict[str, Any] | None = None,
         store: bool = False,
     ) -> ChatResult:
-        request: dict[str, Any] = {
+        request: ResponsesRequestParams = {
             "model": self.config.model,
             "instructions": instructions,
             "input": input,
