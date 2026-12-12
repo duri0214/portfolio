@@ -14,7 +14,7 @@
 }
 
 .forest-survey-error-shake {
-    animation: forest-survey-error-shake 0.75s ease-in-out 3;
+    animation: forest-survey-error-shake 0.375s ease-in-out 1;
 }
 
 @keyframes forest-survey-error-shake {
@@ -23,13 +23,11 @@
         transform: translateX(0);
     }
 
-    20%,
-    60% {
+    25% {
         transform: translateX(-8px);
     }
 
-    40%,
-    80% {
+    75% {
         transform: translateX(8px);
     }
 }
