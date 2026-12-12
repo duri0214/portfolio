@@ -1,5 +1,9 @@
 {% extends "soil_analysis/base.html" %}
-{% load humanize %}
+{% load humanize static %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'soil_analysis/css/forest_management_survey/form.css' %}">
+{% endblock %}
 
 {% block content %}
     <div class="container mt-4 mb-5">
@@ -32,12 +36,24 @@
                             <label class="form-label" for="{{ upload_form.document.id_for_label }}">{{ upload_form.document.label }}</label>
                             {{ upload_form.document }}
                             <div class="form-text">{{ upload_form.document.help_text }}</div>
-                            {{ upload_form.document.errors }}
+                            {% if upload_form.document.errors %}
+                                <div class="forest-survey-validation-errors" role="alert">
+                                    {% for error in upload_form.document.errors %}
+                                        <span class="forest-survey-validation-error">{{ error }}</span>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
                         </div>
                         <div class="form-check mb-3">
                             {{ upload_form.external_ai_consent }}
                             <label class="form-check-label" for="{{ upload_form.external_ai_consent.id_for_label }}">{{ upload_form.external_ai_consent.label }}</label>
-                            {{ upload_form.external_ai_consent.errors }}
+                            {% if upload_form.external_ai_consent.errors %}
+                                <div class="forest-survey-validation-errors" role="alert">
+                                    {% for error in upload_form.external_ai_consent.errors %}
+                                        <span class="forest-survey-validation-error">{{ error }}</span>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
                         </div>
                         <button class="btn btn-outline-primary" type="submit">同意して AI で候補を作成</button>
                     </form>
