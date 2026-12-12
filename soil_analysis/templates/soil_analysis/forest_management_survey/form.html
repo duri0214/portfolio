@@ -2,7 +2,7 @@
 {% load humanize static %}
 
 {% block extra_css %}
-    <link rel="stylesheet" href="{% static 'soil_analysis/css/forest_management_survey/form.css' %}">
+    <link rel="stylesheet" href="{% static 'soil_analysis/css/forest_management_survey/form.css' %}?v=2">
 {% endblock %}
 
 {% block content %}
@@ -55,7 +55,7 @@
                                 </div>
                             {% endif %}
                         </div>
-                        <button class="btn btn-outline-primary" type="submit">同意して AI で候補を作成</button>
+                        <button class="btn btn-outline-primary{% if upload_form.errors %} forest-survey-error-shake{% endif %}" type="submit">同意して AI で候補を作成</button>
                     </form>
                 </div>
             </section>

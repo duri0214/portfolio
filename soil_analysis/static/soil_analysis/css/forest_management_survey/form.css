@@ -6,17 +6,36 @@
 }
 
 .forest-survey-validation-error {
-    display: inline-flex;
-    align-items: center;
-    max-width: 100%;
-    padding: 0.125rem 0.5rem;
-    border: 1px solid #fecdca;
-    border-radius: 0.375rem;
-    background-color: #fef3f2;
     color: #b42318;
     font-family: var(--bs-font-monospace);
     font-size: 0.875rem;
     font-weight: 600;
     line-height: 1.5;
-    overflow-wrap: anywhere;
+}
+
+.forest-survey-error-shake {
+    animation: forest-survey-error-shake 0.55s ease-in-out 2;
+}
+
+@keyframes forest-survey-error-shake {
+    0%,
+    100% {
+        transform: translateX(0);
+    }
+
+    20%,
+    60% {
+        transform: translateX(-5px);
+    }
+
+    40%,
+    80% {
+        transform: translateX(5px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .forest-survey-error-shake {
+        animation: none;
+    }
 }
