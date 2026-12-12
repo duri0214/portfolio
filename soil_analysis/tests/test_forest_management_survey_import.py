@@ -255,13 +255,13 @@ class ForestSurveyExtractionServiceTests(SimpleTestCase):
             document_bytes=b"%PDF-test", content_type="application/pdf"
         )
 
-        request = service.retrieve_answer.call_args.kwargs
-        uploaded_file = request["input"][0]["content"][1]
+        request = service.retrieve_answer.call_args.args[0]
+        uploaded_file = request.input[0]["content"][1]
         self.assertEqual(uploaded_file["type"], "input_file")
         self.assertTrue(
             uploaded_file["file_data"].startswith("data:application/pdf;base64,")
         )
-        self.assertFalse(request["store"])
+        self.assertFalse(request.store)
         self.assertEqual(candidate.issued_on.value, "2026年4月1日")
         self.assertEqual(candidate.name.value, "2026年度調査")
 
@@ -303,7 +303,8 @@ class ForestSurveyExtractionServiceTests(SimpleTestCase):
             document_bytes=b"png-bytes", content_type="image/png"
         )
 
-        image_input = service.retrieve_answer.call_args.kwargs["input"][0]["content"][1]
+        request = service.retrieve_answer.call_args.args[0]
+        image_input = request.input[0]["content"][1]
         self.assertEqual(image_input["type"], "input_image")
         self.assertTrue(image_input["image_url"].startswith("data:image/png;base64,"))
 

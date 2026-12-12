@@ -10,6 +10,7 @@ from openai import OpenAIError
 
 from lib.llm.service.responses import LlmResponsesService
 from lib.llm.valueobject.config import ModelDefaults, OpenAIResponsesConfig
+from lib.llm.valueobject.responses import ResponsesRequest
 from soil_analysis.domain.valueobject.forest_management_survey_import import (
     ForestSurveyExtractionCandidate,
     LandRegistryMatchCandidate,
@@ -147,17 +148,19 @@ class ForestManagementSurveyExtractionService:
                     max_retries=1,
                 )
             ).retrieve_answer(
-                instructions=self.INSTRUCTIONS,
-                input=[{"role": "user", "content": content}],
-                text={
-                    "format": {
-                        "type": "json_schema",
-                        "name": "forest_management_survey_extraction",
-                        "strict": True,
-                        "schema": EXTRACTION_SCHEMA,
-                    }
-                },
-                store=False,
+                ResponsesRequest(
+                    instructions=self.INSTRUCTIONS,
+                    input=[{"role": "user", "content": content}],
+                    text={
+                        "format": {
+                            "type": "json_schema",
+                            "name": "forest_management_survey_extraction",
+                            "strict": True,
+                            "schema": EXTRACTION_SCHEMA,
+                        }
+                    },
+                    store=False,
+                )
             )
         except OpenAIError as error:
             raise SurveyDocumentAnalysisError("AI 解析に失敗しました。") from error
