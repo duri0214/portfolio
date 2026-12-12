@@ -12,8 +12,7 @@ from django.views.generic import CreateView, ListView, UpdateView
 from soil_analysis.domain.service.forest_management_survey_import import (
     ForestManagementSurveyExtractionService,
     SurveyDocumentAnalysisError,
-    normalize_four_digit_date,
-    normalize_date_candidate_for_manual_apply,
+    normalize_date_candidate,
     suggest_parcel_matches,
 )
 from soil_analysis.domain.valueobject.forest_management_survey_import import (
@@ -202,14 +201,19 @@ class ForestManagementSurveyCreateView(
             upload_form.add_error(None, str(error))
             return self._render_extraction_form(upload_form)
 
+        date_candidates = {
+            "issued_on": extraction.issued_on,
+            "response_deadline": extraction.response_deadline,
+        }
+        normalized_dates = {
+            name: normalize_date_candidate(candidate.value)
+            for name, candidate in date_candidates.items()
+        }
         survey_form = self.form_class(
             initial={
                 "name": extraction.name.value or "",
                 "issuer": extraction.issuer.value or "",
-                "issued_on": normalize_four_digit_date(extraction.issued_on.value),
-                "response_deadline": normalize_four_digit_date(
-                    extraction.response_deadline.value
-                ),
+                **normalized_dates,
                 "target_lands": [],
             }
         )
@@ -248,36 +252,26 @@ class ForestManagementSurveyCreateView(
             }
             for suggestion in suggestions
         ]
-        extraction_review = [
-            {"label": "調査名", "candidate": extraction.name},
-            {"label": "発行元", "candidate": extraction.issuer},
-            {
-                "label": "発行日",
-                "candidate": extraction.issued_on,
-                "normalized": normalize_four_digit_date(extraction.issued_on.value),
-                "apply_value": normalize_date_candidate_for_manual_apply(
-                    extraction.issued_on.value
-                ),
-                "field_name": "issued_on",
-                "is_date": True,
-            },
-            {
-                "label": "回答期限",
-                "candidate": extraction.response_deadline,
-                "normalized": normalize_four_digit_date(
-                    extraction.response_deadline.value
-                ),
-                "apply_value": normalize_date_candidate_for_manual_apply(
-                    extraction.response_deadline.value
-                ),
-                "field_name": "response_deadline",
-                "is_date": True,
-            },
-        ]
+        field_candidates = {
+            "name": extraction.name,
+            "issuer": extraction.issuer,
+            **date_candidates,
+        }
+        ai_field_suggestions = {
+            name: {
+                "value": candidate.value,
+                "confidence": candidate.confidence,
+                "evidence": candidate.evidence,
+                "needs_review": candidate.needs_review
+                or (name in normalized_dates and not normalized_dates[name]),
+                "normalized": normalized_dates.get(name),
+            }
+            for name, candidate in field_candidates.items()
+        }
         context = self.get_context_data(
             form=survey_form,
             upload_form=ForestSurveyDocumentUploadForm(),
-            extraction_review=extraction_review,
+            ai_field_suggestions=ai_field_suggestions,
             suggested_parcels=suggested_parcels,
         )
         return self.render_to_response(context)

@@ -2,7 +2,7 @@
 {% load humanize static %}
 
 {% block extra_css %}
-    <link rel="stylesheet" href="{% static 'soil_analysis/css/forest_management_survey/form.css' %}?v=4">
+    <link rel="stylesheet" href="{% static 'soil_analysis/css/forest_management_survey/form.css' %}?v=5">
 {% endblock %}
 
 {% block content %}
@@ -61,73 +61,17 @@
             </section>
         {% endif %}
 
-        {% if extraction_review %}
-            <section class="card border-warning shadow-sm mb-4" aria-labelledby="extraction-review-heading">
+        {% if ai_field_suggestions %}
+            <section class="card border-0 shadow-sm mb-4" aria-labelledby="parcel-suggestions-heading">
                 <div class="card-body">
-                    <h2 id="extraction-review-heading" class="h5">AI の読み取り結果を確認してください</h2>
-                    <p class="text-warning-emphasis">AI は入力補助です。候補はまだ保存されていません。下の項目を確認・修正し、登録ボタンを押したときだけ調査が保存されます。</p>
-                    <div class="table-responsive">
-                        <table class="table table-sm align-middle">
-                            <thead>
-                                <tr>
-                                    <th scope="col">項目</th>
-                                    <th scope="col">読み取り候補</th>
-                                    <th scope="col">信頼度</th>
-                                    <th scope="col">根拠</th>
-                                    <th scope="col">確認</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {% for item in extraction_review %}
-                                    <tr>
-                                        <th scope="row">{{ item.label }}</th>
-                                        <td>
-                                            {{ item.candidate.value|default:"読み取れません" }}
-                                            {% if item.is_date %}
-                                                {% if item.normalized %}
-                                                    <div class="small text-muted">登録候補: {{ item.normalized }}</div>
-                                                {% elif item.apply_value %}
-                                                    <div class="small text-warning-emphasis">自動入力せず確認待ちです。反映すると {{ item.apply_value }} になります。</div>
-                                                {% else %}
-                                                    <div class="small text-warning-emphasis">日付を確定できません。日付欄に入力してください。</div>
-                                                {% endif %}
-                                            {% endif %}
-                                        </td>
-                                        <td>{{ item.candidate.confidence|floatformat:2 }}</td>
-                                        <td>{{ item.candidate.evidence|default:"根拠なし" }}</td>
-                                        <td>
-                                            {% if item.candidate.needs_review or item.is_date and not item.normalized %}
-                                                <span class="badge text-bg-warning">要確認</span>
-                                            {% else %}
-                                                <span class="badge text-bg-secondary">確認してください</span>
-                                            {% endif %}
-                                            {% if item.is_date and item.apply_value %}
-                                                <button class="btn btn-sm btn-outline-primary ms-1 survey-date-candidate-apply"
-                                                        type="button"
-                                                        data-field-name="{{ item.field_name }}"
-                                                        data-date-value="{{ item.apply_value }}"
-                                                        data-date-label="{{ item.label }}"
-                                                        aria-controls="id_{{ item.field_name }}">
-                                                    反映
-                                                </button>
-                                            {% endif %}
-                                        </td>
-                                    </tr>
-                                {% endfor %}
-                            </tbody>
-                        </table>
-                    </div>
-                    <p id="date-candidate-apply-status" class="visually-hidden" aria-live="polite"></p>
-
-                    <h3 class="h6 mt-4">別紙の対象筆候補</h3>
+                    <h2 id="parcel-suggestions-heading" class="h6 mb-3">AI が抽出した対象筆候補</h2>
                     {% for suggestion in suggested_parcels %}
                         <div class="border rounded p-3 mb-2">
                             <p class="mb-1">
                                 <strong>{{ suggestion.candidate.parcel_reference|default:"地番未確認" }}</strong>
                                 {% if suggestion.candidate.address_hint %}（{{ suggestion.candidate.address_hint }}）{% endif %}
                             </p>
-                            <p class="small mb-1">面積: {{ suggestion.candidate.area_text|default:"記載なし" }} / 信頼度: {{ suggestion.candidate.confidence|floatformat:2 }}</p>
-                            {% if suggestion.candidate.evidence %}<p class="small text-muted mb-1">根拠: {{ suggestion.candidate.evidence }}</p>{% endif %}
+                            <p class="small mb-1">面積: {{ suggestion.candidate.area_text|default:"記載なし" }}</p>
                             <p class="small mb-1">{{ suggestion.message }}</p>
                             {% if suggestion.land_candidates %}
                                 <ul class="small mb-0">
@@ -145,7 +89,7 @@
                             {% endif %}
                         </div>
                     {% empty %}
-                        <p class="small text-muted">別紙から対象筆を抽出できませんでした。下の全筆一覧から選択してください。</p>
+                        <p class="small text-muted mb-0">別紙から対象筆を抽出できませんでした。下の全筆一覧から選択してください。</p>
                     {% endfor %}
                 </div>
             </section>
@@ -161,25 +105,63 @@
                     <h2 id="survey-information-heading" class="h5 mb-3">調査基本情報</h2>
                     <div class="row g-3">
                         <div class="col-12 col-lg-6">
-                            <label class="form-label" for="{{ form.name.id_for_label }}">{{ form.name.label }}</label>
+                            <label class="form-label" for="{{ form.name.id_for_label }}">
+                                {{ form.name.label }}
+                                {% if ai_field_suggestions.name.value %}
+                                    <span class="badge rounded-pill {% if ai_field_suggestions.name.needs_review %}text-bg-warning{% else %}text-bg-success{% endif %}"
+                                          title="信頼度 {{ ai_field_suggestions.name.confidence|floatformat:2 }}{% if ai_field_suggestions.name.evidence %} / 根拠: {{ ai_field_suggestions.name.evidence }}{% endif %}">
+                                        {% if ai_field_suggestions.name.needs_review %}AI候補{% else %}✓ AI入力{% endif %}
+                                    </span>
+                                {% endif %}
+                            </label>
                             {{ form.name }}
                             {{ form.name.errors }}
                         </div>
                         <div class="col-12 col-lg-6">
-                            <label class="form-label" for="{{ form.issuer.id_for_label }}">{{ form.issuer.label }}</label>
+                            <label class="form-label" for="{{ form.issuer.id_for_label }}">
+                                {{ form.issuer.label }}
+                                {% if ai_field_suggestions.issuer.value %}
+                                    <span class="badge rounded-pill {% if ai_field_suggestions.issuer.needs_review %}text-bg-warning{% else %}text-bg-success{% endif %}"
+                                          title="信頼度 {{ ai_field_suggestions.issuer.confidence|floatformat:2 }}{% if ai_field_suggestions.issuer.evidence %} / 根拠: {{ ai_field_suggestions.issuer.evidence }}{% endif %}">
+                                        {% if ai_field_suggestions.issuer.needs_review %}AI候補{% else %}✓ AI入力{% endif %}
+                                    </span>
+                                {% endif %}
+                            </label>
                             {{ form.issuer }}
                             {{ form.issuer.errors }}
                         </div>
                         <div class="col-12 col-md-6">
-                            <label class="form-label" for="{{ form.issued_on.id_for_label }}">{{ form.issued_on.label }}</label>
+                            <label class="form-label" for="{{ form.issued_on.id_for_label }}">
+                                {{ form.issued_on.label }}
+                                {% if ai_field_suggestions.issued_on.value %}
+                                    <span class="badge rounded-pill {% if ai_field_suggestions.issued_on.needs_review %}text-bg-warning{% else %}text-bg-success{% endif %}"
+                                          title="信頼度 {{ ai_field_suggestions.issued_on.confidence|floatformat:2 }}{% if ai_field_suggestions.issued_on.evidence %} / 根拠: {{ ai_field_suggestions.issued_on.evidence }}{% endif %}">
+                                        {% if ai_field_suggestions.issued_on.needs_review %}AI候補{% else %}✓ AI入力{% endif %}
+                                    </span>
+                                {% endif %}
+                            </label>
                             {{ form.issued_on }}
                             <div class="form-text">年4桁の YYYY-MM-DD 形式。</div>
+                            {% if ai_field_suggestions.issued_on.value and not ai_field_suggestions.issued_on.normalized %}
+                                <div class="form-text text-warning-emphasis">AI候補「{{ ai_field_suggestions.issued_on.value }}」を日付に変換できませんでした。日付を入力してください。</div>
+                            {% endif %}
                             {{ form.issued_on.errors }}
                         </div>
                         <div class="col-12 col-md-6">
-                            <label class="form-label" for="{{ form.response_deadline.id_for_label }}">{{ form.response_deadline.label }}</label>
+                            <label class="form-label" for="{{ form.response_deadline.id_for_label }}">
+                                {{ form.response_deadline.label }}
+                                {% if ai_field_suggestions.response_deadline.value %}
+                                    <span class="badge rounded-pill {% if ai_field_suggestions.response_deadline.needs_review %}text-bg-warning{% else %}text-bg-success{% endif %}"
+                                          title="信頼度 {{ ai_field_suggestions.response_deadline.confidence|floatformat:2 }}{% if ai_field_suggestions.response_deadline.evidence %} / 根拠: {{ ai_field_suggestions.response_deadline.evidence }}{% endif %}">
+                                        {% if ai_field_suggestions.response_deadline.needs_review %}AI候補{% else %}✓ AI入力{% endif %}
+                                    </span>
+                                {% endif %}
+                            </label>
                             {{ form.response_deadline }}
                             <div class="form-text">年4桁の YYYY-MM-DD 形式。</div>
+                            {% if ai_field_suggestions.response_deadline.value and not ai_field_suggestions.response_deadline.normalized %}
+                                <div class="form-text text-warning-emphasis">AI候補「{{ ai_field_suggestions.response_deadline.value }}」を日付に変換できませんでした。日付を入力してください。</div>
+                            {% endif %}
                             {{ form.response_deadline.errors }}
                         </div>
                     </div>
@@ -282,24 +264,6 @@
             const ratioBar = document.getElementById("target-ratio-bar");
             const progress = ratioBar.parentElement;
             const formatArea = value => new Intl.NumberFormat("ja-JP").format(value);
-            const dateApplyStatus = document.getElementById("date-candidate-apply-status");
-
-            document.querySelectorAll(".survey-date-candidate-apply").forEach(button => {
-                button.addEventListener("click", () => {
-                    const field = document.querySelector(
-                        `[name="${button.dataset.fieldName}"]`
-                    );
-                    if (!field) return;
-
-                    field.value = button.dataset.dateValue;
-                    field.dispatchEvent(new Event("input", { bubbles: true }));
-                    field.dispatchEvent(new Event("change", { bubbles: true }));
-                    button.textContent = "反映済み";
-                    dateApplyStatus.textContent =
-                        `${button.dataset.dateLabel}欄に候補を反映しました。入力内容を確認してください。`;
-                });
-            });
-
             const updateSelection = () => {
                 let count = 0;
                 let registeredArea = 0;

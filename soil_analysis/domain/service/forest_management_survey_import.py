@@ -288,11 +288,11 @@ def normalize_four_digit_date(value: str | None) -> str | None:
         return None
 
 
-def normalize_date_candidate_for_manual_apply(value: str | None) -> str | None:
-    """人が反映ボタンを押す候補日を YYYY-MM-DD にします。
+def normalize_date_candidate(value: str | None) -> str | None:
+    """明示された日付候補を YYYY-MM-DD に正規化します。
 
-    自動入力には使わず、4桁年の日付か、令和・平成・昭和の年月日が明示された
-    候補だけをフォームへ反映できるようにします。
+    西暦または令和・平成・昭和の日付が一つだけ特定できる場合に正規化します。
+    日付の後ろに「まで」などの文言が付いていても、日付部分が一意なら扱います。
 
     Args:
         value: 資料から抽出した日付候補。
@@ -307,14 +307,17 @@ def normalize_date_candidate_for_manual_apply(value: str | None) -> str | None:
         return None
 
     normalized = unicodedata.normalize("NFKC", value).strip()
-    match = re.fullmatch(
-        r"(?P<era>令和|平成|昭和)\s*"
-        r"(?P<year>元|\d{1,2})\s*年\s*"
-        r"(?P<month>\d{1,2})\s*月\s*(?P<day>\d{1,2})\s*日",
-        normalized,
+    matches = list(
+        re.finditer(
+            r"(?P<era>令和|平成|昭和)\s*"
+            r"(?P<year>元|\d{1,2})\s*年\s*"
+            r"(?P<month>\d{1,2})\s*月\s*(?P<day>\d{1,2})\s*日",
+            normalized,
+        )
     )
-    if not match:
+    if len(matches) != 1:
         return None
+    match = matches[0]
 
     era_data = {
         "令和": (2018, date(2019, 5, 1), None),
