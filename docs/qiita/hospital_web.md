@@ -1,9 +1,5 @@
----
-title: 昔つくった病院事務VBAのWeb版をつくろう！
-tags: Django 帳票 選挙 病院 事務作業の効率化
-author: YoshitakaOkada
-slide: false
----
+#昔つくった病院事務VBAのWeb版をつくろう！
+
 ## はじめに
 https://qiita.com/YoshitakaOkada/items/8100db539b0359aa8641
 
