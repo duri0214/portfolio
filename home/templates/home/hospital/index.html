@@ -6,7 +6,7 @@
         <article class="my-5">
             <header>
                 <h1 class="display-4 text-center">病院事務Webアプリ</h1>
-                <p class="text-muted text-center">不在者投票事務とナースの月間勤務表</p>
+                <p class="text-muted text-center">不在者投票事務とナーススケジューリング</p>
                 <div class="d-flex flex-wrap justify-content-center gap-2 my-4">
                     <a href="{% url 'home:index' %}" class="btn btn-outline-secondary">一覧に戻る</a>
                     <a href="{{ catalog.app_url }}" class="btn btn-primary">{{ catalog.app_label }}を開く</a>
@@ -26,11 +26,11 @@
                 <p>
                     病院で事務をしていた友人の作業を減らすため、2015年ごろに作ったExcel VBAツールが出発点です。病棟別の不在者投票データを整理し、名簿や事務処理簿へ転記する作業を自動化しました。最初の成果物は6時間ほどで形になり、現場の作業時間を減らすことができました。
                 </p>
-                <p>現在は、選挙事務を扱う画面に加えて、ナースの希望記録と月間勤務表を作成する画面を持つDjangoアプリとして開発しています。</p>
+                <p>現在は、選挙事務を扱う画面に加え、希望入力から勤務表作成・個別調整までを扱うナーススケジューリング機能を持つDjangoアプリとして開発しています。</p>
             </section>
 
             <section class="py-3">
-                <h2>ナースの月間勤務表</h2>
+                <h2>ナーススケジューリング</h2>
                 <p>
                     メンバーごとの休み希望と勤務希望を月間グリッドに記録し、必要人数や勤務条件を守って勤務予定を自動作成します。作成した後も、勤務予定を個別に変更できます。
                 </p>
@@ -39,9 +39,9 @@
                 </p>
                 <div class="text-center my-4">
                     <img src="{% static 'hospital/images/nurse-schedule-sample.png' %}"
-                         alt="サンプル看護師5名の休み希望、勤務希望、確定勤務を示した月間勤務表"
+                         alt="サンプル看護師5名の休み希望、勤務希望、確定勤務を示すナーススケジューリング画面"
                          class="img-fluid rounded shadow">
-                    <p class="small text-muted mt-2">サンプルデータで表示した月間勤務表</p>
+                    <p class="small text-muted mt-2">サンプルデータで作成したナーススケジューリング結果</p>
                 </div>
                 <a href="{% url 'hsp:index' %}?tab=schedule" class="btn btn-outline-primary">勤務表を確認する</a>
             </section>
@@ -127,7 +127,7 @@
                 <h2>成果</h2>
                 <ul>
                     <li>病棟別の不在者投票データから帳票を出力</li>
-                    <li>ナースの勤務希望を月間グリッドに記録</li>
+                    <li>ナーススケジューリングの希望入力を月間グリッドで管理</li>
                     <li>必要人数と勤務条件を守る自動割当と、作成後の個別調整</li>
                 </ul>
             </section>
