@@ -608,7 +608,7 @@ class ForestSurveyDocumentUploadForm(forms.Form):
         ),
     )
     external_ai_consent = forms.BooleanField(
-        label="このファイルを OpenAI API へ送信して解析することに同意します。",
+        label="外部 AI への送信と解析に同意します。",
         required=True,
         widget=forms.CheckboxInput(attrs={"class": "form-check-input"}),
     )
