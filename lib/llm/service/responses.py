@@ -40,7 +40,7 @@ class LlmResponsesService(LlmService):
             "store": store,
         }
         if self.config.reasoning_effort:
-            request["reasoning_effort"] = self.config.reasoning_effort
+            request["reasoning"] = {"effort": self.config.reasoning_effort}
         if text is not None:
             request["text"] = text
 
