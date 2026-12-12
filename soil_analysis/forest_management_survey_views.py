@@ -1,4 +1,5 @@
 import csv
+import logging
 
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.db.models import Sum
@@ -8,8 +9,22 @@ from django.urls import reverse
 from django.views import View
 from django.views.generic import CreateView, ListView, UpdateView
 
-from soil_analysis.forms import ForestManagementSurveyForm
+from soil_analysis.domain.service.forest_management_survey_import import (
+    ForestManagementSurveyExtractionService,
+    SurveyDocumentAnalysisError,
+    normalize_four_digit_date,
+    suggest_parcel_matches,
+)
+from soil_analysis.domain.valueobject.forest_management_survey_import import (
+    LandRegistryMatchCandidate,
+)
+from soil_analysis.forms import (
+    ForestManagementSurveyForm,
+    ForestSurveyDocumentUploadForm,
+)
 from soil_analysis.models import ForestManagementSurvey, RokunoheLandRegistry
+
+logger = logging.getLogger(__name__)
 
 
 class RokunoheLandRegistryListView(ListView):
@@ -156,6 +171,114 @@ class ForestManagementSurveyCreateView(
 
     form_class = ForestManagementSurveyForm
     template_name = "soil_analysis/forest_management_survey/form.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context.setdefault("upload_form", ForestSurveyDocumentUploadForm())
+        return context
+
+    def post(self, request, *args, **kwargs):
+        if request.POST.get("action") == "extract":
+            self.object = None
+            return self._extract_document(request)
+        return super().post(request, *args, **kwargs)
+
+    def _extract_document(self, request):
+        upload_form = ForestSurveyDocumentUploadForm(request.POST, request.FILES)
+        if not upload_form.is_valid():
+            return self._render_extraction_form(upload_form)
+
+        document = upload_form.cleaned_data["document"]
+        try:
+            extraction = ForestManagementSurveyExtractionService().extract_document(
+                document_bytes=document.read(),
+                content_type=upload_form.document_content_type,
+            )
+        except SurveyDocumentAnalysisError as error:
+            logger.warning(
+                "Forest survey document analysis failed: %s", type(error).__name__
+            )
+            upload_form.add_error(None, str(error))
+            return self._render_extraction_form(upload_form)
+
+        survey_form = self.form_class(
+            initial={
+                "name": extraction.name.value or "",
+                "issuer": extraction.issuer.value or "",
+                "issued_on": normalize_four_digit_date(extraction.issued_on.value),
+                "response_deadline": normalize_four_digit_date(
+                    extraction.response_deadline.value
+                ),
+                "target_lands": [],
+            }
+        )
+        lands = list(survey_form.fields["target_lands"].queryset)
+        suggestions = suggest_parcel_matches(
+            extraction.parcels,
+            [
+                LandRegistryMatchCandidate(
+                    land_id=land.pk,
+                    address=land.address,
+                    registered_area=land.registered_area,
+                    current_area=land.current_area,
+                )
+                for land in lands
+            ],
+        )
+        selected_land_ids = [
+            suggestion.selected_land_id
+            for suggestion in suggestions
+            if suggestion.selected_land_id is not None
+        ]
+        survey_form.initial["target_lands"] = selected_land_ids
+        land_by_id = {land.pk: land for land in lands}
+        suggested_parcels = [
+            {
+                "candidate": suggestion.candidate,
+                "message": suggestion.review_message,
+                "selected_land_id": suggestion.selected_land_id,
+                "land_candidates": [
+                    {
+                        "land": land_by_id[land_id],
+                        "area_conflict": land_id in suggestion.area_conflict_land_ids,
+                    }
+                    for land_id in suggestion.matching_land_ids
+                ],
+            }
+            for suggestion in suggestions
+        ]
+        extraction_review = [
+            {"label": "調査名", "candidate": extraction.name},
+            {"label": "発行元", "candidate": extraction.issuer},
+            {
+                "label": "発行日",
+                "candidate": extraction.issued_on,
+                "normalized": normalize_four_digit_date(extraction.issued_on.value),
+                "is_date": True,
+            },
+            {
+                "label": "回答期限",
+                "candidate": extraction.response_deadline,
+                "normalized": normalize_four_digit_date(
+                    extraction.response_deadline.value
+                ),
+                "is_date": True,
+            },
+        ]
+        context = self.get_context_data(
+            form=survey_form,
+            upload_form=ForestSurveyDocumentUploadForm(),
+            extraction_review=extraction_review,
+            suggested_parcels=suggested_parcels,
+        )
+        return self.render_to_response(context)
+
+    def _render_extraction_form(self, upload_form):
+        context = self.get_context_data(
+            form=self.form_class(),
+            upload_form=upload_form,
+        )
+        return self.render_to_response(context)
 
     def get_success_url(self) -> str:
         return f"{reverse('soil:rokunohe_land_registry')}?survey={self.object.pk}"

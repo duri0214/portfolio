@@ -1,10 +1,14 @@
+import io
 import re
+from pathlib import Path
 
 from django import forms
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.forms import ClearableFileInput
+from PIL import Image, UnidentifiedImageError
+from pypdf import PdfReader
 
 from soil_analysis.domain.valueobject.utm import (
     GeographicCoordinate,
@@ -584,6 +588,85 @@ class GeographicToUtmForm(forms.Form):
             raise forms.ValidationError(
                 "有効な緯度・経度を「緯度, 経度」の順に入力してください。"
             ) from error
+
+
+class ForestSurveyDocumentUploadForm(forms.Form):
+    """AI 入力補助へ送る通知ファイルと外部送信への同意を検証します。"""
+
+    MAX_DOCUMENT_BYTES = 15 * 1024 * 1024
+    MAX_PDF_PAGES = 30
+    MAX_IMAGE_PIXELS = 40_000_000
+
+    document = forms.FileField(
+        label="通知・別紙（JPEG、PNG、PDF）",
+        help_text="1ファイル、15 MB 以下。PDF は30ページ以下です。",
+        widget=forms.ClearableFileInput(
+            attrs={
+                "class": "form-control",
+                "accept": ".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf",
+            }
+        ),
+    )
+    external_ai_consent = forms.BooleanField(
+        label="このファイルを OpenAI API へ送信して解析することに同意します。",
+        required=True,
+        widget=forms.CheckboxInput(attrs={"class": "form-check-input"}),
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.document_content_type: str | None = None
+
+    def clean_document(self):
+        """許可した拡張子と実データが一致する画像・PDFだけを受け付けます。"""
+        document = self.cleaned_data["document"]
+        if document.size <= 0:
+            raise ValidationError("空のファイルは読み取れません。")
+        if document.size > self.MAX_DOCUMENT_BYTES:
+            raise ValidationError("ファイルは15 MB 以下にしてください。")
+
+        suffix = Path(document.name).suffix.lower()
+        content = document.read()
+        document.seek(0)
+        if suffix == ".pdf":
+            if b"%PDF-" not in content[:1024]:
+                raise ValidationError("PDF ファイルの内容を確認できません。")
+            try:
+                reader = PdfReader(io.BytesIO(content), strict=False)
+                if reader.is_encrypted:
+                    raise ValidationError("パスワード付き PDF は読み取れません。")
+                page_count = len(reader.pages)
+            except ValidationError:
+                raise
+            except Exception as error:
+                raise ValidationError("PDF を読み取れません。") from error
+            if page_count == 0:
+                raise ValidationError("ページのない PDF は読み取れません。")
+            if page_count > self.MAX_PDF_PAGES:
+                raise ValidationError("PDF は30ページ以下にしてください。")
+            self.document_content_type = "application/pdf"
+            return document
+
+        expected_formats = {".jpg": "JPEG", ".jpeg": "JPEG", ".png": "PNG"}
+        expected_format = expected_formats.get(suffix)
+        if expected_format is None:
+            raise ValidationError("JPEG、PNG、PDF のいずれかを選択してください。")
+        try:
+            with Image.open(io.BytesIO(content)) as image:
+                if image.format != expected_format:
+                    raise ValidationError("拡張子と画像形式が一致しません。")
+                if image.width * image.height > self.MAX_IMAGE_PIXELS:
+                    raise ValidationError("画像の解像度が上限を超えています。")
+                image.verify()
+        except ValidationError:
+            raise
+        except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as error:
+            raise ValidationError("画像ファイルを読み取れません。") from error
+
+        self.document_content_type = (
+            "image/jpeg" if expected_format == "JPEG" else "image/png"
+        )
+        return document
 
 
 class FourDigitYearDateField(forms.DateField):
