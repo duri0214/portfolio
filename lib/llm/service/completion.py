@@ -15,6 +15,7 @@ from openai.types.chat import (
 )
 
 from config.settings import MEDIA_ROOT
+from lib.llm.service.base import LlmService
 from lib.llm.valueobject.completion import (
     Message,
     StreamResponse,
@@ -58,26 +59,6 @@ def cut_down_chat_history(
         return chat_history
     else:
         return chat_history[-max_messages:]
-
-
-class LlmService(ABC):
-    """
-    LLMサービスの基底クラス。すべてのLLMサービス実装はこのクラスを継承します。
-    """
-
-    @abstractmethod
-    def retrieve_answer(self, **kwargs):
-        """
-        LLMから回答を取得するための抽象メソッド。
-        各サブクラスで具体的な実装を提供する必要があります。
-
-        Args:
-            **kwargs: サービス固有のパラメータ
-
-        Returns:
-            LLMからの応答
-        """
-        pass
 
 
 class BaseLLMTask(ABC):
@@ -499,9 +480,7 @@ class OpenAILlmRagService(LlmService):
         self._client_openai = OpenAI(api_key=self.api_key)
 
         # 既存のプロンプト文面を流用
-        self.system_template = (
-            system_template
-            or """
+        self.system_template = (system_template or """
             以下の資料の注意点を念頭に置いて回答してください
             ・ユーザの質問に対して、できる限り根拠を示してください
             ・箇条書きで簡潔に回答してください。
@@ -509,8 +488,7 @@ class OpenAILlmRagService(LlmService):
             {summaries}
 
             Answer in Japanese:
-            """
-        ).strip()
+            """).strip()
 
     # --- public API ---
     def retrieve_answer(

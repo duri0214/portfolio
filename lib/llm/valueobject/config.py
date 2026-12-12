@@ -143,5 +143,39 @@ class OpenAIGptConfig(ApiConfig):
 
 
 @dataclass
+class OpenAIResponsesConfig(ApiConfig):
+    """Responses API経由のOpenAI生成設定。"""
+
+    model: OpenAiModel
+    reasoning_effort: ReasoningEffort | None = None
+    timeout: float = 60.0
+    max_retries: int = 1
+
+    @classmethod
+    def from_profile(
+        cls,
+        profile: LlmModelProfile,
+        *,
+        api_key: str,
+        max_tokens: int,
+        timeout: float = 60.0,
+        max_retries: int = 1,
+    ) -> "OpenAIResponsesConfig":
+        """Responses API用プロファイルからAPI設定を生成します。"""
+        if profile.api != "responses":
+            raise ValueError(
+                "OpenAIResponsesConfig.from_profile requires a Responses API profile."
+            )
+        return cls(
+            api_key=api_key,
+            max_tokens=max_tokens,
+            model=profile.model,
+            reasoning_effort=profile.reasoning_effort,
+            timeout=timeout,
+            max_retries=max_retries,
+        )
+
+
+@dataclass
 class GeminiConfig(ApiConfig):
     model: GeminiModel

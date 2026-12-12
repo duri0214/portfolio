@@ -6,9 +6,10 @@ import re
 import unicodedata
 from datetime import date
 
-from openai import OpenAI, OpenAIError
+from openai import OpenAIError
 
-from lib.llm.valueobject.config import ModelDefaults
+from lib.llm.service.responses import LlmResponsesService
+from lib.llm.valueobject.config import ModelDefaults, OpenAIResponsesConfig
 from soil_analysis.domain.valueobject.forest_management_survey_import import (
     ForestSurveyExtractionCandidate,
     LandRegistryMatchCandidate,
@@ -109,7 +110,9 @@ class ForestManagementSurveyExtractionService:
         """
         api_key = os.getenv("OPENAI_API_KEY")
         if not api_key:
-            raise SurveyDocumentAnalysisError("AI 解析が設定されていません。")
+            raise SurveyDocumentAnalysisError(
+                "AI 解析を利用できません。サーバーの接続設定を確認してください。"
+            )
 
         file_data = base64.b64encode(document_bytes).decode("ascii")
         content = [
@@ -121,7 +124,6 @@ class ForestManagementSurveyExtractionService:
                     "type": "input_file",
                     "filename": "survey-document.pdf",
                     "file_data": f"data:application/pdf;base64,{file_data}",
-                    "detail": "high",
                 }
             )
         elif content_type in {"image/jpeg", "image/png"}:
@@ -136,12 +138,15 @@ class ForestManagementSurveyExtractionService:
             raise SurveyDocumentAnalysisError("対応していないファイル形式です。")
 
         try:
-            response = OpenAI(
-                api_key=api_key,
-                timeout=60.0,
-                max_retries=1,
-            ).responses.create(
-                model=ModelDefaults.AI_AGENT.model,
+            response = LlmResponsesService(
+                OpenAIResponsesConfig.from_profile(
+                    ModelDefaults.AI_AGENT,
+                    api_key=api_key,
+                    max_tokens=8000,
+                    timeout=60.0,
+                    max_retries=1,
+                )
+            ).retrieve_answer(
                 instructions=self.INSTRUCTIONS,
                 input=[{"role": "user", "content": content}],
                 text={
@@ -152,15 +157,13 @@ class ForestManagementSurveyExtractionService:
                         "schema": EXTRACTION_SCHEMA,
                     }
                 },
-                max_output_tokens=8000,
-                reasoning_effort=ModelDefaults.AI_AGENT.reasoning_effort,
                 store=False,
             )
         except OpenAIError as error:
             raise SurveyDocumentAnalysisError("AI 解析に失敗しました。") from error
 
         try:
-            payload = json.loads(response.output_text)
+            payload = json.loads(response.answer)
             return self._to_candidate(payload)
         except (
             AttributeError,

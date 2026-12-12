@@ -235,26 +235,27 @@ class ForestSurveyExtractionServiceTests(SimpleTestCase):
         }
 
     @patch.dict("os.environ", {"OPENAI_API_KEY": "test-key"})
-    @patch("soil_analysis.domain.service.forest_management_survey_import.OpenAI")
+    @patch(
+        "soil_analysis.domain.service.forest_management_survey_import.LlmResponsesService"
+    )
     def test_pdf_is_sent_as_inline_input_and_response_storage_is_disabled(
-        self, openai_class
+        self, llm_service_class
     ):
         """シナリオ:
         - 入力: PDF の bytes と OpenAI API キー、構造化されたモック応答。
         - 処理: Responses API で資料解析を実行する。
         - 期待値: PDF はインライン送信され、store=False で日付候補が返る。
         """
-        client = Mock()
-        client.responses.create.return_value = SimpleNamespace(
-            output_text=json.dumps(self.response_payload(), ensure_ascii=False)
+        service = llm_service_class.return_value
+        service.retrieve_answer.return_value = SimpleNamespace(
+            answer=json.dumps(self.response_payload(), ensure_ascii=False)
         )
-        openai_class.return_value = client
 
         candidate = ForestManagementSurveyExtractionService().extract_document(
             document_bytes=b"%PDF-test", content_type="application/pdf"
         )
 
-        request = client.responses.create.call_args.kwargs
+        request = service.retrieve_answer.call_args.kwargs
         uploaded_file = request["input"][0]["content"][1]
         self.assertEqual(uploaded_file["type"], "input_file")
         self.assertTrue(
@@ -265,57 +266,62 @@ class ForestSurveyExtractionServiceTests(SimpleTestCase):
         self.assertEqual(candidate.name.value, "2026年度調査")
 
     @patch.dict("os.environ", {}, clear=True)
-    @patch("soil_analysis.domain.service.forest_management_survey_import.OpenAI")
-    def test_missing_api_key_fails_without_creating_a_client(self, openai_class):
+    @patch(
+        "soil_analysis.domain.service.forest_management_survey_import.LlmResponsesService"
+    )
+    def test_missing_api_key_fails_without_creating_a_client(self, llm_service_class):
         """シナリオ:
         - 入力: OPENAI_API_KEY が未設定の解析依頼。
         - 処理: AI 抽出サービスを呼び出す。
         - 期待値: 設定不足エラーになり、外部 API クライアントを作らない。
         """
         with self.assertRaisesRegex(
-            SurveyDocumentAnalysisError, "AI 解析が設定されていません"
+            SurveyDocumentAnalysisError, "サーバーの接続設定を確認してください"
         ):
             ForestManagementSurveyExtractionService().extract_document(
                 document_bytes=b"%PDF-test", content_type="application/pdf"
             )
 
-        openai_class.assert_not_called()
+        llm_service_class.assert_not_called()
 
     @patch.dict("os.environ", {"OPENAI_API_KEY": "test-key"})
-    @patch("soil_analysis.domain.service.forest_management_survey_import.OpenAI")
-    def test_png_is_sent_as_a_base64_image_input(self, openai_class):
+    @patch(
+        "soil_analysis.domain.service.forest_management_survey_import.LlmResponsesService"
+    )
+    def test_png_is_sent_as_a_base64_image_input(self, llm_service_class):
         """シナリオ:
         - 入力: PNG 画像、API キー、構造化された AI 応答。
         - 処理: 画像入力として Responses API に送る。
         - 期待値: input_image に PNG data URL が渡される。
         """
-        client = Mock()
-        client.responses.create.return_value = SimpleNamespace(
-            output_text=json.dumps(self.response_payload(), ensure_ascii=False)
+        service = llm_service_class.return_value
+        service.retrieve_answer.return_value = SimpleNamespace(
+            answer=json.dumps(self.response_payload(), ensure_ascii=False)
         )
-        openai_class.return_value = client
 
         ForestManagementSurveyExtractionService().extract_document(
             document_bytes=b"png-bytes", content_type="image/png"
         )
 
-        image_input = client.responses.create.call_args.kwargs["input"][0]["content"][1]
+        image_input = service.retrieve_answer.call_args.kwargs["input"][0]["content"][1]
         self.assertEqual(image_input["type"], "input_image")
         self.assertTrue(image_input["image_url"].startswith("data:image/png;base64,"))
 
     @patch.dict("os.environ", {"OPENAI_API_KEY": "test-key"})
-    @patch("soil_analysis.domain.service.forest_management_survey_import.OpenAI")
+    @patch(
+        "soil_analysis.domain.service.forest_management_survey_import.LlmResponsesService"
+    )
     def test_unreadable_model_response_returns_a_safe_analysis_error(
-        self, openai_class
+        self, llm_service_class
     ):
         """シナリオ:
         - 入力: JSON として読み取れない AI 応答。
         - 処理: 通知抽出結果を構造化データへ変換する。
         - 期待値: 応答内容を画面へ出さず、安全な解析エラーを返す。
         """
-        client = Mock()
-        client.responses.create.return_value = SimpleNamespace(output_text="not-json")
-        openai_class.return_value = client
+        llm_service_class.return_value.retrieve_answer.return_value = SimpleNamespace(
+            answer="not-json"
+        )
 
         with self.assertRaisesRegex(
             SurveyDocumentAnalysisError, "検証できませんでした"
