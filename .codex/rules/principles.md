@@ -37,6 +37,12 @@ apply: always
 - 網羅性を理由に、Issue と無関係な将来ケースまで追加しない。対象範囲の外側は明示的に扱わない。
 - 同じ責務の処理を別の名前で増やさず、一つの場所へ集約する。
 
+## 責務ごとの配置
+
+- DDD の Value Object、Domain Service、Repository は、それぞれ `valueobject/`、`service/`、`repository/` に分けて配置する。ドメイン層を分ける構成では `domain/` の下に置く。
+- Repository の具体実装も `repository/` に置き、外部 I/O の境界に応じて `infra/` などの層の下へ配置する。
+- その責務が必要な場合だけ各フォルダを作り、単純な処理を Service や Repository に形式だけで分けない。
+
 ## 避けること
 
 - 想定ユースケースがない抽象化、継承、汎用Mixinの導入
