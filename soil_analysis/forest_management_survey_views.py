@@ -13,6 +13,7 @@ from soil_analysis.domain.service.forest_management_survey_import import (
     ForestManagementSurveyExtractionService,
     SurveyDocumentAnalysisError,
     normalize_four_digit_date,
+    normalize_date_candidate_for_manual_apply,
     suggest_parcel_matches,
 )
 from soil_analysis.domain.valueobject.forest_management_survey_import import (
@@ -254,6 +255,10 @@ class ForestManagementSurveyCreateView(
                 "label": "発行日",
                 "candidate": extraction.issued_on,
                 "normalized": normalize_four_digit_date(extraction.issued_on.value),
+                "apply_value": normalize_date_candidate_for_manual_apply(
+                    extraction.issued_on.value
+                ),
+                "field_name": "issued_on",
                 "is_date": True,
             },
             {
@@ -262,6 +267,10 @@ class ForestManagementSurveyCreateView(
                 "normalized": normalize_four_digit_date(
                     extraction.response_deadline.value
                 ),
+                "apply_value": normalize_date_candidate_for_manual_apply(
+                    extraction.response_deadline.value
+                ),
+                "field_name": "response_deadline",
                 "is_date": True,
             },
         ]

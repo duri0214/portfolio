@@ -86,8 +86,10 @@
                                             {% if item.is_date %}
                                                 {% if item.normalized %}
                                                     <div class="small text-muted">登録候補: {{ item.normalized }}</div>
+                                                {% elif item.apply_value %}
+                                                    <div class="small text-warning-emphasis">自動入力せず確認待ちです。反映すると {{ item.apply_value }} になります。</div>
                                                 {% else %}
-                                                    <div class="small text-warning-emphasis">4桁年の日付を確定できません。日付欄を確認してください。</div>
+                                                    <div class="small text-warning-emphasis">日付を確定できません。日付欄に入力してください。</div>
                                                 {% endif %}
                                             {% endif %}
                                         </td>
@@ -99,12 +101,23 @@
                                             {% else %}
                                                 <span class="badge text-bg-secondary">確認してください</span>
                                             {% endif %}
+                                            {% if item.is_date and item.apply_value %}
+                                                <button class="btn btn-sm btn-outline-primary ms-1 survey-date-candidate-apply"
+                                                        type="button"
+                                                        data-field-name="{{ item.field_name }}"
+                                                        data-date-value="{{ item.apply_value }}"
+                                                        data-date-label="{{ item.label }}"
+                                                        aria-controls="id_{{ item.field_name }}">
+                                                    反映
+                                                </button>
+                                            {% endif %}
                                         </td>
                                     </tr>
                                 {% endfor %}
                             </tbody>
                         </table>
                     </div>
+                    <p id="date-candidate-apply-status" class="visually-hidden" aria-live="polite"></p>
 
                     <h3 class="h6 mt-4">別紙の対象筆候補</h3>
                     {% for suggestion in suggested_parcels %}
@@ -269,6 +282,23 @@
             const ratioBar = document.getElementById("target-ratio-bar");
             const progress = ratioBar.parentElement;
             const formatArea = value => new Intl.NumberFormat("ja-JP").format(value);
+            const dateApplyStatus = document.getElementById("date-candidate-apply-status");
+
+            document.querySelectorAll(".survey-date-candidate-apply").forEach(button => {
+                button.addEventListener("click", () => {
+                    const field = document.querySelector(
+                        `[name="${button.dataset.fieldName}"]`
+                    );
+                    if (!field) return;
+
+                    field.value = button.dataset.dateValue;
+                    field.dispatchEvent(new Event("input", { bubbles: true }));
+                    field.dispatchEvent(new Event("change", { bubbles: true }));
+                    button.textContent = "反映済み";
+                    dateApplyStatus.textContent =
+                        `${button.dataset.dateLabel}欄に候補を反映しました。入力内容を確認してください。`;
+                });
+            });
 
             const updateSelection = () => {
                 let count = 0;

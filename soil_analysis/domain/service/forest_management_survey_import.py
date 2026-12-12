@@ -288,6 +288,55 @@ def normalize_four_digit_date(value: str | None) -> str | None:
         return None
 
 
+def normalize_date_candidate_for_manual_apply(value: str | None) -> str | None:
+    """人が反映ボタンを押す候補日を YYYY-MM-DD にします。
+
+    自動入力には使わず、4桁年の日付か、令和・平成・昭和の年月日が明示された
+    候補だけをフォームへ反映できるようにします。
+
+    Args:
+        value: 資料から抽出した日付候補。
+
+    Returns:
+        str | None: フォームへ反映できる日付。曖昧または不正な候補は None。
+    """
+    normalized_date = normalize_four_digit_date(value)
+    if normalized_date:
+        return normalized_date
+    if not value:
+        return None
+
+    normalized = unicodedata.normalize("NFKC", value).strip()
+    match = re.fullmatch(
+        r"(?P<era>令和|平成|昭和)\s*"
+        r"(?P<year>元|\d{1,2})\s*年\s*"
+        r"(?P<month>\d{1,2})\s*月\s*(?P<day>\d{1,2})\s*日",
+        normalized,
+    )
+    if not match:
+        return None
+
+    era_data = {
+        "令和": (2018, date(2019, 5, 1), None),
+        "平成": (1988, date(1989, 1, 8), date(2019, 4, 30)),
+        "昭和": (1925, date(1926, 12, 25), date(1989, 1, 7)),
+    }
+    offset, era_start, era_end = era_data[match.group("era")]
+    era_year = 1 if match.group("year") == "元" else int(match.group("year"))
+    try:
+        candidate = date(
+            offset + era_year,
+            int(match.group("month")),
+            int(match.group("day")),
+        )
+    except ValueError:
+        return None
+
+    if candidate < era_start or (era_end is not None and candidate > era_end):
+        return None
+    return candidate.isoformat()
+
+
 def suggest_parcel_matches(
     candidates: tuple[SurveyParcelCandidate, ...],
     lands: list[LandRegistryMatchCandidate],
