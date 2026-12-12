@@ -70,6 +70,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "soil_analysis.middleware.RokunoheLandRegistryBasicAuthMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -168,6 +169,9 @@ MEDIA_ROOT = BASE_DIR / "media"
 MEDIA_URL = "/media/"
 
 VIDEO_CUE_UPLOAD_TOKEN = os.getenv("VIDEO_CUE_UPLOAD_TOKEN", "")
+
+ROKUNOHE_BASIC_AUTH_USERNAME = os.getenv("ROKUNOHE_BASIC_AUTH_USERNAME", "")
+ROKUNOHE_BASIC_AUTH_PASSWORD = os.getenv("ROKUNOHE_BASIC_AUTH_PASSWORD", "")
 
 # Matplotlib キャッシュディレクトリの設定
 # 本番環境（Apache/WSGI）での権限エラーを回避するために環境変数を設定します

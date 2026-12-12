@@ -1,3 +1,4 @@
+import base64
 import csv
 import io
 from datetime import date
@@ -5,7 +6,7 @@ from datetime import date
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
-from django.test import TestCase
+from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 
 from soil_analysis.models import (
@@ -16,8 +17,14 @@ from soil_analysis.models import (
 )
 
 
+@override_settings(
+    ROKUNOHE_BASIC_AUTH_USERNAME="test-user",
+    ROKUNOHE_BASIC_AUTH_PASSWORD="test-password",
+)
 class ForestManagementSurveyTests(TestCase):
     def setUp(self):
+        credentials = base64.b64encode(b"test-user:test-password").decode("ascii")
+        self.client.defaults["HTTP_AUTHORIZATION"] = f"Basic {credentials}"
         self.user = get_user_model().objects.create_user(
             "forest-survey-user", password="test-password"
         )
@@ -244,20 +251,31 @@ class ForestManagementSurveyTests(TestCase):
         self.assertEqual(parcel.land_registry_id, self.forest.pk)
         self.assertEqual(parcel.response_raw, "回答記録")
 
-    def test_survey_pages_require_superuser_and_list_hides_private_survey_data(self):
-        """シナリオ:
-        - 入力: 未ログイン、一般ログイン、管理者の各利用者。
-        - 処理: 登録・編集・CSV・既存登記簿一覧へアクセスする。
-        - 期待値: 調査情報は管理者だけが取得でき、公開一覧は従来どおり閲覧できる。
+    def test_survey_pages_require_basic_auth_and_superuser_and_hide_private_data(self):
+        """Scenario:
+        - Given anonymous, Basic-authenticated, regular, staff, and admin users.
+        - When each user requests the registry, survey forms, and survey CSV.
+        - Then Basic auth protects every route and Django admin rules still apply.
         """
-        survey = self.create_survey("管理者だけの調査", [self.forest])
+        survey = self.create_survey("Admin-only survey", [self.forest])
         create_url = reverse("soil:forest_management_survey_create")
         update_url = reverse("soil:forest_management_survey_update", args=(survey.pk,))
         csv_url = reverse("soil:forest_management_survey_csv", args=(survey.pk,))
         registry_url = reverse("soil:rokunohe_land_registry")
+        anonymous_client = Client()
+
+        for url in (registry_url, create_url, update_url, csv_url):
+            with self.subTest(user="anonymous", url=url):
+                response = anonymous_client.get(url)
+                self.assertEqual(response.status_code, 401)
+                self.assertIn("Basic", response["WWW-Authenticate"])
+                self.assertEqual(response["Cache-Control"], "private, no-store")
+
+        invalid_client = Client(HTTP_AUTHORIZATION="Basic d3Jvbmc6d3Jvbmc=")
+        self.assertEqual(invalid_client.get(registry_url).status_code, 401)
 
         for url in (create_url, update_url, csv_url):
-            with self.subTest(user="anonymous", url=url):
+            with self.subTest(user="basic-authenticated anonymous", url=url):
                 self.assertEqual(self.client.get(url).status_code, 302)
 
         public_response = self.client.get(registry_url)
@@ -318,13 +336,17 @@ class ForestManagementSurveyTests(TestCase):
             404,
         )
 
-    def test_registry_list_remains_available_before_any_survey_is_registered(self):
-        """シナリオ:
-        - 入力: 六戸登記簿だけがあり、森林意向調査がまだ登録されていない状態。
-        - 処理: 既存の登記簿一覧を一般利用者が表示する。
-        - 期待値: 一覧と地目別集計は従来どおり表示され、調査データは要求されない。
+    def test_registry_list_requires_basic_auth_before_any_survey_is_registered(self):
+        """Scenario:
+        - Given an empty survey database and configured Basic credentials.
+        - When the registry is requested with and without Basic authentication.
+        - Then unauthenticated access is denied and authenticated access shows the list.
         """
-        response = self.client.get(reverse("soil:rokunohe_land_registry"))
+        registry_url = reverse("soil:rokunohe_land_registry")
+        anonymous_response = Client().get(registry_url)
+        response = self.client.get(registry_url)
+
+        self.assertEqual(anonymous_response.status_code, 401)
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, self.forest.address)
