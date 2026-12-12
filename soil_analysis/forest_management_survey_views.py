@@ -13,10 +13,6 @@ from soil_analysis.domain.service.forest_management_survey_import import (
     ForestManagementSurveyExtractionService,
     SurveyDocumentAnalysisError,
     normalize_date_candidate,
-    suggest_parcel_matches,
-)
-from soil_analysis.domain.valueobject.forest_management_survey_import import (
-    LandRegistryMatchCandidate,
 )
 from soil_analysis.forms import (
     ForestManagementSurveyForm,
@@ -217,41 +213,6 @@ class ForestManagementSurveyCreateView(
                 "target_lands": [],
             }
         )
-        lands = list(survey_form.fields["target_lands"].queryset)
-        suggestions = suggest_parcel_matches(
-            extraction.parcels,
-            [
-                LandRegistryMatchCandidate(
-                    land_id=land.pk,
-                    address=land.address,
-                    registered_area=land.registered_area,
-                    current_area=land.current_area,
-                )
-                for land in lands
-            ],
-        )
-        selected_land_ids = [
-            suggestion.selected_land_id
-            for suggestion in suggestions
-            if suggestion.selected_land_id is not None
-        ]
-        survey_form.initial["target_lands"] = selected_land_ids
-        land_by_id = {land.pk: land for land in lands}
-        suggested_parcels = [
-            {
-                "candidate": suggestion.candidate,
-                "message": suggestion.review_message,
-                "selected_land_id": suggestion.selected_land_id,
-                "land_candidates": [
-                    {
-                        "land": land_by_id[land_id],
-                        "area_conflict": land_id in suggestion.area_conflict_land_ids,
-                    }
-                    for land_id in suggestion.matching_land_ids
-                ],
-            }
-            for suggestion in suggestions
-        ]
         field_candidates = {
             "name": extraction.name,
             "issuer": extraction.issuer,
@@ -272,7 +233,6 @@ class ForestManagementSurveyCreateView(
             form=survey_form,
             upload_form=ForestSurveyDocumentUploadForm(),
             ai_field_suggestions=ai_field_suggestions,
-            suggested_parcels=suggested_parcels,
         )
         return self.render_to_response(context)
 

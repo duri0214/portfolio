@@ -1,6 +1,5 @@
 import base64
 import json
-import math
 import os
 import re
 import unicodedata
@@ -13,11 +12,7 @@ from lib.llm.valueobject.config import ModelDefaults, OpenAIResponsesConfig
 from lib.llm.valueobject.responses import ResponsesRequest
 from soil_analysis.domain.valueobject.forest_management_survey_import import (
     ForestSurveyExtractionCandidate,
-    LandRegistryMatchCandidate,
-    MIN_CONFIDENCE_FOR_AUTO_SELECTION,
     SurveyFieldCandidate,
-    SurveyParcelCandidate,
-    SurveyParcelMatchSuggestion,
 )
 
 FIELD_SCHEMA = {
@@ -38,36 +33,8 @@ EXTRACTION_SCHEMA = {
         "issuer": FIELD_SCHEMA,
         "issued_on": FIELD_SCHEMA,
         "response_deadline": FIELD_SCHEMA,
-        "parcels": {
-            "type": "array",
-            "items": {
-                "type": "object",
-                "properties": {
-                    "parcel_reference": {"type": ["string", "null"]},
-                    "address_hint": {"type": ["string", "null"]},
-                    "area_text": {"type": ["string", "null"]},
-                    "area_square_meters": {"type": ["number", "null"]},
-                    "area_kind": {
-                        "type": "string",
-                        "enum": ["registered", "current", "unknown"],
-                    },
-                    "confidence": {"type": "number", "minimum": 0, "maximum": 1},
-                    "evidence": {"type": "string"},
-                },
-                "required": [
-                    "parcel_reference",
-                    "address_hint",
-                    "area_text",
-                    "area_square_meters",
-                    "area_kind",
-                    "confidence",
-                    "evidence",
-                ],
-                "additionalProperties": False,
-            },
-        },
     },
-    "required": ["name", "issuer", "issued_on", "response_deadline", "parcels"],
+    "required": ["name", "issuer", "issued_on", "response_deadline"],
     "additionalProperties": False,
 }
 
@@ -85,13 +52,11 @@ class ForestManagementSurveyExtractionService:
     INSTRUCTIONS = """
 あなたは森林管理意向調査の通知と別紙から、登録画面の入力候補だけを抽出します。
 資料の書式は固定ではありません。資料に明記された情報だけを返し、推測や補完をしないでください。
-調査名、発行元、発行日、回答期限、別紙の地番、字名や住所、面積を抽出してください。
+調査名、発行元、発行日、回答期限だけを抽出してください。
 氏名、所有者名、連絡先など、指定された項目以外の個人情報は抽出しないでください。
 各値には短い原文の根拠と、読み取りの信頼度を0から1で付けてください。
 日付は原文のまま返してください。西暦への換算、2桁年の補完、曖昧な日付の決め打ちは禁止です。
-面積は原文表記を返してください。単位が明記され、平方メートルへ確実に変換できる場合だけarea_square_metersを設定し、
-登録面積か現況面積か不明ならarea_kindはunknownにしてください。
-読めない項目のvalueはnull、該当する筆がない場合はparcelsを空配列にしてください。
+読めない項目のvalueはnullにしてください。
 """.strip()
 
     def extract_document(
@@ -183,17 +148,11 @@ class ForestManagementSurveyExtractionService:
     def _to_candidate(
         cls, payload: dict[str, object]
     ) -> ForestSurveyExtractionCandidate:
-        parcels_data = payload["parcels"]
-        if not isinstance(parcels_data, list):
-            raise TypeError("parcels must be a list")
-
-        parcels = tuple(cls._parcel_candidate(item) for item in parcels_data)
         return ForestSurveyExtractionCandidate(
             name=cls._field_candidate(payload["name"]),
             issuer=cls._field_candidate(payload["issuer"]),
             issued_on=cls._field_candidate(payload["issued_on"]),
             response_deadline=cls._field_candidate(payload["response_deadline"]),
-            parcels=parcels,
         )
 
     @staticmethod
@@ -214,45 +173,6 @@ class ForestManagementSurveyExtractionService:
             confidence=float(confidence),
             evidence=evidence.strip()[:200],
         )
-
-    @classmethod
-    def _parcel_candidate(cls, value: object) -> SurveyParcelCandidate:
-        if not isinstance(value, dict):
-            raise TypeError("parcel candidate must be an object")
-        parcel_reference = cls._optional_text(value["parcel_reference"])
-        address_hint = cls._optional_text(value["address_hint"])
-        area_text = cls._optional_text(value["area_text"])
-        confidence = value["confidence"]
-        area = value["area_square_meters"]
-        area_kind = value["area_kind"]
-        evidence = value["evidence"]
-        if not isinstance(confidence, (int, float)) or isinstance(confidence, bool):
-            raise TypeError("confidence must be numeric")
-        if area is not None and (
-            not isinstance(area, (int, float))
-            or isinstance(area, bool)
-            or not math.isfinite(area)
-        ):
-            raise TypeError("area must be numeric or null")
-        if not isinstance(area_kind, str) or not isinstance(evidence, str):
-            raise TypeError("parcel area kind and evidence must be text")
-        return SurveyParcelCandidate(
-            parcel_reference=parcel_reference,
-            address_hint=address_hint,
-            area_text=area_text,
-            area_square_meters=float(area) if area is not None else None,
-            area_kind=area_kind,
-            confidence=float(confidence),
-            evidence=evidence.strip()[:200],
-        )
-
-    @staticmethod
-    def _optional_text(value: object) -> str | None:
-        if value is None:
-            return None
-        if not isinstance(value, str):
-            raise TypeError("candidate text must be text or null")
-        return value.strip()[:255] or None
 
 
 def normalize_four_digit_date(value: str | None) -> str | None:
@@ -338,123 +258,3 @@ def normalize_date_candidate(value: str | None) -> str | None:
     if candidate < era_start or (era_end is not None and candidate > era_end):
         return None
     return candidate.isoformat()
-
-
-def suggest_parcel_matches(
-    candidates: tuple[SurveyParcelCandidate, ...],
-    lands: list[LandRegistryMatchCandidate],
-) -> tuple[SurveyParcelMatchSuggestion, ...]:
-    """抽出した各地番を登記簿に照合し、安全な初期選択候補を返します。
-
-    地番または住所が一致する一筆だけを信頼度と面積も確認して初期選択します。
-    同じ地番の複数筆、住所の矛盾、面積不一致、低信頼度は自動選択しません。
-
-    Args:
-        candidates: 通知・別紙から抽出した地番候補。
-        lands: 登記簿全筆から作った照合用データ。
-
-    Returns:
-        tuple[SurveyParcelMatchSuggestion, ...]: 一候補ごとの一致筆と初期選択案。
-    """
-    suggestions = []
-    for candidate in candidates:
-        reference = _normalize_land_text(candidate.parcel_reference or "")
-        address_hint = _normalize_land_text(candidate.address_hint or "")
-        number_matches = [
-            land
-            for land in lands
-            if reference and _contains_land_reference(land.address, reference)
-        ]
-        address_matches = [
-            land
-            for land in lands
-            if address_hint and _contains_land_reference(land.address, address_hint)
-        ]
-
-        location_conflict = False
-        if number_matches and address_matches:
-            narrowed = [
-                land
-                for land in number_matches
-                if land.land_id in {x.land_id for x in address_matches}
-            ]
-            if narrowed:
-                potential_matches = narrowed
-            else:
-                potential_matches = number_matches
-                location_conflict = True
-        else:
-            potential_matches = number_matches or address_matches
-
-        area_conflict_ids = tuple(
-            land.land_id
-            for land in potential_matches
-            if not _area_matches(candidate, land)
-        )
-        compatible = [
-            land for land in potential_matches if land.land_id not in area_conflict_ids
-        ]
-        selected_land_id = None
-        if (
-            len(compatible) == 1
-            and candidate.confidence >= MIN_CONFIDENCE_FOR_AUTO_SELECTION
-            and not location_conflict
-        ):
-            selected_land_id = compatible[0].land_id
-
-        if not potential_matches:
-            review_message = "台帳に一致する地番・住所がありません。"
-        elif area_conflict_ids and not compatible:
-            review_message = "地番・住所の候補はありますが、面積が台帳と一致しません。"
-        elif location_conflict:
-            review_message = "抽出された字名・住所と地番の候補が一致しません。"
-        elif candidate.confidence < MIN_CONFIDENCE_FOR_AUTO_SELECTION:
-            review_message = "地番の信頼度が低いため、自動選択しません。"
-        elif len(compatible) > 1:
-            review_message = "複数筆が一致しました。字名・面積を確認してください。"
-        elif selected_land_id is not None:
-            review_message = "一致する筆が1件のため、初期選択しました。"
-        else:
-            review_message = "面積と登記簿の内容を確認してください。"
-
-        suggestions.append(
-            SurveyParcelMatchSuggestion(
-                candidate=candidate,
-                matching_land_ids=tuple(land.land_id for land in potential_matches),
-                area_conflict_land_ids=area_conflict_ids,
-                selected_land_id=selected_land_id,
-                review_message=review_message,
-            )
-        )
-    return tuple(suggestions)
-
-
-def _normalize_land_text(value: str) -> str:
-    normalized = unicodedata.normalize("NFKC", value).casefold()
-    normalized = re.sub(r"\s+", "", normalized)
-    normalized = normalized.replace("番地", "-").replace("番", "-").replace("号", "")
-    return re.sub(r"-{2,}", "-", normalized).strip("-")
-
-
-def _contains_land_reference(address: str, reference: str) -> bool:
-    normalized_address = _normalize_land_text(address)
-    normalized_reference = _normalize_land_text(reference)
-    if not normalized_reference:
-        return False
-    pattern = re.escape(normalized_reference)
-    return re.search(rf"(?<!\d){pattern}(?!\d)", normalized_address) is not None
-
-
-def _area_matches(
-    candidate: SurveyParcelCandidate,
-    land: LandRegistryMatchCandidate,
-) -> bool:
-    if candidate.area_square_meters is None:
-        return True
-    if candidate.area_kind == "registered":
-        areas = (land.registered_area,)
-    elif candidate.area_kind == "current":
-        areas = (land.current_area,)
-    else:
-        areas = (land.registered_area, land.current_area)
-    return any(abs(candidate.area_square_meters - area) < 1 for area in areas)

@@ -22,7 +22,7 @@
             <section class="card border-0 shadow-sm mb-4" aria-labelledby="document-import-heading">
                 <div class="card-body">
                     <h2 id="document-import-heading" class="h5">画像・PDF から入力候補を作成</h2>
-                    <p class="mb-2">通知や別紙を解析して、調査名・発行元・日付・対象筆の入力候補を作ります。ファイルと AI の応答はサーバーに保存しません。</p>
+                    <p class="mb-2">通知から調査名・発行元・発行日・回答期限を読み取り、基本情報欄へ入力します。対象筆は下の一覧から選択してください。ファイルと AI の応答はサーバーに保存しません。</p>
                     <p class="small text-muted">
                         選択したファイルとその内容は外部 AI（OpenAI API）に送信されます。入力・出力は乱用監視のため最大30日保持される場合があります。
                         個人情報を含む資料は、外部送信の権限を確認し、必要に応じて個人情報をマスキングしてからアップロードしてください。
@@ -57,40 +57,6 @@
                         </div>
                         <button class="btn btn-outline-primary{% if upload_form.errors %} forest-survey-error-shake{% endif %}" type="submit">同意して AI で候補を作成</button>
                     </form>
-                </div>
-            </section>
-        {% endif %}
-
-        {% if ai_field_suggestions %}
-            <section class="card border-0 shadow-sm mb-4" aria-labelledby="parcel-suggestions-heading">
-                <div class="card-body">
-                    <h2 id="parcel-suggestions-heading" class="h6 mb-3">AI が抽出した対象筆候補</h2>
-                    {% for suggestion in suggested_parcels %}
-                        <div class="border rounded p-3 mb-2">
-                            <p class="mb-1">
-                                <strong>{{ suggestion.candidate.parcel_reference|default:"地番未確認" }}</strong>
-                                {% if suggestion.candidate.address_hint %}（{{ suggestion.candidate.address_hint }}）{% endif %}
-                            </p>
-                            <p class="small mb-1">面積: {{ suggestion.candidate.area_text|default:"記載なし" }}</p>
-                            <p class="small mb-1">{{ suggestion.message }}</p>
-                            {% if suggestion.land_candidates %}
-                                <ul class="small mb-0">
-                                    {% for match in suggestion.land_candidates %}
-                                        <li>
-                                            {{ match.land.address }} — 登記 {{ match.land.registered_area|intcomma }} ㎡ / 現況 {{ match.land.current_area|intcomma }} ㎡
-                                            {% if match.area_conflict %}<span class="text-danger">（面積不一致）</span>{% endif %}
-                                            {% if match.land.valid_google_maps_url %}<a href="{{ match.land.valid_google_maps_url }}" target="_blank" rel="noopener noreferrer">地図</a>{% endif %}
-                                            {% if match.land.pk == suggestion.selected_land_id %}<span class="badge text-bg-primary">初期選択</span>{% endif %}
-                                        </li>
-                                    {% endfor %}
-                                </ul>
-                            {% else %}
-                                <p class="small text-muted mb-0">登記簿に一致する候補はありません。下の全筆一覧から必要な筆を選択してください。</p>
-                            {% endif %}
-                        </div>
-                    {% empty %}
-                        <p class="small text-muted mb-0">別紙から対象筆を抽出できませんでした。下の全筆一覧から選択してください。</p>
-                    {% endfor %}
                 </div>
             </section>
         {% endif %}
@@ -141,7 +107,7 @@
                                 {% endif %}
                             </label>
                             {{ form.issued_on }}
-                            <div class="form-text">年4桁の YYYY-MM-DD 形式。</div>
+                            <div class="form-text">日付を選択してください。</div>
                             {% if ai_field_suggestions.issued_on.value and not ai_field_suggestions.issued_on.normalized %}
                                 <div class="form-text text-warning-emphasis">AI候補「{{ ai_field_suggestions.issued_on.value }}」を日付に変換できませんでした。日付を入力してください。</div>
                             {% endif %}
@@ -158,7 +124,7 @@
                                 {% endif %}
                             </label>
                             {{ form.response_deadline }}
-                            <div class="form-text">年4桁の YYYY-MM-DD 形式。</div>
+                            <div class="form-text">日付を選択してください。</div>
                             {% if ai_field_suggestions.response_deadline.value and not ai_field_suggestions.response_deadline.normalized %}
                                 <div class="form-text text-warning-emphasis">AI候補「{{ ai_field_suggestions.response_deadline.value }}」を日付に変換できませんでした。日付を入力してください。</div>
                             {% endif %}
