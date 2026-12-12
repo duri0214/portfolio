@@ -5,7 +5,7 @@ import secrets
 from openai import OpenAI
 from openai.types import Batch
 
-from lib.llm.service.completion import LlmService
+from lib.llm.service.base import LlmService
 from lib.llm.valueobject.completion import Message, RoleType
 from lib.llm.valueobject.completion_batch import MessageChunk
 from lib.llm.valueobject.config import ModelDefaults, OpenAIGptConfig

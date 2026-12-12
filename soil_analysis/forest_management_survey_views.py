@@ -1,4 +1,5 @@
 import csv
+import logging
 
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.db.models import Sum
@@ -8,8 +9,18 @@ from django.urls import reverse
 from django.views import View
 from django.views.generic import CreateView, ListView, UpdateView
 
-from soil_analysis.forms import ForestManagementSurveyForm
+from soil_analysis.domain.service.forest_management_survey_import import (
+    ForestManagementSurveyExtractionService,
+    SurveyDocumentAnalysisError,
+    normalize_date_candidate,
+)
+from soil_analysis.forms import (
+    ForestManagementSurveyForm,
+    ForestSurveyDocumentUploadForm,
+)
 from soil_analysis.models import ForestManagementSurvey, RokunoheLandRegistry
+
+logger = logging.getLogger(__name__)
 
 
 class RokunoheLandRegistryListView(ListView):
@@ -156,6 +167,81 @@ class ForestManagementSurveyCreateView(
 
     form_class = ForestManagementSurveyForm
     template_name = "soil_analysis/forest_management_survey/form.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context.setdefault("upload_form", ForestSurveyDocumentUploadForm())
+        return context
+
+    def post(self, request, *args, **kwargs):
+        if request.POST.get("action") == "extract":
+            self.object = None
+            return self._extract_document(request)
+        return super().post(request, *args, **kwargs)
+
+    def _extract_document(self, request):
+        upload_form = ForestSurveyDocumentUploadForm(request.POST, request.FILES)
+        if not upload_form.is_valid():
+            return self._render_extraction_form(upload_form)
+
+        document = upload_form.cleaned_data["document"]
+        try:
+            extraction = ForestManagementSurveyExtractionService().extract_document(
+                document_bytes=document.read(),
+                content_type=upload_form.document_content_type,
+            )
+        except SurveyDocumentAnalysisError as error:
+            logger.warning(
+                "Forest survey document analysis failed: %s", type(error).__name__
+            )
+            upload_form.add_error(None, str(error))
+            return self._render_extraction_form(upload_form)
+
+        date_candidates = {
+            "issued_on": extraction.issued_on,
+            "response_deadline": extraction.response_deadline,
+        }
+        normalized_dates = {
+            name: normalize_date_candidate(candidate.value)
+            for name, candidate in date_candidates.items()
+        }
+        survey_form = self.form_class(
+            initial={
+                "name": extraction.name.value or "",
+                "issuer": extraction.issuer.value or "",
+                **normalized_dates,
+                "target_lands": [],
+            }
+        )
+        field_candidates = {
+            "name": extraction.name,
+            "issuer": extraction.issuer,
+            **date_candidates,
+        }
+        ai_field_suggestions = {
+            name: {
+                "value": candidate.value,
+                "confidence": candidate.confidence,
+                "evidence": candidate.evidence,
+                "needs_review": candidate.needs_review
+                or (name in normalized_dates and not normalized_dates[name]),
+                "normalized": normalized_dates.get(name),
+            }
+            for name, candidate in field_candidates.items()
+        }
+        context = self.get_context_data(
+            form=survey_form,
+            upload_form=ForestSurveyDocumentUploadForm(),
+            ai_field_suggestions=ai_field_suggestions,
+        )
+        return self.render_to_response(context)
+
+    def _render_extraction_form(self, upload_form):
+        context = self.get_context_data(
+            form=self.form_class(),
+            upload_form=upload_form,
+        )
+        return self.render_to_response(context)
 
     def get_success_url(self) -> str:
         return f"{reverse('soil:rokunohe_land_registry')}?survey={self.object.pk}"

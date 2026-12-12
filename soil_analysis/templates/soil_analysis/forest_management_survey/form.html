@@ -1,5 +1,9 @@
 {% extends "soil_analysis/base.html" %}
-{% load humanize %}
+{% load humanize static %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'soil_analysis/css/forest_management_survey/form.css' %}?v=4">
+{% endblock %}
 
 {% block content %}
     <div class="container mt-4 mb-5">
@@ -14,8 +18,52 @@
         <h1 class="h2 mb-2">{% if object %}意向調査の編集{% else %}意向調査の登録{% endif %}</h1>
         <p class="text-muted mb-4">調査票と照合して対象筆を選択してください。地目から対象を推定せず、登記簿の地番・住所を確認して登録します。</p>
 
+        {% if not object %}
+            <section class="card border-0 shadow-sm mb-4" aria-labelledby="document-import-heading">
+                <div class="card-body">
+                    <h2 id="document-import-heading" class="h5">画像・PDF から入力候補を作成</h2>
+                    <p class="mb-2">通知から調査名・発行元・発行日・回答期限を読み取り、基本情報欄へ入力します。対象筆は下の一覧から選択してください。ファイルと AI の応答はサーバーに保存しません。</p>
+                    <p class="small text-muted">
+                        選択したファイルとその内容は外部 AI（OpenAI API）に送信されます。入力・出力は乱用監視のため最大30日保持される場合があります。
+                        個人情報を含む資料は、外部送信の権限を確認し、必要に応じて個人情報をマスキングしてからアップロードしてください。
+                        <a href="https://developers.openai.com/api/docs/guides/your-data" target="_blank" rel="noopener noreferrer">データ管理方針</a>
+                    </p>
+                    <form method="post" enctype="multipart/form-data" novalidate>
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="extract">
+                        {{ upload_form.non_field_errors }}
+                        <div class="mb-3">
+                            <label class="form-label" for="{{ upload_form.document.id_for_label }}">{{ upload_form.document.label }}</label>
+                            {{ upload_form.document }}
+                            <div class="form-text">{{ upload_form.document.help_text }}</div>
+                            {% if upload_form.document.errors %}
+                                <div class="forest-survey-validation-errors" role="alert">
+                                    {% for error in upload_form.document.errors %}
+                                        <span class="forest-survey-validation-error">{{ error }}</span>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                        <div class="form-check mb-3">
+                            {{ upload_form.external_ai_consent }}
+                            <label class="form-check-label" for="{{ upload_form.external_ai_consent.id_for_label }}">{{ upload_form.external_ai_consent.label }}</label>
+                            {% if upload_form.external_ai_consent.errors %}
+                                <div class="forest-survey-validation-errors" role="alert">
+                                    {% for error in upload_form.external_ai_consent.errors %}
+                                        <span class="forest-survey-validation-error">{{ error }}</span>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                        <button class="btn btn-outline-primary{% if upload_form.errors %} forest-survey-error-shake{% endif %}" type="submit">同意して AI で候補を作成</button>
+                    </form>
+                </div>
+            </section>
+        {% endif %}
+
         <form method="post" novalidate>
             {% csrf_token %}
+            <input type="hidden" name="action" value="save">
             {{ form.non_field_errors }}
 
             <section class="card border-0 shadow-sm mb-4" aria-labelledby="survey-information-heading">
@@ -23,25 +71,63 @@
                     <h2 id="survey-information-heading" class="h5 mb-3">調査基本情報</h2>
                     <div class="row g-3">
                         <div class="col-12 col-lg-6">
-                            <label class="form-label" for="{{ form.name.id_for_label }}">{{ form.name.label }}</label>
+                            <label class="form-label" for="{{ form.name.id_for_label }}">
+                                {{ form.name.label }}
+                                {% if ai_field_suggestions.name.value %}
+                                    <span class="badge rounded-pill {% if ai_field_suggestions.name.needs_review %}text-bg-warning{% else %}text-bg-success{% endif %}"
+                                          title="信頼度 {{ ai_field_suggestions.name.confidence|floatformat:2 }}{% if ai_field_suggestions.name.evidence %} / 根拠: {{ ai_field_suggestions.name.evidence }}{% endif %}">
+                                        {% if ai_field_suggestions.name.needs_review %}AI候補{% else %}✓ AI入力{% endif %}
+                                    </span>
+                                {% endif %}
+                            </label>
                             {{ form.name }}
                             {{ form.name.errors }}
                         </div>
                         <div class="col-12 col-lg-6">
-                            <label class="form-label" for="{{ form.issuer.id_for_label }}">{{ form.issuer.label }}</label>
+                            <label class="form-label" for="{{ form.issuer.id_for_label }}">
+                                {{ form.issuer.label }}
+                                {% if ai_field_suggestions.issuer.value %}
+                                    <span class="badge rounded-pill {% if ai_field_suggestions.issuer.needs_review %}text-bg-warning{% else %}text-bg-success{% endif %}"
+                                          title="信頼度 {{ ai_field_suggestions.issuer.confidence|floatformat:2 }}{% if ai_field_suggestions.issuer.evidence %} / 根拠: {{ ai_field_suggestions.issuer.evidence }}{% endif %}">
+                                        {% if ai_field_suggestions.issuer.needs_review %}AI候補{% else %}✓ AI入力{% endif %}
+                                    </span>
+                                {% endif %}
+                            </label>
                             {{ form.issuer }}
                             {{ form.issuer.errors }}
                         </div>
                         <div class="col-12 col-md-6">
-                            <label class="form-label" for="{{ form.issued_on.id_for_label }}">{{ form.issued_on.label }}</label>
+                            <label class="form-label" for="{{ form.issued_on.id_for_label }}">
+                                {{ form.issued_on.label }}
+                                {% if ai_field_suggestions.issued_on.value %}
+                                    <span class="badge rounded-pill {% if ai_field_suggestions.issued_on.needs_review %}text-bg-warning{% else %}text-bg-success{% endif %}"
+                                          title="信頼度 {{ ai_field_suggestions.issued_on.confidence|floatformat:2 }}{% if ai_field_suggestions.issued_on.evidence %} / 根拠: {{ ai_field_suggestions.issued_on.evidence }}{% endif %}">
+                                        {% if ai_field_suggestions.issued_on.needs_review %}AI候補{% else %}✓ AI入力{% endif %}
+                                    </span>
+                                {% endif %}
+                            </label>
                             {{ form.issued_on }}
-                            <div class="form-text">年4桁の YYYY-MM-DD 形式。</div>
+                            <div class="form-text">日付を選択してください。</div>
+                            {% if ai_field_suggestions.issued_on.value and not ai_field_suggestions.issued_on.normalized %}
+                                <div class="form-text text-warning-emphasis">AI候補「{{ ai_field_suggestions.issued_on.value }}」を日付に変換できませんでした。日付を入力してください。</div>
+                            {% endif %}
                             {{ form.issued_on.errors }}
                         </div>
                         <div class="col-12 col-md-6">
-                            <label class="form-label" for="{{ form.response_deadline.id_for_label }}">{{ form.response_deadline.label }}</label>
+                            <label class="form-label" for="{{ form.response_deadline.id_for_label }}">
+                                {{ form.response_deadline.label }}
+                                {% if ai_field_suggestions.response_deadline.value %}
+                                    <span class="badge rounded-pill {% if ai_field_suggestions.response_deadline.needs_review %}text-bg-warning{% else %}text-bg-success{% endif %}"
+                                          title="信頼度 {{ ai_field_suggestions.response_deadline.confidence|floatformat:2 }}{% if ai_field_suggestions.response_deadline.evidence %} / 根拠: {{ ai_field_suggestions.response_deadline.evidence }}{% endif %}">
+                                        {% if ai_field_suggestions.response_deadline.needs_review %}AI候補{% else %}✓ AI入力{% endif %}
+                                    </span>
+                                {% endif %}
+                            </label>
                             {{ form.response_deadline }}
-                            <div class="form-text">年4桁の YYYY-MM-DD 形式。</div>
+                            <div class="form-text">日付を選択してください。</div>
+                            {% if ai_field_suggestions.response_deadline.value and not ai_field_suggestions.response_deadline.normalized %}
+                                <div class="form-text text-warning-emphasis">AI候補「{{ ai_field_suggestions.response_deadline.value }}」を日付に変換できませんでした。日付を入力してください。</div>
+                            {% endif %}
                             {{ form.response_deadline.errors }}
                         </div>
                     </div>
@@ -117,7 +203,7 @@
             </section>
 
             <div class="d-flex flex-wrap gap-2">
-                <button class="btn btn-primary" type="submit">{% if object %}変更を保存{% else %}調査を登録{% endif %}</button>
+                <button class="btn btn-primary" type="submit">{% if object %}変更を保存{% else %}内容を確認して調査を登録{% endif %}</button>
                 <a class="btn btn-outline-secondary" href="{% url 'soil:rokunohe_land_registry' %}">登記簿一覧へ戻る</a>
             </div>
         </form>
@@ -144,7 +230,6 @@
             const ratioBar = document.getElementById("target-ratio-bar");
             const progress = ratioBar.parentElement;
             const formatArea = value => new Intl.NumberFormat("ja-JP").format(value);
-
             const updateSelection = () => {
                 let count = 0;
                 let registeredArea = 0;
