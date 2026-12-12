@@ -35,7 +35,10 @@ class RokunoheLandRegistryBasicAuthTests(SimpleTestCase):
             ),
             self.factory.get(
                 "/soil_analysis/rokunohe/land-registry",
-                HTTP_AUTHORIZATION="Basic d3Jvbmc6d3Jvbmc=",
+                HTTP_AUTHORIZATION=(
+                    "Basic "
+                    + base64.b64encode(b"incorrect:credentials").decode("ascii")
+                ),
             ),
         ]
 

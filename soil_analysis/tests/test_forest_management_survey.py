@@ -271,7 +271,8 @@ class ForestManagementSurveyTests(TestCase):
                 self.assertIn("Basic", response["WWW-Authenticate"])
                 self.assertEqual(response["Cache-Control"], "private, no-store")
 
-        invalid_client = Client(HTTP_AUTHORIZATION="Basic d3Jvbmc6d3Jvbmc=")
+        invalid_credentials = base64.b64encode(b"incorrect:credentials").decode("ascii")
+        invalid_client = Client(HTTP_AUTHORIZATION=f"Basic {invalid_credentials}")
         self.assertEqual(invalid_client.get(registry_url).status_code, 401)
 
         for url in (create_url, update_url, csv_url):
