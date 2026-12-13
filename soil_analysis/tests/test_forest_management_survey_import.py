@@ -280,6 +280,23 @@ class ForestSurveyImportViewTests(TestCase):
         self.client.force_login(self.admin)
         self.url = reverse("soil:forest_management_survey_create")
 
+    def test_empty_survey_form_renders_field_errors_without_bullets(self):
+        """Scenario:
+        - Input: an empty survey form submitted with the save action.
+        - Processing: render validation feedback for each required survey field.
+        - Expected: each message has a field-specific feedback container without a default bullet list.
+        """
+        response = self.client.post(self.url, {"action": "save"})
+
+        self.assertEqual(response.status_code, 200)
+        for field_name in ("name", "issuer", "issued_on", "response_deadline"):
+            self.assertContains(
+                response,
+                f'id="id_{field_name}_error" class="invalid-feedback d-block"',
+            )
+            self.assertContains(response, f'id="id_{field_name}"')
+        self.assertNotContains(response, '<ul class="errorlist">')
+
     @staticmethod
     def extraction_candidate():
         return ForestSurveyExtractionCandidate(
