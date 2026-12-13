@@ -12,28 +12,3 @@
     font-weight: 600;
     line-height: 1.5;
 }
-
-.forest-survey-error-shake {
-    animation: forest-survey-error-shake 0.375s ease-in-out 1;
-}
-
-@keyframes forest-survey-error-shake {
-    0%,
-    100% {
-        transform: translateX(0);
-    }
-
-    25% {
-        transform: translateX(-8px);
-    }
-
-    75% {
-        transform: translateX(8px);
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .forest-survey-error-shake {
-        animation: none;
-    }
-}

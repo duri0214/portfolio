@@ -93,7 +93,7 @@ def check_nurse_schedule(page, context, live_server, data):
         "title", "管理者権限でログインすると利用できます。"
     )
     manager_button.click(force=True)
-    assert "admin-required-shake" in manager_button.get_attribute("class")
+    assert "portfolio-error-feedback-shake" in manager_button.get_attribute("class")
     expect(page.locator("#hospital-permission-feedback")).to_be_visible()
     expect(page.locator("#hospital-permission-feedback")).to_contain_text(
         "管理者でログインしてください"

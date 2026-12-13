@@ -2,6 +2,7 @@
 {% load static %}
 
 {% block extra_css %}
+    <link rel="stylesheet" href="{% static 'home/css/error-feedback.css' %}">
     <link rel="stylesheet" href="{% static 'hospital/css/nurse_schedule_grid.css' %}">
 {% endblock %}
 
@@ -181,6 +182,7 @@
 {% endblock %}
 
 {% block extra_js %}
+    <script src="{% static 'home/js/error-feedback.js' %}"></script>
     <script>
         function onElectionChangeHandler(selectElement) {
             const urlParams = new URLSearchParams();
@@ -208,12 +210,7 @@
         let permissionFeedbackTimeout;
         document.querySelectorAll("[data-admin-required]").forEach((button) => {
             button.addEventListener("click", () => {
-                button.classList.remove("admin-required-shake");
-                void button.offsetWidth;
-                button.classList.add("admin-required-shake");
-                window.setTimeout(() => {
-                    button.classList.remove("admin-required-shake");
-                }, 500);
+                window.portfolioErrorFeedback.shakeButton(button);
 
                 const feedback = document.getElementById(
                     "hospital-permission-feedback"

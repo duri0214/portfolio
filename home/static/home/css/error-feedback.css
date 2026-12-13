@@ -1,0 +1,28 @@
+.portfolio-error-feedback-shake {
+    animation: portfolio-error-feedback-shake 400ms ease-in-out 1;
+}
+
+@keyframes portfolio-error-feedback-shake {
+    0%,
+    100% {
+        transform: translateX(0);
+    }
+
+    25% {
+        transform: translateX(-4px);
+    }
+
+    50% {
+        transform: translateX(4px);
+    }
+
+    75% {
+        transform: translateX(-2px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .portfolio-error-feedback-shake {
+        animation: none;
+    }
+}

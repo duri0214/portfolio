@@ -137,7 +137,9 @@ class IndexViewTests(TestCase):
         self.assertContains(response, "STEP 1の実施が必要です。")
         self.assertContains(response, "setup-required-alert")
         self.assertContains(response, "alert-danger")
-        self.assertContains(response, "setup-required-shake")
+        self.assertContains(response, "portfolio-error-feedback-shake")
+        self.assertContains(response, 'id="setup-required-alert"')
+        self.assertContains(response, 'tabindex="-1"')
         self.assertContains(
             response,
             'href="/securities/edinet_code_upload/upload"',

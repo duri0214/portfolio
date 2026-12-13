@@ -1,4 +1,5 @@
 {% extends 'shopping/base.html' %}
+{% load static %}
 {% load humanize %}
 {% load simple_markdown %}
 
@@ -381,7 +382,7 @@
                             </form>
                         </div>
                     </div>
-                    <div id="store-planning-review-progress" class="alert alert-info d-none" role="status" aria-live="polite"></div>
+                    <div id="store-planning-review-progress" class="alert alert-info d-none" role="status"></div>
                     <div class="row g-3 mb-3">
                         <div class="col-6 col-md-3">
                             <div class="border rounded p-3 h-100">
@@ -632,6 +633,7 @@
                     ? window.confirm("保存済みレビューがあります。再取得しますか？")
                     : false;
                 runButton.disabled = true;
+                progressBox.setAttribute("role", "status");
                 progressBox.classList.remove("d-none", "alert-danger", "alert-warning", "alert-success");
                 progressBox.classList.add("alert-info");
                 progressBox.textContent = "";
@@ -690,8 +692,11 @@
                 } catch (error) {
                     progressBox.classList.remove("alert-info", "alert-warning", "alert-success");
                     progressBox.classList.add("alert-danger");
+                    progressBox.setAttribute("role", "alert");
                     setProgressError(error.message, error.errorUrl, error.errorUrlLabel);
                     runButton.disabled = false;
+                    window.portfolioErrorFeedback?.shakeButton(runButton);
+                    runButton.focus();
                 }
             });
         }
