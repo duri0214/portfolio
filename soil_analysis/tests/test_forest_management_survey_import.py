@@ -367,6 +367,9 @@ class ForestSurveyImportViewTests(TestCase):
         )
         self.assertEqual(no_consent.status_code, 200)
         self.assertIn("external_ai_consent", no_consent.context["upload_form"].errors)
+        self.assertContains(no_consent, 'id="id_external_ai_consent_error"')
+        self.assertContains(no_consent, 'aria-invalid="true"')
+        self.assertNotContains(no_consent, "forest-survey-error-shake")
         service_class.return_value.extract_document.assert_not_called()
 
         regular_user = get_user_model().objects.create_user(

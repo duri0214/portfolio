@@ -31,13 +31,17 @@
                     <form method="post" enctype="multipart/form-data" novalidate>
                         {% csrf_token %}
                         <input type="hidden" name="action" value="extract">
-                        {{ upload_form.non_field_errors }}
+                        {% if upload_form.non_field_errors %}
+                            <div id="upload-form-error-summary" class="alert alert-danger" role="alert" tabindex="-1">
+                                {{ upload_form.non_field_errors }}
+                            </div>
+                        {% endif %}
                         <div class="mb-3">
                             <label class="form-label" for="{{ upload_form.document.id_for_label }}">{{ upload_form.document.label }}</label>
                             {{ upload_form.document }}
                             <div class="form-text">{{ upload_form.document.help_text }}</div>
                             {% if upload_form.document.errors %}
-                                <div class="forest-survey-validation-errors" role="alert">
+                                <div id="id_document_error" class="forest-survey-validation-errors" role="alert">
                                     {% for error in upload_form.document.errors %}
                                         <span class="forest-survey-validation-error">{{ error }}</span>
                                     {% endfor %}
@@ -48,14 +52,14 @@
                             {{ upload_form.external_ai_consent }}
                             <label class="form-check-label" for="{{ upload_form.external_ai_consent.id_for_label }}">{{ upload_form.external_ai_consent.label }}</label>
                             {% if upload_form.external_ai_consent.errors %}
-                                <div class="forest-survey-validation-errors" role="alert">
+                                <div id="id_external_ai_consent_error" class="forest-survey-validation-errors" role="alert">
                                     {% for error in upload_form.external_ai_consent.errors %}
                                         <span class="forest-survey-validation-error">{{ error }}</span>
                                     {% endfor %}
                                 </div>
                             {% endif %}
                         </div>
-                        <button class="btn btn-outline-primary{% if upload_form.errors %} forest-survey-error-shake{% endif %}" type="submit">同意して AI で候補を作成</button>
+                        <button class="btn btn-outline-primary" type="submit">同意して AI で候補を作成</button>
                     </form>
                 </div>
             </section>
@@ -64,7 +68,11 @@
         <form method="post" novalidate>
             {% csrf_token %}
             <input type="hidden" name="action" value="save">
-            {{ form.non_field_errors }}
+            {% if form.non_field_errors %}
+                <div id="survey-form-error-summary" class="alert alert-danger" role="alert" tabindex="-1">
+                    {{ form.non_field_errors }}
+                </div>
+            {% endif %}
 
             <section class="card border-0 shadow-sm mb-4" aria-labelledby="survey-information-heading">
                 <div class="card-body">
@@ -211,6 +219,21 @@
 {% endblock %}
 
 {% block extra_js %}
+    {% if upload_form.errors or form.errors %}
+        <script>
+            (() => {
+                const firstInvalidControl = document.querySelector("form [aria-invalid='true']");
+                if (firstInvalidControl) {
+                    firstInvalidControl.classList.add("is-invalid");
+                    firstInvalidControl.focus();
+                } else {
+                    document.querySelector(
+                        "#upload-form-error-summary, #survey-form-error-summary"
+                    )?.focus();
+                }
+            })();
+        </script>
+    {% endif %}
     {{ survey_snapshot_state|json_script:"survey-snapshot-state" }}
     <script>
         (() => {

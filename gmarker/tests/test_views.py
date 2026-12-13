@@ -151,6 +151,12 @@ class TestView(TestCase):
             "候補店舗を取得できませんでした。時間を置いて再度実行してください。",
             status_code=502,
         )
+        self.assertContains(
+            response,
+            "portfolio-error-feedback-shake",
+            status_code=502,
+        )
+        self.assertContains(response, 'id="candidate-search-error"', status_code=502)
 
     @patch.dict(os.environ, {}, clear=True)
     def test_common_candidate_view_returns_error_when_api_key_is_missing(self):

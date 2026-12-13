@@ -8,6 +8,8 @@
     const progress = document.querySelector('#due-diligence-progress');
     const spinner = button.querySelector('.spinner-border');
     const label = button.querySelector('.start-label');
+    progress.setAttribute('role', 'status');
+    progress.setAttribute('aria-live', 'polite');
     button.disabled = true;
     spinner.classList.remove('d-none');
     label.textContent = '調査中';
@@ -37,6 +39,15 @@
         if (done) break;
       }
       if (!finished) throw new Error('通信が中断されました。評価画面で実行状況を確認してください。');
-    } catch (error) { progress.textContent = error.message; button.disabled = false; spinner.classList.add('d-none'); label.textContent = '調査を開始'; }
+    } catch (error) {
+      progress.setAttribute('role', 'alert');
+      progress.setAttribute('aria-live', 'assertive');
+      progress.textContent = error.message;
+      button.disabled = false;
+      spinner.classList.add('d-none');
+      label.textContent = '調査を開始';
+      window.portfolioErrorFeedback?.shakeButton(button);
+      button.focus();
+    }
   });
 })();

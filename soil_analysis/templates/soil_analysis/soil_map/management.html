@@ -1,4 +1,9 @@
 {% extends "soil_analysis/base.html" %}
+{% load static %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'home/css/error-feedback.css' %}">
+{% endblock %}
 
 {% block content %}
     <div class="container mt-4">
@@ -103,6 +108,7 @@
 
 {% block extra_js %}
     {% if import_job %}
+        <script src="{% static 'home/js/error-feedback.js' %}"></script>
         <script>
             document.addEventListener("DOMContentLoaded", function () {
                 const panel = document.getElementById("shape-import-progress");
@@ -113,6 +119,12 @@
                 const error = document.getElementById("shape-import-error");
                 const retry = document.getElementById("shape-import-retry");
                 const csrfToken = document.querySelector("input[name=csrfmiddlewaretoken]").value;
+
+                function showRetry() {
+                    retry.classList.remove("d-none");
+                    window.portfolioErrorFeedback?.shakeButton(retry);
+                    retry.focus();
+                }
 
                 function render(data) {
                     phase.textContent = data.phase_label;
@@ -145,12 +157,12 @@
                         } catch (requestError) {
                             error.textContent = "通信に失敗しました。再開してください。";
                             error.classList.remove("d-none");
-                            retry.classList.remove("d-none");
+                            showRetry();
                             return;
                         }
                         render(data);
                         if (!response.ok || data.status === "failed") {
-                            retry.classList.remove("d-none");
+                            showRetry();
                             return;
                         }
                         if (data.status === "completed") {

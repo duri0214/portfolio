@@ -2,6 +2,7 @@
 {% load static %}
 {% load humanize %}
 {% block extra_head %}
+    <link rel="stylesheet" href="{% static 'home/css/error-feedback.css' %}">
     <style>
         .setup-required-alert {
             position: relative;
@@ -19,22 +20,6 @@
             content: "";
         }
 
-        .setup-required-shake {
-            animation: setup-required-shake 0.55s ease-in-out 2;
-        }
-
-        @keyframes setup-required-shake {
-            0%, 100% {
-                transform: translateX(0);
-            }
-            25% {
-                transform: translateX(-0.4rem);
-            }
-            75% {
-                transform: translateX(0.4rem);
-            }
-        }
-
         @media (max-width: 767.98px) {
             .setup-required-alert::after {
                 left: 50%;
@@ -42,11 +27,6 @@
             }
         }
 
-        @media (prefers-reduced-motion: reduce) {
-            .setup-required-shake {
-                animation: none;
-            }
-        }
     </style>
 {% endblock %}
 {% block content %}
@@ -73,11 +53,14 @@
 
             {% if setup_required %}
                 <div class="col-12">
-                    <div id="setup-required-alert" class="setup-required-alert alert alert-danger mb-0" role="alert">
+                    <div id="setup-required-alert" class="setup-required-alert alert alert-danger mb-0" role="alert" tabindex="-1">
                         <strong>STEP 1の実施が必要です。</strong>
                         書類一覧を取得する前に、EDINETコードリストを取り込んでください。
                         <a class="alert-link" href="{% url 'sec:edinet_code_upload' %}">STEP 1の取込画面へ進む</a>
                     </div>
+                    <script>
+                        document.getElementById("setup-required-alert").focus();
+                    </script>
                 </div>
             {% endif %}
 
@@ -130,7 +113,7 @@
                                 </div>
                                 <div class="col-12">
                                     <button type="submit"
-                                            class="btn btn-primary btn-sm w-100{% if setup_required %} setup-required-shake{% endif %}"
+                                            class="btn btn-primary btn-sm w-100{% if setup_required %} portfolio-error-feedback-shake{% endif %}"
                                             {% if setup_required %}aria-describedby="setup-required-alert"{% endif %}>
                                         書類一覧を取得
                                     </button>
