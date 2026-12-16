@@ -194,6 +194,13 @@
 .forest-rotation-note div { display: grid; gap: 4px; }
 .forest-rotation-note strong { color: #315b42; }
 .forest-rotation-note div span { color: #5f7466; font-size: .82rem; line-height: 1.45; }
+.forest-species-strategy { display: grid; gap: 12px; margin-top: 12px; padding: 16px 18px; border: 1px solid #d9e6dc; border-radius: 12px; background: #f7faf7; }
+.forest-species-strategy h3 { margin: 0 0 5px; color: #315b42; font-size: .95rem; font-weight: 800; }
+.forest-species-strategy p { margin: 0; color: #5f7466; font-size: .78rem; line-height: 1.5; }
+.forest-species-strategy-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.forest-species-strategy-grid > div { display: grid; align-content: start; gap: 5px; padding: 11px; border: 1px solid #e1eae2; border-radius: 9px; background: #fff; }
+.forest-species-strategy-grid strong { color: #315b42; font-size: .78rem; }
+.forest-species-strategy-note { color: #866b3e !important; }
 .forest-section-heading-small { margin-top: 35px; }
 .forest-section-description { max-width: 850px; margin: 8px 0 0; color: var(--muted); font-size: .85rem; line-height: 1.55; }
 .forest-scenario-card { height: 100%; padding: 19px; border: 1px solid #e5d8be; border-radius: 13px; background: #fffaf0; }
@@ -293,4 +300,5 @@
     .forest-registry-summary { align-items: flex-start; flex-direction: column; }
     .forest-clearcut-scenarios { grid-template-columns: 1fr; }
     .forest-clearcut-estimate-heading { flex-direction: column; }
+    .forest-species-strategy-grid { grid-template-columns: 1fr; }
 }
