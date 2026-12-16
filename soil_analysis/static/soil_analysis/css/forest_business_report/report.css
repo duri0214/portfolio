@@ -216,7 +216,7 @@
 .forest-species-strategy-grid > div { display: grid; align-content: start; gap: 5px; padding: 11px; border: 1px solid #e1eae2; border-radius: 9px; background: #fff; }
 .forest-species-strategy-grid strong { color: #315b42; font-size: .78rem; }
 .forest-species-strategy-note { color: #866b3e !important; }
-.forest-species-price { display: grid; gap: 7px; padding: 12px; border: 1px solid #dfe8e1; border-radius: 9px; background: #fff; }
+.forest-species-price { display: grid; gap: 7px; padding: 12px; border: 1px solid #dfe8e1; border-radius: 9px; background: #fff; container-type: inline-size; }
 .forest-species-price > div:first-child { display: grid; gap: 3px; }
 .forest-species-price > div:first-child strong { color: #315b42; font-size: .8rem; }
 .forest-species-price > div:first-child span { color: var(--muted); font-size: .72rem; }
@@ -228,7 +228,12 @@
 .forest-species-price-table .note-column { width: 15%; }
 .forest-species-price-table th, .forest-species-price-table td { padding: 6px 8px; vertical-align: middle; overflow-wrap: anywhere; }
 .forest-species-price-table th { color: #425e4a; }
-.forest-species-price-table td:nth-child(2) { color: #315b42; font-weight: 750; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.forest-species-price-table td:nth-child(2) { color: #315b42; font-weight: 750; white-space: nowrap; }
+.forest-species-price-amount { display: inline-block; width: 6ch; text-align: right; font-variant-numeric: tabular-nums lining-nums; font-feature-settings: "tnum" 1, "lnum" 1; white-space: nowrap; }
+.forest-species-price-classification { display: grid; justify-items: start; gap: 3px; min-width: 0; }
+.forest-species-price-source { display: inline-flex; padding: 2px 6px; border-radius: 999px; background: #edf6ef; color: #315b42; font-size: .66rem; font-weight: 800; line-height: 1.3; }
+.forest-species-price-source-local { background: #f7f0e2; color: #866b3e; }
+.forest-species-price-grade { color: var(--muted); font-size: .68rem; }
 .forest-species-price-table .forest-species-price-row-local { border-top: 2px solid #cad8cc; background: #f6f9f6; }
 .forest-species-price-context { margin: 0; color: var(--muted); font-size: .7rem; line-height: 1.5; }
 .forest-species-price-context-note { padding: 8px 10px; border-radius: 8px; background: #f6f9f6; }
@@ -239,6 +244,21 @@
 .forest-species-price-example b { color: #315b42; font-variant-numeric: tabular-nums; }
 .forest-species-price-premium-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
 .forest-species-price-premium-grid > p { min-width: 0; padding: 8px; border: 1px solid #e1eae2; border-radius: 7px; background: #fff; overflow-wrap: anywhere; }
+@container (max-width: 760px) {
+    .forest-species-price .table-responsive { overflow: visible; }
+    .forest-species-price-table, .forest-species-price-table tbody { display: block; width: 100%; }
+    .forest-species-price-table colgroup { display: none; }
+    .forest-species-price-table thead { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+    .forest-species-price-table tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 8px; padding: 8px 10px; border: 1px solid #e1eae2; border-radius: 8px; }
+    .forest-species-price-table tr + tr { margin-top: 7px; }
+    .forest-species-price-table th, .forest-species-price-table td { min-width: 0; padding: 3px 0; border: 0; overflow-wrap: anywhere; }
+    .forest-species-price-table th[scope="row"] { color: #315b42; font-size: .77rem; }
+    .forest-species-price-table td:nth-child(2) { text-align: right; }
+    .forest-species-price-table td:nth-child(n + 3) { display: grid; grid-column: 1 / -1; grid-template-columns: minmax(90px, 31%) minmax(0, 1fr); gap: 8px; border-top: 1px solid #edf1ed; font-weight: 400; white-space: normal; }
+    .forest-species-price-table td:nth-child(n + 3)::before { content: attr(data-label); color: #425e4a; font-size: .68rem; font-weight: 750; }
+    .forest-species-price-table td:nth-child(5):empty { display: none; }
+    .forest-species-price-premium-grid { grid-template-columns: 1fr; }
+}
 .forest-section-heading-small { margin-top: 35px; }
 .forest-section-description { max-width: 850px; margin: 8px 0 0; color: var(--muted); font-size: .85rem; line-height: 1.55; }
 .forest-scenario-card { height: 100%; padding: 19px; border: 1px solid #e5d8be; border-radius: 13px; background: #fffaf0; }
@@ -333,17 +353,6 @@
     .forest-legal-strip { grid-template-columns: 1fr; }
     .forest-source-panel { padding: 17px; }
     .forest-market-comparison { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .forest-species-price .table-responsive { overflow: visible; }
-    .forest-species-price-table, .forest-species-price-table tbody { display: block; width: 100%; }
-    .forest-species-price-table thead { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
-    .forest-species-price-table tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 8px; padding: 8px 10px; border: 1px solid #e1eae2; border-radius: 8px; }
-    .forest-species-price-table tr + tr { margin-top: 7px; }
-    .forest-species-price-table th, .forest-species-price-table td { min-width: 0; padding: 3px 0; border: 0; overflow-wrap: anywhere; }
-    .forest-species-price-table th[scope="row"] { color: #315b42; font-size: .77rem; }
-    .forest-species-price-table td:nth-child(2) { text-align: right; }
-    .forest-species-price-table td:nth-child(n + 3) { display: grid; grid-column: 1 / -1; grid-template-columns: minmax(90px, 31%) minmax(0, 1fr); gap: 8px; border-top: 1px solid #edf1ed; font-weight: 400; white-space: normal; }
-    .forest-species-price-table td:nth-child(n + 3)::before { content: attr(data-label); color: #425e4a; font-size: .68rem; font-weight: 750; }
-    .forest-species-price-table td:nth-child(5):empty { display: none; }
     .forest-species-price-premium-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 479.98px) {
