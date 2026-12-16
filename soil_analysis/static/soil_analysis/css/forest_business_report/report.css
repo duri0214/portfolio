@@ -80,7 +80,7 @@
 .forest-caveat-box { display: flex; align-items: flex-start; gap: 9px; margin-top: 14px; padding: 11px 12px; border-radius: 9px; background: #f4f6f5; color: #5e6d64; font-size: .82rem; line-height: 1.5; }
 .forest-caveat-box i { margin-top: 2px; color: #9b792e; }
 .forest-market-panel { background: linear-gradient(140deg, #fff, #fffaf0); }
-.forest-market-comparison { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; }
+.forest-market-comparison { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
 .forest-market-comparison article { display: grid; align-content: start; gap: 4px; min-width: 0; padding: 11px; border: 1px solid #eadfc9; border-radius: 9px; background: #fff; }
 .forest-market-comparison article > span { color: #6d756e; font-size: .72rem; font-weight: 750; }
 .forest-market-comparison article > strong { color: #80571a; font-size: 1rem; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
@@ -88,8 +88,9 @@
 .forest-market-comparison article > small { color: var(--muted); font-size: .68rem; }
 .forest-market-comparison .market-price-high { border-color: #dec895; background: #fff9eb; }
 .forest-market-comparison .market-price-low { border-color: #d9e2e7; background: #f8fbfc; }
-.forest-market-comparison .market-price-local { border-color: #c6dccb; background: #f4faf5; }
+.forest-market-comparison .market-price-local { grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 10px; border-color: #c6dccb; background: #f4faf5; }
 .forest-market-comparison .market-price-local > strong { color: #356d50; }
+.forest-market-comparison .market-price-local > small { text-align: right; }
 .forest-footnote-link { color: #397452; font-size: .72em; font-weight: 700; text-decoration: none; vertical-align: super; }
 .forest-footnote-link:hover { text-decoration: underline; }
 .forest-price-boundary { display: grid; gap: 6px; margin: 18px 0 8px; padding: 13px; border-left: 3px solid #d4a14a; background: #fff6e2c2; color: #705d36; font-size: .85rem; }
@@ -307,6 +308,8 @@
     .forest-registry-summary { align-items: flex-start; flex-direction: column; }
     .forest-registry-detail { justify-items: start; }
     .forest-registry-detail small { text-align: left; }
+    .forest-market-comparison .market-price-local { grid-template-columns: minmax(0, 1fr) auto; }
+    .forest-market-comparison .market-price-local > small { grid-column: 1 / -1; text-align: left; }
     .forest-clearcut-scenarios { grid-template-columns: 1fr; }
     .forest-clearcut-estimate-heading { flex-direction: column; }
     .forest-species-strategy-grid { grid-template-columns: 1fr; }

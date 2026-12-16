@@ -191,14 +191,14 @@ class ForestBusinessReportView(TemplateView):
     utilization_rate = 0.75
     stock_scenarios_m3_per_ha = (
         {
-            "label": "青森県の民有林平均蓄積",
+            "label": "青森県の民有林並み",
             "stock_m3_per_ha": 227,
-            "basis": "樹種・林齢を問わない県内民有林の平均値",
+            "basis": "森林1haあたりの木の量：227m³（県内平均）",
         },
         {
-            "label": "全国スギ人工林10齢級の平均蓄積",
+            "label": "全国のスギ人工林並み",
             "stock_m3_per_ha": 427,
-            "basis": "林野庁が示す全国平均（10齢級・46〜50年生）の参考ケース",
+            "basis": "10齢級（46〜50年生）の参考値：1haあたり427m³",
         },
     )
 
