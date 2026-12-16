@@ -220,15 +220,23 @@
 .forest-species-price > div:first-child { display: grid; gap: 3px; }
 .forest-species-price > div:first-child strong { color: #315b42; font-size: .8rem; }
 .forest-species-price > div:first-child span { color: var(--muted); font-size: .72rem; }
-.forest-species-price-table { --bs-table-bg: transparent; color: #5f7466; font-size: .74rem; }
-.forest-species-price-table th, .forest-species-price-table td { padding: 6px 8px; vertical-align: middle; }
+.forest-species-price-table { --bs-table-bg: transparent; width: 100%; table-layout: fixed; color: #5f7466; font-size: .74rem; }
+.forest-species-price-table .species-column { width: 9%; }
+.forest-species-price-table .price-column { width: 18%; }
+.forest-species-price-table .class-column { width: 37%; }
+.forest-species-price-table .specification-column { width: 36%; }
+.forest-species-price-table th, .forest-species-price-table td { padding: 6px 8px; vertical-align: middle; overflow-wrap: anywhere; }
 .forest-species-price-table th { color: #425e4a; }
 .forest-species-price-table td:nth-child(2) { color: #315b42; font-weight: 750; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.forest-species-price-table .forest-species-price-row-local { border-top: 2px solid #cad8cc; background: #f6f9f6; }
+.forest-species-price-context { margin: 0; color: var(--muted); font-size: .7rem; line-height: 1.5; }
 .forest-species-price .forest-species-strategy-note { margin: 0; font-size: .72rem; }
 .forest-species-price-example { display: grid; gap: 4px; padding: 9px 10px; border-radius: 8px; background: #f2f6f2; }
 .forest-species-price-example strong { color: #315b42; font-size: .75rem; }
 .forest-species-price-example p { margin: 0; color: var(--muted); font-size: .72rem; line-height: 1.5; }
 .forest-species-price-example b { color: #315b42; font-variant-numeric: tabular-nums; }
+.forest-species-price-premium-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+.forest-species-price-premium-grid > p { min-width: 0; padding: 8px; border: 1px solid #e1eae2; border-radius: 7px; background: #fff; overflow-wrap: anywhere; }
 .forest-section-heading-small { margin-top: 35px; }
 .forest-section-description { max-width: 850px; margin: 8px 0 0; color: var(--muted); font-size: .85rem; line-height: 1.55; }
 .forest-scenario-card { height: 100%; padding: 19px; border: 1px solid #e5d8be; border-radius: 13px; background: #fffaf0; }
@@ -323,6 +331,17 @@
     .forest-legal-strip { grid-template-columns: 1fr; }
     .forest-source-panel { padding: 17px; }
     .forest-market-comparison { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .forest-species-price .table-responsive { overflow: visible; }
+    .forest-species-price-table, .forest-species-price-table tbody { display: block; width: 100%; }
+    .forest-species-price-table thead { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+    .forest-species-price-table tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 8px; padding: 8px 10px; border: 1px solid #e1eae2; border-radius: 8px; }
+    .forest-species-price-table tr + tr { margin-top: 7px; }
+    .forest-species-price-table th, .forest-species-price-table td { min-width: 0; padding: 3px 0; border: 0; overflow-wrap: anywhere; }
+    .forest-species-price-table th[scope="row"] { color: #315b42; font-size: .77rem; }
+    .forest-species-price-table td:nth-child(2) { text-align: right; }
+    .forest-species-price-table td:nth-child(n + 3) { display: grid; grid-column: 1 / -1; grid-template-columns: minmax(90px, 31%) minmax(0, 1fr); gap: 8px; border-top: 1px solid #edf1ed; font-weight: 400; white-space: normal; }
+    .forest-species-price-table td:nth-child(n + 3)::before { content: attr(data-label); color: #425e4a; font-size: .68rem; font-weight: 750; }
+    .forest-species-price-premium-grid { grid-template-columns: 1fr; }
 }
 @media (max-width: 479.98px) {
     .forest-kpi-grid, .forest-step-grid, .forest-timeline, .forest-source-grid, .forest-missing-grid { grid-template-columns: 1fr; }
