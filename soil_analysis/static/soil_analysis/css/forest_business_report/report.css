@@ -230,13 +230,16 @@
 .forest-species-price-table .note-column { width: 12%; }
 .forest-species-price-table th, .forest-species-price-table td { padding: 4px 5px; vertical-align: middle; line-height: 1.35; overflow-wrap: anywhere; }
 .forest-species-price-table th { color: #425e4a; }
+.forest-species-tree-link { color: inherit; text-decoration: underline; text-decoration-color: #bdcdbf; text-underline-offset: 2px; }
+.forest-species-tree-link:hover { color: #315b42; text-decoration-color: #315b42; }
+.forest-species-tree-link:focus-visible { outline: 2px solid #568267; outline-offset: 2px; border-radius: 2px; }
 .forest-species-price-table td:nth-child(2) { color: #315b42; font-weight: 750; white-space: nowrap; }
 .forest-species-price-amount { display: inline-block; width: 6ch; text-align: right; font-variant-numeric: tabular-nums lining-nums; font-feature-settings: "tnum" 1, "lnum" 1; white-space: nowrap; }
 .forest-species-price-source { display: inline-flex; padding: 2px 5px; border-radius: 999px; background: #edf6ef; color: #315b42; font-size: .62rem; font-weight: 800; line-height: 1.25; white-space: nowrap; }
 .forest-species-price-source-local { background: #f7f0e2; color: #866b3e; }
 .forest-species-price-source-region { background: #edf3f7; color: #496b80; }
 .forest-species-price-grade { color: var(--muted); font-size: .67rem; white-space: nowrap; }
-.forest-species-price-table .forest-species-price-row-local { border-top: 2px solid #cad8cc; background: #f6f9f6; }
+.forest-species-price-table .forest-species-price-row-local { background: #f6f9f6; }
 .forest-species-price-context { margin: 0; color: var(--muted); font-size: .7rem; line-height: 1.5; }
 .forest-species-price-context-note { padding: 8px 10px; border-radius: 8px; background: #f6f9f6; }
 .forest-species-price .forest-species-strategy-note { margin: 0; font-size: .72rem; }
@@ -277,7 +280,7 @@
 .forest-scenario-card h3 { margin: 8px 0; color: var(--ink); font-size: 1rem; font-weight: 750; }
 .forest-scenario-card p { min-height: 6.2em; margin: 0 0 14px; color: #647169; font-size: .83rem; line-height: 1.55; }
 .scenario-details { display: grid; gap: 0; margin: 0 0 15px; }
-.scenario-details > div { display: grid; align-content: start; gap: 3px; min-height: 64px; padding-top: 9px; border-top: 1px solid #e6e9e5; }
+.scenario-details > div { display: grid; align-content: start; gap: 3px; min-height: 64px; padding: 9px 0 7px; border-top: 1px solid #e6e9e5; }
 .scenario-details dt { color: #6e7c72; font-size: .7rem; font-weight: 800; }
 .scenario-details dd { margin: 0; color: #344d3d; font-size: .78rem; line-height: 1.5; }
 .scenario-tag { display: inline-block; padding: 5px 9px; border-radius: 99px; background: #ffffffcc; color: #755a2b; font-size: .71rem; font-weight: 750; }
