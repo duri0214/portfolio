@@ -147,7 +147,9 @@
 
 全国平均と県別の比較値は、同じスギ中丸太の製材用規格をそろえています。三重県・福島県の値は2025年の県別月次価格を単純平均して100円単位に丸めたもので、掲載された調査対象県の中の最高・最低です。木材価格統計の製材用素材価格は工場の購入価格であり、山元価格、所有森林の材積、搬出・運搬・再造林費、所有者の手取りを直接示しません。2025年から調査対象の見直しがあるため、2024年以前との単純比較もしません。[林野庁の全国平均価格](https://www.rinya.maff.go.jp/j/kikaku/toukei/attach/pdf/monthlyreport_2026-7.pdf#page=16)、[林野庁の県別木材価格](https://www.rinya.maff.go.jp/j/kikaku/toukei/attach/pdf/monthlyreport_2026-7.pdf#page=18)、[青森森林管理署のヒバ市売記録（2026年2月）](https://www.rinya.maff.go.jp/tohoku/syo/aomorizimusyo/attach/pdf/nyusatujouhou-528.pdf#page=2)、[林野庁の青森ヒバ高品質材入札実績](https://www.rinya.maff.go.jp/tohoku/apply/publicsale/wood/rinsanbutu/R7rinnsannbutu.html)、[九州森林管理局の屋久杉・高齢級スギ銘木市記録](https://www.rinya.maff.go.jp/kyusyu/koho/koho_si/koho_kyusyu/kouhousi_R5.html)、[青森県の木材価格・需給資料](https://www.pref.aomori.lg.jp/soshiki/nourin/rinsei/files/R8_shinrinringyo.pdf)、[上北の伐木・伐根材情報](https://www.pref.aomori.lg.jp/soshiki/kendo/to-kendo/kamikita_batuboku.html)を市場調査の入口にします。上北の情報は公共工事で発生した材の無償提供で、積込・運搬費は利用者負担です。所有者の立木販売先ではありません。
 
-ヒノキとヒバは同じヒノキ科ですが、ヒノキはヒノキ属、ヒバはアスナロ属です。青森ヒバ林は木曽ヒノキ・秋田スギと並ぶ日本三大美林の一つとして知られます。青森ヒバは香りに加え、湿気・腐朽・シロアリに強い性質を生かして土台や水回りなどに使われてきました。個別市売ロットの価格は、この用途や知名度、別規格の高品質材の価値を代表するものではありません。[東北森林管理局のヒバの性質・用途](https://www.rinya.maff.go.jp/tohoku/syo/simokita/hiba/overview.html)
+スギは地域ごとに品種や性質の違いがありますが、木材価格統計には品種別価格がありません。表に示す全国平均・三重県・福島県の3価格は、同じ中丸太規格で地域差を比べたものです。[林野庁のスギ地域品種と性質](https://www.rinya.maff.go.jp/j/kikaku/hakusyo/r6hakusyo_h/all/tokusyu2_1.html)
+
+ヒノキとヒバはどちらもヒノキ科の近縁な木です。植物分類ではヒノキ属とアスナロ属に分かれます。青森ヒバ林は木曽ヒノキ・秋田スギと並ぶ日本三大美林の一つとして知られます。青森ヒバは香りに加え、湿気・腐朽・シロアリに強い性質を生かして土台や水回りなどに使われてきました。個別市売ロットの価格は、この用途や知名度、別規格の高品質材の価値を代表するものではありません。[東北森林管理局のヒバの性質・用途](https://www.rinya.maff.go.jp/tohoku/syo/simokita/hiba/overview.html)
 
 ### m³とトンの読み方
 

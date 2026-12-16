@@ -674,76 +674,81 @@
                         <div class="forest-species-price">
                             <div>
                                 <strong>樹種別の素材価格（規格帯を明記）</strong>
-                                <span>全国統計の2025年平均と青森県の個別市売例を分けて掲載。価格は円/m³です。</span>
+                                <span>同じ規格のスギを全国平均・高値県・低値県で比較。樹種ごとの参考値も掲載。価格は円/m³です。</span>
                             </div>
                             <div class="table-responsive">
                                 <table class="table table-sm forest-species-price-table mb-0">
                                     <colgroup>
                                         <col class="species-column">
                                         <col class="price-column">
-                                        <col class="class-column">
+                                        <col class="source-column">
+                                        <col class="band-column">
+                                        <col class="grade-column">
                                         <col class="specification-column">
                                         <col class="note-column">
                                     </colgroup>
-                                    <thead class="forest-species-price-head"><tr><th scope="col">樹種</th><th scope="col" class="text-end">価格（円/m³）</th><th scope="col">区分（ランク・規格帯）</th><th scope="col">規格・時点</th><th scope="col">備考</th></tr></thead>
+                                    <thead class="forest-species-price-head"><tr><th scope="col">樹種</th><th scope="col" class="text-end">価格（円/m³）</th><th scope="col">出典・地域</th><th scope="col">規格帯</th><th scope="col">等級</th><th scope="col">寸法・年</th><th scope="col">備考</th></tr></thead>
                                     <tbody>
                                         <tr class="forest-species-price-row">
                                             <th scope="row" data-label="樹種">スギ</th>
                                             <td class="text-end" data-label="価格（円/m³）"><span class="forest-species-price-amount">15,900</span></td>
-                                            <td data-label="区分（ランク・規格帯）">
-                                                <div class="forest-species-price-classification">
-                                                    <span class="forest-species-price-source">全国統計平均</span>
-                                                    <span>製材用中丸太・一般材帯</span>
-                                                    <span class="forest-species-price-grade">等級区分なし</span>
-                                                </div>
-                                            </td>
-                                            <td data-label="規格・時点">径14〜22cm、長さ3.65〜4m／2025年平均</td>
+                                            <td data-label="出典・地域"><span class="forest-species-price-source">全国統計平均</span></td>
+                                            <td data-label="規格帯">製材用中丸太・一般材</td>
+                                            <td data-label="等級"><span class="forest-species-price-grade">等級区分なし</span></td>
+                                            <td data-label="寸法・年">径14〜22cm・3.65〜4m／2025年</td>
+                                            <td data-label="備考"></td>
+                                        </tr>
+                                        <tr class="forest-species-price-row">
+                                            <th scope="row" data-label="樹種">スギ</th>
+                                            <td class="text-end" data-label="価格（円/m³）"><span class="forest-species-price-amount">21,300</span></td>
+                                            <td data-label="出典・地域"><span class="forest-species-price-source forest-species-price-source-region">県別高値・三重</span></td>
+                                            <td data-label="規格帯">製材用中丸太・一般材</td>
+                                            <td data-label="等級"><span class="forest-species-price-grade">等級区分なし</span></td>
+                                            <td data-label="寸法・年">径14〜22cm・3.65〜4m／2025年</td>
+                                            <td data-label="備考"></td>
+                                        </tr>
+                                        <tr class="forest-species-price-row">
+                                            <th scope="row" data-label="樹種">スギ</th>
+                                            <td class="text-end" data-label="価格（円/m³）"><span class="forest-species-price-amount">12,100</span></td>
+                                            <td data-label="出典・地域"><span class="forest-species-price-source forest-species-price-source-region">県別低値・福島</span></td>
+                                            <td data-label="規格帯">製材用中丸太・一般材</td>
+                                            <td data-label="等級"><span class="forest-species-price-grade">等級区分なし</span></td>
+                                            <td data-label="寸法・年">径14〜22cm・3.65〜4m／2025年</td>
                                             <td data-label="備考"></td>
                                         </tr>
                                         <tr class="forest-species-price-row">
                                             <th scope="row" data-label="樹種">ヒノキ</th>
                                             <td class="text-end" data-label="価格（円/m³）"><span class="forest-species-price-amount">25,800</span></td>
-                                            <td data-label="区分（ランク・規格帯）">
-                                                <div class="forest-species-price-classification">
-                                                    <span class="forest-species-price-source">全国統計平均</span>
-                                                    <span>製材用中丸太・一般材帯</span>
-                                                    <span class="forest-species-price-grade">等級区分なし</span>
-                                                </div>
-                                            </td>
-                                            <td data-label="規格・時点">径14〜22cm、長さ3.65〜4m／2025年平均</td>
+                                            <td data-label="出典・地域"><span class="forest-species-price-source">全国統計平均</span></td>
+                                            <td data-label="規格帯">製材用中丸太・一般材</td>
+                                            <td data-label="等級"><span class="forest-species-price-grade">等級区分なし</span></td>
+                                            <td data-label="寸法・年">径14〜22cm・3.65〜4m／2025年</td>
                                             <td data-label="備考"></td>
                                         </tr>
                                         <tr class="forest-species-price-row forest-species-price-row-local">
                                             <th scope="row" data-label="樹種">ヒバ</th>
                                             <td class="text-end" data-label="価格（円/m³）"><span class="forest-species-price-amount">13,312</span></td>
-                                            <td data-label="区分（ランク・規格帯）">
-                                                <div class="forest-species-price-classification">
-                                                    <span class="forest-species-price-source forest-species-price-source-local">青森県市売</span>
-                                                    <span>個別ロット</span>
-                                                    <span class="forest-species-price-grade">3下等級</span>
-                                                </div>
-                                            </td>
-                                            <td data-label="規格・時点">径14〜28cm、長さ4m／2026年2月24日</td>
+                                            <td data-label="出典・地域"><span class="forest-species-price-source forest-species-price-source-local">青森県市売</span></td>
+                                            <td data-label="規格帯">個別ロット</td>
+                                            <td data-label="等級"><span class="forest-species-price-grade">3下</span></td>
+                                            <td data-label="寸法・年">径14〜28cm・4m／2026年2月24日</td>
                                             <td data-label="備考">税抜</td>
                                         </tr>
                                         <tr class="forest-species-price-row">
                                             <th scope="row" data-label="樹種">カラマツ</th>
                                             <td class="text-end" data-label="価格（円/m³）"><span class="forest-species-price-amount">15,400</span></td>
-                                            <td data-label="区分（ランク・規格帯）">
-                                                <div class="forest-species-price-classification">
-                                                    <span class="forest-species-price-source">全国統計平均</span>
-                                                    <span>製材用中丸太・一般材帯</span>
-                                                    <span class="forest-species-price-grade">等級区分なし</span>
-                                                </div>
-                                            </td>
-                                            <td data-label="規格・時点">径14〜28cm、長さ3.65〜4m／2025年平均</td>
+                                            <td data-label="出典・地域"><span class="forest-species-price-source">全国統計平均</span></td>
+                                            <td data-label="規格帯">製材用中丸太・一般材</td>
+                                            <td data-label="等級"><span class="forest-species-price-grade">等級区分なし</span></td>
+                                            <td data-label="寸法・年">径14〜28cm・3.65〜4m／2025年</td>
                                             <td data-label="備考"></td>
                                         </tr>
                                     </tbody>
                                 </table>
                             </div>
-                            <p class="forest-species-price-context">全国統計は製材用中丸太の工場着購入価格で、等級区分はありません。ヒバは同規格の全国平均がないため、青森県市売の3下等級の個別ロットを参考として掲載しています。同規格・同等級の3ロット中1ロットが成立し、2ロットは応札がありませんでした。集計方法と取引条件が異なるため、ヒノキの全国平均とは直接比較できません。</p>
-                            <p class="forest-species-price-context forest-species-price-context-note">ヒノキとヒバは同じヒノキ科ですが別属です。青森ヒバ林は木曽ヒノキ、秋田スギと並ぶ日本三大美林の一つとしても知られます。香りや耐湿性・耐久性、シロアリへの強さを生かし、住宅の土台や水回りなどに使われてきました。今回の個別ロット価格は、こうした用途や知名度を代表するものではありません。</p>
+                            <p class="forest-species-price-context">スギは産地ごとに品種や性質の違いがありますが、統計は品種別価格を出していません。この3価格は品種差でなく、同じ中丸太規格での地域差です。県別の高値（三重県）・低値（福島県）は、2025年の月次価格を12か月単純平均し、100円単位に丸めています。</p>
+                            <p class="forest-species-price-context">全国統計は製材用中丸太の工場着購入価格で、等級区分はありません。ヒバは同規格の全国平均がないため、青森県市売の3下等級の個別ロットを参考掲載しています。同規格・同等級の3ロット中1ロットが成立し、2ロットは応札がありませんでした。統計と市売の条件が異なるため、ヒノキの全国平均とは直接比較できません。</p>
+                            <p class="forest-species-price-context forest-species-price-context-note">ヒノキとヒバはどちらもヒノキ科の近縁な木です。植物分類ではヒノキ属とアスナロ属に分かれます。青森ヒバ林は木曽ヒノキ、秋田スギと並ぶ日本三大美林の一つとして知られ、香りや耐湿性・耐久性、シロアリへの強さを生かして住宅の土台や水回りなどに使われてきました。今回の市売価格は個別ロットの値で、ヒバ材全体の評価を示すものではありません。</p>
                             <div class="forest-species-price-example">
                                 <strong>特選・大径の銘木は、一般の中丸太と別の価格帯</strong>
                                 <div class="forest-species-price-premium-grid">
@@ -759,10 +764,12 @@
                             <a href="https://www.rinya.maff.go.jp/tohoku/sidou/attach/pdf/H30_happyoushuu-36.pdf#page=5" target="_blank" rel="noopener noreferrer">林野庁 ヒバ造林の七戸調査 <i class="fas fa-external-link-alt"></i></a>
                             <a href="https://www.rinya.maff.go.jp/tohoku/introduction/gaiyou_kyoku/annai/hiba/bunpu.html" target="_blank" rel="noopener noreferrer">林野庁 ヒバの分布と成長特性 <i class="fas fa-external-link-alt"></i></a>
                             <a href="https://www.rinya.maff.go.jp/j/kikaku/toukei/attach/pdf/monthlyreport_2026-7.pdf#page=16" target="_blank" rel="noopener noreferrer">林野庁 2025年の樹種別素材価格 <i class="fas fa-external-link-alt"></i></a>
+                            <a href="https://www.rinya.maff.go.jp/j/kikaku/toukei/attach/pdf/monthlyreport_2026-7.pdf#page=18" target="_blank" rel="noopener noreferrer">林野庁 スギの県別月次価格 <i class="fas fa-external-link-alt"></i></a>
                             <a href="https://www.rinya.maff.go.jp/tohoku/syo/aomorizimusyo/attach/pdf/nyusatujouhou-528.pdf#page=2" target="_blank" rel="noopener noreferrer">青森森林管理署 ヒバ市売の個別ロット記録 <i class="fas fa-external-link-alt"></i></a>
                             <a href="https://www.rinya.maff.go.jp/tohoku/apply/publicsale/wood/rinsanbutu/R7rinnsannbutu.html" target="_blank" rel="noopener noreferrer">林野庁 青森ヒバ高品質材の入札実績 <i class="fas fa-external-link-alt"></i></a>
                             <a href="https://www.rinya.maff.go.jp/kyusyu/koho/koho_si/koho_kyusyu/kouhousi_R5.html" target="_blank" rel="noopener noreferrer">九州森林管理局 屋久杉・高齢級スギの銘木市 <i class="fas fa-external-link-alt"></i></a>
                             <a href="https://www.rinya.maff.go.jp/tohoku/syo/simokita/hiba/overview.html" target="_blank" rel="noopener noreferrer">東北森林管理局 ヒバの性質・用途と販売方法 <i class="fas fa-external-link-alt"></i></a>
+                            <a href="https://www.rinya.maff.go.jp/j/kikaku/hakusyo/r6hakusyo_h/all/tokusyu2_1.html" target="_blank" rel="noopener noreferrer">林野庁 スギの地域品種と性質 <i class="fas fa-external-link-alt"></i></a>
                         </div>
                     </section>
                 </article>
