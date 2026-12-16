@@ -67,8 +67,8 @@
 .forest-age-highlight strong { color: var(--ink); }
 .forest-age-highlight span { color: var(--muted); font-size: .83rem; line-height: 1.5; }
 .forest-source-link { display: inline-block; margin-top: 15px; color: #356d50; font-size: .83rem; font-weight: 700; text-decoration: none; }
-.forest-source-link:hover, .forest-source-inline a:hover { text-decoration: underline; }
-.forest-stat-pair, .forest-channel-list, .forest-tool-price { display: grid; gap: 16px; }
+.forest-source-link:hover { text-decoration: underline; }
+.forest-stat-pair, .forest-channel-list { display: grid; gap: 16px; }
 .forest-stat-value { display: grid; gap: 5px; }
 .forest-stat-value > span { color: var(--muted); font-size: .84rem; font-weight: 700; }
 .forest-stat-value strong { color: #173e2d; font-size: 1.8rem; }
@@ -80,17 +80,19 @@
 .forest-caveat-box { display: flex; align-items: flex-start; gap: 9px; margin-top: 14px; padding: 11px 12px; border-radius: 9px; background: #f4f6f5; color: #5e6d64; font-size: .82rem; line-height: 1.5; }
 .forest-caveat-box i { margin-top: 2px; color: #9b792e; }
 .forest-market-panel { background: linear-gradient(140deg, #fff, #fffaf0); }
-.forest-market-comparison { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
+.forest-market-comparison { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
 .forest-market-comparison article { display: grid; align-content: start; gap: 4px; min-width: 0; padding: 11px; border: 1px solid #eadfc9; border-radius: 9px; background: #fff; }
 .forest-market-comparison article > span { color: #6d756e; font-size: .72rem; font-weight: 750; }
 .forest-market-comparison article > strong { color: #80571a; font-size: 1rem; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
 .forest-market-comparison article > strong small { margin-left: 3px; color: #7c796f; font-size: .65rem; font-weight: 600; }
 .forest-market-comparison article > small { color: var(--muted); font-size: .68rem; }
+.forest-market-comparison .market-price-national, .forest-market-comparison .market-price-local { grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 10px; }
 .forest-market-comparison .market-price-high { border-color: #dec895; background: #fff9eb; }
 .forest-market-comparison .market-price-low { border-color: #d9e2e7; background: #f8fbfc; }
-.forest-market-comparison .market-price-local { grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 10px; border-color: #c6dccb; background: #f4faf5; }
+.forest-market-comparison .market-price-local { border-color: #c6dccb; background: #f4faf5; }
+.forest-market-comparison .market-price-national > strong { color: #80571a; }
 .forest-market-comparison .market-price-local > strong { color: #356d50; }
-.forest-market-comparison .market-price-local > small { text-align: right; }
+.forest-market-comparison .market-price-national > small, .forest-market-comparison .market-price-local > small { text-align: right; }
 .forest-footnote-link { color: #397452; font-size: .72em; font-weight: 700; text-decoration: none; vertical-align: super; }
 .forest-footnote-link:hover { text-decoration: underline; }
 .forest-price-boundary { display: grid; gap: 6px; margin: 18px 0 8px; padding: 13px; border-left: 3px solid #d4a14a; background: #fff6e2c2; color: #705d36; font-size: .85rem; }
@@ -140,16 +142,21 @@
 .channel-status { padding: 5px 8px; border-radius: 99px; font-size: .7rem; font-weight: 750; white-space: nowrap; }
 .status-partial { background: #edf4e8; color: #55733f; }
 .status-unknown { background: #f1f2f1; color: #65716b; }
-.forest-tool-price { gap: 0; }
-.forest-tool-price > div { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 4px 12px; min-width: 0; padding: 12px 13px; border-bottom: 1px solid #e7ece8; }
-.forest-tool-price > div:last-child { border-bottom: 0; }
-.forest-tool-price span { min-width: 0; color: #5e6d64; font-size: .78rem; overflow-wrap: anywhere; }
-.forest-tool-price strong { min-width: 0; color: var(--ink); font-size: 1.02rem; font-variant-numeric: tabular-nums; text-align: right; overflow-wrap: anywhere; }
-.forest-tool-price small { grid-column: 1 / -1; color: #839087; font-size: .74rem; }
+.forest-tool-phase-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.forest-tool-phase { display: grid; align-content: start; gap: 8px; min-width: 0; padding: 13px; border: 1px solid #e1e9e3; border-radius: 10px; background: #fbfcfb; }
+.forest-tool-phase h4 { display: flex; align-items: center; gap: 8px; margin: 0; color: #315b42; font-size: .88rem; font-weight: 800; }
+.forest-tool-phase h4 span { color: #7c9a84; font-size: .68rem; font-variant-numeric: tabular-nums; }
+.forest-tool-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 4px 12px; padding: 9px 0; border-top: 1px solid #e6ece7; }
+.forest-tool-item > div { display: grid; gap: 3px; min-width: 0; }
+.forest-tool-item strong { color: #425e4a; font-size: .78rem; line-height: 1.4; }
+.forest-tool-item strong a { color: inherit; text-decoration-color: #9bb4a0; text-underline-offset: 2px; }
+.forest-tool-item strong a:hover { color: #2f7049; }
+.forest-tool-item small { color: var(--muted); font-size: .72rem; line-height: 1.45; }
+.forest-tool-item b { color: var(--ink); font-size: .8rem; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.forest-tool-item em { color: #748178; font-size: .72rem; font-style: normal; text-align: right; white-space: nowrap; }
+.forest-tool-phase-note { margin: 0; padding: 8px; border-radius: 7px; background: #f0f4f1; color: #69776e; font-size: .72rem; line-height: 1.45; }
 .forest-tool-decision { display: flex; min-width: 0; align-items: flex-start; gap: 9px; margin-top: 8px; padding: 11px; border-radius: 9px; background: #fff7e9; color: #77591e; font-size: .81rem; line-height: 1.45; }
 .forest-tool-decision span { min-width: 0; overflow-wrap: anywhere; }
-.forest-source-inline { display: flex; flex-wrap: wrap; gap: 7px 13px; margin-top: 13px; font-size: .78rem; }
-.forest-source-inline a { color: #356d50; font-weight: 700; text-decoration: none; }
 .forest-decision-banner { display: flex; align-items: center; gap: 13px; padding: 17px 20px; border-radius: 13px; background: #eaf4ed; }
 .decision-mark { display: grid; width: 44px; height: 44px; flex: 0 0 auto; place-items: center; border-radius: 50%; background: #fff; color: #397452; font-size: 1.2rem; }
 .forest-decision-banner div { display: grid; gap: 3px; }
@@ -210,6 +217,15 @@
 .forest-species-strategy-grid > div { display: grid; align-content: start; gap: 5px; padding: 11px; border: 1px solid #e1eae2; border-radius: 9px; background: #fff; }
 .forest-species-strategy-grid strong { color: #315b42; font-size: .78rem; }
 .forest-species-strategy-note { color: #866b3e !important; }
+.forest-species-price { display: grid; gap: 7px; padding: 12px; border: 1px solid #dfe8e1; border-radius: 9px; background: #fff; }
+.forest-species-price > div:first-child { display: grid; gap: 3px; }
+.forest-species-price > div:first-child strong { color: #315b42; font-size: .8rem; }
+.forest-species-price > div:first-child span { color: var(--muted); font-size: .72rem; }
+.forest-species-price-table { --bs-table-bg: transparent; color: #5f7466; font-size: .74rem; }
+.forest-species-price-table th, .forest-species-price-table td { padding: 6px 8px; vertical-align: middle; }
+.forest-species-price-table th { color: #425e4a; }
+.forest-species-price-table td:nth-child(2) { color: #315b42; font-weight: 750; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.forest-species-price .forest-species-strategy-note { margin: 0; font-size: .72rem; }
 .forest-section-heading-small { margin-top: 35px; }
 .forest-section-description { max-width: 850px; margin: 8px 0 0; color: var(--muted); font-size: .85rem; line-height: 1.55; }
 .forest-scenario-card { height: 100%; padding: 19px; border: 1px solid #e5d8be; border-radius: 13px; background: #fffaf0; }
@@ -287,6 +303,7 @@
     .cashflow-operator { justify-self: center; transform: rotate(90deg); }
     .cashflow-group, .cashflow-result, .cashflow-labor { min-height: 125px; }
     .forest-channel { grid-template-columns: 38px minmax(0, 1fr); }
+    .forest-tool-phase-grid { grid-template-columns: 1fr; }
     .forest-unit-grid { grid-template-columns: 1fr; }
     .forest-thinning-visual { grid-template-columns: 1fr; }
     .thinning-arrow { transform: rotate(90deg); }
@@ -303,13 +320,12 @@
     .forest-kpi-grid, .forest-step-grid, .forest-timeline, .forest-source-grid, .forest-missing-grid { grid-template-columns: 1fr; }
     .forest-kpi-card { min-height: 112px; }
     .forest-age-highlight { align-items: flex-start; }
-    .forest-tool-price > div { grid-template-columns: 1fr; }
     .forest-thinning-facts { grid-template-columns: 1fr; }
     .forest-registry-summary { align-items: flex-start; flex-direction: column; }
     .forest-registry-detail { justify-items: start; }
     .forest-registry-detail small { text-align: left; }
-    .forest-market-comparison .market-price-local { grid-template-columns: minmax(0, 1fr) auto; }
-    .forest-market-comparison .market-price-local > small { grid-column: 1 / -1; text-align: left; }
+    .forest-market-comparison .market-price-national, .forest-market-comparison .market-price-local { grid-template-columns: minmax(0, 1fr) auto; }
+    .forest-market-comparison .market-price-national > small, .forest-market-comparison .market-price-local > small { grid-column: 1 / -1; text-align: left; }
     .forest-clearcut-scenarios { grid-template-columns: 1fr; }
     .forest-clearcut-estimate-heading { flex-direction: column; }
     .forest-species-strategy-grid { grid-template-columns: 1fr; }
