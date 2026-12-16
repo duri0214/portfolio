@@ -234,12 +234,14 @@ class ForestBusinessReportView(TemplateView):
                         area_ha * scenario["stock_m3_per_ha"] * self.utilization_rate,
                         1,
                     ),
-                    "gross_revenue_yen": round(
-                        area_ha
-                        * scenario["stock_m3_per_ha"]
-                        * self.utilization_rate
-                        * self.material_price_per_m3,
-                        -4,
+                    "gross_revenue_yen": int(
+                        round(
+                            area_ha
+                            * scenario["stock_m3_per_ha"]
+                            * self.utilization_rate
+                            * self.material_price_per_m3,
+                            -4,
+                        )
                     ),
                 }
                 for scenario in self.stock_scenarios_m3_per_ha

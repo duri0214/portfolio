@@ -80,10 +80,16 @@
 .forest-caveat-box { display: flex; align-items: flex-start; gap: 9px; margin-top: 14px; padding: 11px 12px; border-radius: 9px; background: #f4f6f5; color: #5e6d64; font-size: .82rem; line-height: 1.5; }
 .forest-caveat-box i { margin-top: 2px; color: #9b792e; }
 .forest-market-panel { background: linear-gradient(140deg, #fff, #fffaf0); }
-.forest-market-price { display: grid; gap: 4px; }
-.forest-market-price strong { color: #80571a; font-size: clamp(1.8rem, 3vw, 2.4rem); }
-.forest-market-price strong small { margin-left: 5px; font-size: .95rem; }
-.forest-market-price span { color: var(--muted); }
+.forest-market-comparison { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; }
+.forest-market-comparison article { display: grid; align-content: start; gap: 4px; min-width: 0; padding: 11px; border: 1px solid #eadfc9; border-radius: 9px; background: #fff; }
+.forest-market-comparison article > span { color: #6d756e; font-size: .72rem; font-weight: 750; }
+.forest-market-comparison article > strong { color: #80571a; font-size: 1rem; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.forest-market-comparison article > strong small { margin-left: 3px; color: #7c796f; font-size: .65rem; font-weight: 600; }
+.forest-market-comparison article > small { color: var(--muted); font-size: .68rem; }
+.forest-market-comparison .market-price-high { border-color: #dec895; background: #fff9eb; }
+.forest-market-comparison .market-price-low { border-color: #d9e2e7; background: #f8fbfc; }
+.forest-market-comparison .market-price-local { border-color: #c6dccb; background: #f4faf5; }
+.forest-market-comparison .market-price-local > strong { color: #356d50; }
 .forest-footnote-link { color: #397452; font-size: .72em; font-weight: 700; text-decoration: none; vertical-align: super; }
 .forest-footnote-link:hover { text-decoration: underline; }
 .forest-price-boundary { display: grid; gap: 6px; margin: 18px 0 8px; padding: 13px; border-left: 3px solid #d4a14a; background: #fff6e2c2; color: #705d36; font-size: .85rem; }
@@ -97,6 +103,8 @@
 .forest-registry-summary strong { color: var(--ink); font-size: 1.15rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .forest-registry-summary small, .forest-registry-caveat { color: var(--muted); font-size: .75rem; line-height: 1.5; }
 .forest-registry-caveat { margin: 0 0 12px; }
+.forest-registry-detail { display: grid; flex: 0 0 auto; justify-items: end; gap: 4px; }
+.forest-registry-detail small { color: var(--muted); font-size: .69rem; text-align: right; }
 .forest-clearcut-estimate { display: grid; gap: 10px; margin: 12px 0; padding: 15px; border: 1px solid #e3d7bf; border-radius: 11px; background: #fffcf5; }
 .forest-clearcut-estimate-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .forest-clearcut-estimate-heading h4 { margin: 0 0 4px; color: #554522; font-size: .95rem; font-weight: 800; }
@@ -260,8 +268,6 @@
 .forest-thinning-facts strong { color: #315b42; font-size: .91rem; font-variant-numeric: tabular-nums; }
 .forest-thinning-facts small, .forest-thinning-note { color: var(--muted); font-size: .76rem; line-height: 1.5; }
 .forest-thinning-note { margin: 12px 0 0; }
-.forest-market-price { text-align: right; }
-.forest-market-price strong { font-variant-numeric: tabular-nums; }
 .forest-kpi-card strong, .forest-stat-value strong { font-variant-numeric: tabular-nums; }
 @media (max-width: 991.98px) {
     .forest-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -290,6 +296,7 @@
     .forest-timeline-item::before { display: none; }
     .forest-legal-strip { grid-template-columns: 1fr; }
     .forest-source-panel { padding: 17px; }
+    .forest-market-comparison { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 479.98px) {
     .forest-kpi-grid, .forest-step-grid, .forest-timeline, .forest-source-grid, .forest-missing-grid { grid-template-columns: 1fr; }
@@ -298,6 +305,8 @@
     .forest-tool-price > div { grid-template-columns: 1fr; }
     .forest-thinning-facts { grid-template-columns: 1fr; }
     .forest-registry-summary { align-items: flex-start; flex-direction: column; }
+    .forest-registry-detail { justify-items: start; }
+    .forest-registry-detail small { text-align: left; }
     .forest-clearcut-scenarios { grid-template-columns: 1fr; }
     .forest-clearcut-estimate-heading { flex-direction: column; }
     .forest-species-strategy-grid { grid-template-columns: 1fr; }

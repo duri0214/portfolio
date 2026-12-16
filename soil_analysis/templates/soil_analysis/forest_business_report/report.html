@@ -173,21 +173,42 @@
                         <article class="forest-panel forest-market-panel h-100">
                             <div class="forest-panel-heading">
                                 <div>
-                                    <h3>素材価格の参考値 <a class="forest-footnote-link" href="#forest-unit-explainer" data-bs-toggle="tab" data-bs-target="#forest-profit" role="tab" aria-label="m³とtの読み方へ">*1</a></h3>
-                                    <p>2025年の青森県資料に掲載されたスギ規格</p>
+                                    <h3>素材価格の比較 <a class="forest-footnote-link" href="#forest-unit-explainer" data-bs-toggle="tab" data-bs-target="#forest-profit" role="tab" aria-label="m³とtの読み方へ">*1</a></h3>
+                                    <p>スギ中丸太・製材用　径14〜22cm、長さ3.65〜4m</p>
                                 </div>
                                 <span class="forest-panel-icon forest-panel-icon-amber"><i class="fas fa-coins"></i></span>
                             </div>
-                            <div class="forest-market-price">
-                                <strong>約12,600<small>円 / m³</small></strong>
-                                <span>径級 14〜22cm ・ 長さ 3.65〜4m</span>
+                            <div class="forest-market-comparison">
+                                <article>
+                                    <span>全国平均</span>
+                                    <strong>15,900<small>円/m³</small></strong>
+                                    <small>2025年</small>
+                                </article>
+                                <article class="market-price-high">
+                                    <span>高価格県</span>
+                                    <strong>約21,300<small>円/m³</small></strong>
+                                    <small>三重県・2025年の12か月平均</small>
+                                </article>
+                                <article class="market-price-low">
+                                    <span>低価格県</span>
+                                    <strong>約12,100<small>円/m³</small></strong>
+                                    <small>福島県・2025年の12か月平均</small>
+                                </article>
+                                <article class="market-price-local">
+                                    <span>青森県・試算に使用</span>
+                                    <strong>約12,600<small>円/m³</small></strong>
+                                    <small>2025年の県資料</small>
+                                </article>
                             </div>
+                            <p class="forest-chart-caption mb-0">三重県・福島県は県別月次価格の12か月単純平均を比較した値です。全国平均以外は調査対象県の中の最高・最低で、六戸町での買受価格や搬出先を示すものではありません。</p>
                             <div class="forest-price-boundary">
-                                <span class="price-boundary-label">この価格に含まれない個別条件</span>
+                                <span class="price-boundary-label">製材工場の購入価格です。山元立木価格や手取りとは異なります。</span>
                                 <span>伐採・集材・運搬・土場・再造林・販売手数料</span>
                             </div>
-                            <p class="forest-chart-caption mb-0">素材価格の参考値であり、山元立木価格や森林所有者の手取りではありません。</p>
-                            <a class="forest-source-link" href="https://www.pref.aomori.lg.jp/soshiki/nourin/rinsei/files/R8_shinrinringyo.pdf" target="_blank" rel="noopener noreferrer">
+                            <a class="forest-source-link" href="https://www.rinya.maff.go.jp/j/kikaku/toukei/attach/pdf/monthlyreport_2026-7.pdf#page=18" target="_blank" rel="noopener noreferrer">
+                                <i class="fas fa-external-link-alt me-1"></i>林野庁「2025年の全国・県別木材価格」を開く
+                            </a>
+                            <a class="forest-source-link forest-source-link-secondary" href="https://www.pref.aomori.lg.jp/soshiki/nourin/rinsei/files/R8_shinrinringyo.pdf" target="_blank" rel="noopener noreferrer">
                                 <i class="fas fa-external-link-alt me-1"></i>青森県「森林・林業」資料を開く
                             </a>
                         </article>
@@ -215,7 +236,10 @@
                                         <small>登記簿の集計対象がありません。</small>
                                     {% endif %}
                                 </div>
-                                <a class="btn btn-outline-secondary btn-sm" href="{% url 'soil:rokunohe_land_registry' %}" target="_blank" rel="noopener noreferrer">登記簿の詳細（認証） <i class="fas fa-lock ms-1"></i></a>
+                                <div class="forest-registry-detail">
+                                    <a class="btn btn-outline-secondary btn-sm" href="{% url 'soil:rokunohe_land_registry' %}" target="_blank" rel="noopener noreferrer">登記簿の詳細（認証） <i class="fas fa-lock ms-1"></i></a>
+                                    <small>詳細の閲覧には Basic 認証が必要です。</small>
+                                </div>
                             </div>
                             {% if forest_clearcut_scenarios %}
                                 <section class="forest-clearcut-estimate" aria-labelledby="forest-clearcut-estimate-heading">
@@ -244,7 +268,7 @@
                                     </div>
                                 </section>
                             {% endif %}
-                            <p class="forest-registry-caveat">この合算面積は経営統計の規模感を比較する参考値です。以下は公的な平均蓄積を当てはめた概算で、当該林地の材積・売上・利益を示すものではありません。詳細ページには Basic 認証が必要です。</p>
+                            <p class="forest-registry-caveat">この合算面積は経営統計の規模感を比較する参考値です。以下は公的な平均蓄積を当てはめた概算で、当該林地の材積・売上・利益を示すものではありません。</p>
                             <div class="forest-missing-grid">
                                 <span><i class="fas fa-seedling"></i> 樹種・林齢・施業履歴</span>
                                 <span><i class="fas fa-ruler-combined"></i> 材積・径級・品質</span>

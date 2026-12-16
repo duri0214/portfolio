@@ -142,12 +142,12 @@
 | 候補 | 確認する条件 | 現時点の結果 |
 |---|---|---|
 | 立木販売 | 樹種、林齢、直径、材積、伐採区域、買受者、伐採・運搬・再造林費、支払方法 | 六戸町計画は町内でLVL工場が稼働する背景を記載していますが、個別林分の受入規格・買受条件・売上は未確認。 |
-| 素材販売 | 長さ・径級・品質・本数、集材距離、林道、土場、検収、運送、価格決定日 | 青森県令和8年度資料には令和7年の素材価格があります。スギ14〜22cm、3.65〜4mで約12,600円/m³。統計上の素材価格で、山元立木価格・所有者の手取りではありません。 |
+| 素材販売 | 長さ・径級・品質・本数、集材距離、林道、土場、検収、運送、価格決定日 | 2025年のスギ中丸太（製材用、14〜22cm、3.65〜4m）は全国平均15,900円/m³。県別月次価格の12か月単純平均では、調査対象県中の高値が三重県約21,300円/m³、安値が福島県約12,100円/m³。青森県資料は約12,600円/m³。 |
 | 薪 | 需要者、含水率・長さ、乾燥・割薪、梱包、納品、保管、許認可・税務 | 六戸町周辺の継続需要、買受量、販売単価は未確認。 |
 | きのこ・副産物 | 適地、採取権、設備・衛生、出荷規格、販路、労働日数 | 統計に収入項目はありますが、対象林分での実現可能性・利益は未確認。 |
 | 補助・委託収入 | 対象区域、要件、申請者、補助率、自己負担、継続条件 | 対象制度は未特定。交付決定前の金額は収益に計上しません。 |
 
-県価格統計は樹種・規格を限定した市場情報です。山元価格、所有森林の材積、搬出・運搬・再造林費、手取りを直接示しません。[青森県の木材価格・需給資料](https://www.pref.aomori.lg.jp/soshiki/nourin/rinsei/files/R8_shinrinringyo.pdf)と[上北の伐木・伐根材情報](https://www.pref.aomori.lg.jp/soshiki/kendo/to-kendo/kamikita_batuboku.html)を市場調査の入口にします。後者は公共工事で発生した材の無償提供で、積込・運搬費は利用者負担です。所有者の立木販売先ではありません。
+全国平均と県別の比較値は、同じスギ中丸太の製材用規格をそろえています。三重県・福島県の値は2025年の県別月次価格を単純平均して100円単位に丸めたもので、掲載された調査対象県の中の最高・最低です。木材価格統計の製材用素材価格は工場の購入価格であり、山元価格、所有森林の材積、搬出・運搬・再造林費、所有者の手取りを直接示しません。2025年から調査対象の見直しがあるため、2024年以前との単純比較もしません。[林野庁の全国・県別木材価格](https://www.rinya.maff.go.jp/j/kikaku/toukei/attach/pdf/monthlyreport_2026-7.pdf#page=18)、[青森県の木材価格・需給資料](https://www.pref.aomori.lg.jp/soshiki/nourin/rinsei/files/R8_shinrinringyo.pdf)、[上北の伐木・伐根材情報](https://www.pref.aomori.lg.jp/soshiki/kendo/to-kendo/kamikita_batuboku.html)を市場調査の入口にします。上北の情報は公共工事で発生した材の無償提供で、積込・運搬費は利用者負担です。所有者の立木販売先ではありません。
 
 ### m³とトンの読み方
 
@@ -319,6 +319,7 @@ soil_analysisホームに「森林経営・収益分析」の入口と、公開�
 - [林野庁東北森林管理局：ヒバ造林の七戸調査](https://www.rinya.maff.go.jp/tohoku/sidou/attach/pdf/H30_happyoushuu-36.pdf#page=5)
 - [青森県：林業普及指導](https://www.pref.aomori.lg.jp/soshiki/nourin/rinsei/rinsei_fukyusido.html)
 - [青森県：森林・林業（令和8年度版）](https://www.pref.aomori.lg.jp/soshiki/nourin/rinsei/files/R8_shinrinringyo.pdf)
+- [林野庁：2025年の全国・都道府県別木材価格](https://www.rinya.maff.go.jp/j/kikaku/toukei/attach/pdf/monthlyreport_2026-7.pdf#page=18)
 - [青森県：よくわかる青森県2026（2024年の森林現況）](https://www.pref.aomori.lg.jp/soshiki/seisaku/seisaku/files/yokuwakaru2026.pdf#page=136)
 - [青森県：上北農林水産事務所の相談窓口](https://www.pref.aomori.lg.jp/kenminno-koe/agriculture_consultation.html)
 - [林野庁：丸太の寸法表示・材積の計算方法](https://www.rinya.maff.go.jp/j/sekou/gijutu/pdf/h28-moku-sisin-kaisetu.pdf#page=29)
