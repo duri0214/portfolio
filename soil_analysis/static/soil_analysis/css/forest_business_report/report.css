@@ -89,6 +89,12 @@
 .forest-missing-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
 .forest-missing-grid span { display: flex; align-items: center; gap: 8px; min-height: 42px; padding: 9px 11px; border: 1px dashed #d8dfda; border-radius: 9px; color: var(--muted); font-size: .81rem; }
 .forest-missing-grid i { color: #80998a; }
+.forest-registry-summary { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin: 0 0 10px; padding: 15px; border: 1px solid #dce7df; border-radius: 10px; background: #f7faf8; }
+.forest-registry-summary > div { display: grid; min-width: 0; gap: 4px; }
+.forest-registry-summary > div > span { color: var(--muted); font-size: .78rem; }
+.forest-registry-summary strong { color: var(--ink); font-size: 1.15rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.forest-registry-summary small, .forest-registry-caveat { color: var(--muted); font-size: .75rem; line-height: 1.5; }
+.forest-registry-caveat { margin: 0 0 12px; }
 .forest-unavailable-result { display: grid; gap: 4px; margin-top: 16px; padding: 13px; border-radius: 10px; background: #f8f2f0; }
 .forest-unavailable-result span { color: #80675f; font-size: .79rem; }
 .forest-unavailable-result strong { color: #8d4639; font-size: .98rem; }
@@ -262,4 +268,5 @@
     .forest-age-highlight { align-items: flex-start; }
     .forest-tool-price > div { grid-template-columns: 1fr; }
     .forest-thinning-facts { grid-template-columns: 1fr; }
+    .forest-registry-summary { align-items: flex-start; flex-direction: column; }
 }

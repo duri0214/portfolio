@@ -15,7 +15,7 @@ from django.core.exceptions import PermissionDenied
 from django.core.files.uploadedfile import UploadedFile
 from django.core.management import call_command
 from django.db import transaction
-from django.db.models import Case, Count, IntegerField, Prefetch, Value, When
+from django.db.models import Case, Count, IntegerField, Prefetch, Sum, Value, When
 from django.http import (
     HttpResponse,
     HttpResponseRedirect,
@@ -182,6 +182,30 @@ class Home(TemplateView):
         context["prefecture_area_dashboard"] = prefecture_area_dashboard
         context["commercial_areas"] = prefecture_area_dashboard.areas
         context["commercial_area_map_data"] = prefecture_area_dashboard.map_payload
+        return context
+
+
+class ForestBusinessReportView(TemplateView):
+    template_name = "soil_analysis/forest_business_report/report.html"
+
+    def render_to_response(self, context, **response_kwargs):
+        response = super().render_to_response(context, **response_kwargs)
+        response["Cache-Control"] = "private, no-store"
+        return response
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        forest_lands = RokunoheLandRegistry.objects.filter(current_land_category="山林")
+        totals = forest_lands.aggregate(
+            parcel_count=Count("pk"), current_area_m2=Sum("current_area")
+        )
+        parcel_count = totals["parcel_count"] or 0
+        context["forest_registry_summary"] = {
+            "parcel_count": parcel_count,
+            "current_area_m2": totals["current_area_m2"] or 0,
+            "suppress_details": 0 < parcel_count < 5,
+            "available": parcel_count >= 5,
+        }
         return context
 
 

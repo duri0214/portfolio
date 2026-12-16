@@ -267,9 +267,7 @@ urlpatterns = [
     ),
     path(
         "forest-business",
-        TemplateView.as_view(
-            template_name="soil_analysis/forest_business_report/report.html"
-        ),
+        views.ForestBusinessReportView.as_view(),
         name="forest_business_report",
     ),
     path(

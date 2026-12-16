@@ -1,5 +1,6 @@
 {% extends "soil_analysis/base.html" %}
 {% load static %}
+{% load humanize %}
 
 {% block extra_css %}
     <link rel="stylesheet" href="{% static 'soil_analysis/css/forest_business_report/report.css' %}">
@@ -125,7 +126,7 @@
                                     <div class="forest-age-ring"><span>13</span><small>齢級</small></div>
                                     <div>
                                         <strong>13齢級 = 61〜65年生</strong>
-                                        <span>齢級は林齢を5年幅でまとめた区分です。1齢級は1〜5年生。これは六戸町全体の人工林構成で、個別林地の林齢ではありません。</span>
+                                        <span>齢級は林齢を5年幅でまとめた区分です。六戸町全体では13齢級（61〜65年生）の人工林面積が多く、平均樹齢でも個別林地の年齢でもありません。</span>
                                     </div>
                                 </div>
                             </div>
@@ -200,17 +201,33 @@
                                 </div>
                                 <span class="forest-panel-icon forest-panel-icon-rose"><i class="fas fa-clipboard-list"></i></span>
                             </div>
+                            <div class="forest-registry-summary">
+                                <div>
+                                    <span>登記簿上の現況地目が「山林」</span>
+                                    {% if forest_registry_summary.suppress_details %}
+                                        <strong>少数のため非表示</strong>
+                                        <small>個別の筆が推測されるのを避けるため、合算値を表示していません。</small>
+                                    {% elif forest_registry_summary.available %}
+                                        <strong>{{ forest_registry_summary.parcel_count|intcomma }}筆 · {{ forest_registry_summary.current_area_m2|intcomma }}m²</strong>
+                                        <small>現況面積の合算です。林分の面積・樹種・材積を確定する値ではありません。</small>
+                                    {% else %}
+                                        <strong>集計対象データなし</strong>
+                                        <small>登記簿の集計対象がありません。</small>
+                                    {% endif %}
+                                </div>
+                                <a class="btn btn-outline-secondary btn-sm" href="{% url 'soil:rokunohe_land_registry' %}" target="_blank" rel="noopener noreferrer">登記簿の詳細（認証） <i class="fas fa-lock ms-1"></i></a>
+                            </div>
+                            <p class="forest-registry-caveat">この合算面積は経営統計の規模感と比較する参考値です。木材量、売上、利益の計算には使えません。詳細ページでは Basic 認証が求められます。</p>
                             <div class="forest-missing-grid">
-                                <span><i class="fas fa-map"></i> 面積・境界</span>
-                                <span><i class="fas fa-seedling"></i> 樹種・林齢</span>
-                                <span><i class="fas fa-ruler-combined"></i> 材積・規格</span>
-                                <span><i class="fas fa-road"></i> 路網・搬出条件</span>
-                                <span><i class="fas fa-file-invoice-dollar"></i> 委託・運搬費</span>
-                                <span><i class="fas fa-store"></i> 買受・受入条件</span>
+                                <span><i class="fas fa-seedling"></i> 樹種・林齢・施業履歴</span>
+                                <span><i class="fas fa-ruler-combined"></i> 材積・径級・品質</span>
+                                <span><i class="fas fa-road"></i> 搬出路・搬出条件</span>
+                                <span><i class="fas fa-file-invoice-dollar"></i> 施業費・運搬費</span>
+                                <span><i class="fas fa-store"></i> 買受先・受入条件</span>
                             </div>
                             <div class="forest-unavailable-result">
                                 <span>個別の売上・利益・投資回収</span>
-                                <strong>算出に必要な情報が未確認</strong>
+                                <strong>現地と取引の情報がそろってから試算</strong>
                             </div>
                         </article>
                     </div>
