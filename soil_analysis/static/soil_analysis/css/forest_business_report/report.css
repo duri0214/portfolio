@@ -144,8 +144,7 @@
 .status-unknown { background: #f1f2f1; color: #65716b; }
 .forest-tool-phase-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .forest-tool-phase { display: grid; align-content: start; gap: 8px; min-width: 0; padding: 13px; border: 1px solid #e1e9e3; border-radius: 10px; background: #fbfcfb; }
-.forest-tool-phase h4 { display: flex; align-items: center; gap: 8px; margin: 0; color: #315b42; font-size: .88rem; font-weight: 800; }
-.forest-tool-phase h4 span { color: #7c9a84; font-size: .68rem; font-variant-numeric: tabular-nums; }
+.forest-tool-phase h4 { margin: 0; color: #315b42; font-size: .88rem; font-weight: 800; }
 .forest-tool-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 4px 12px; padding: 9px 0; border-top: 1px solid #e6ece7; }
 .forest-tool-item > div { display: grid; gap: 3px; min-width: 0; }
 .forest-tool-item strong { color: #425e4a; font-size: .78rem; line-height: 1.4; }
@@ -226,6 +225,10 @@
 .forest-species-price-table th { color: #425e4a; }
 .forest-species-price-table td:nth-child(2) { color: #315b42; font-weight: 750; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .forest-species-price .forest-species-strategy-note { margin: 0; font-size: .72rem; }
+.forest-species-price-example { display: grid; gap: 4px; padding: 9px 10px; border-radius: 8px; background: #f2f6f2; }
+.forest-species-price-example strong { color: #315b42; font-size: .75rem; }
+.forest-species-price-example p { margin: 0; color: var(--muted); font-size: .72rem; line-height: 1.5; }
+.forest-species-price-example b { color: #315b42; font-variant-numeric: tabular-nums; }
 .forest-section-heading-small { margin-top: 35px; }
 .forest-section-description { max-width: 850px; margin: 8px 0 0; color: var(--muted); font-size: .85rem; line-height: 1.55; }
 .forest-scenario-card { height: 100%; padding: 19px; border: 1px solid #e5d8be; border-radius: 13px; background: #fffaf0; }
