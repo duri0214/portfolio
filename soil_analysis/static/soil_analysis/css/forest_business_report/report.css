@@ -84,6 +84,8 @@
 .forest-market-price strong { color: #80571a; font-size: clamp(1.8rem, 3vw, 2.4rem); }
 .forest-market-price strong small { margin-left: 5px; font-size: .95rem; }
 .forest-market-price span { color: var(--muted); }
+.forest-footnote-link { color: #397452; font-size: .72em; font-weight: 700; text-decoration: none; vertical-align: super; }
+.forest-footnote-link:hover { text-decoration: underline; }
 .forest-price-boundary { display: grid; gap: 6px; margin: 18px 0 8px; padding: 13px; border-left: 3px solid #d4a14a; background: #fff6e2c2; color: #705d36; font-size: .85rem; }
 .price-boundary-label { color: #896020; font-size: .75rem; font-weight: 800; }
 .forest-missing-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
@@ -208,10 +210,11 @@
 .forest-cube-note { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 9px; background: #edf6ef; color: #546b5b; font-size: .78rem; line-height: 1.45; }
 .forest-cube-note b { color: #2f6a4d; }
 .forest-cube-icon { display: grid; width: 34px; height: 34px; flex: 0 0 auto; place-items: center; border-radius: 8px; background: #fff; color: #397452; }
-.forest-weighing-flow { display: grid; grid-template-columns: minmax(0, 1fr) 18px minmax(0, 1fr) 18px minmax(0, 1fr); align-items: center; gap: 5px; }
-.forest-weighing-flow > span { display: grid; justify-items: center; gap: 4px; min-width: 0; padding: 10px 5px; border: 1px solid #e0e8eb; border-radius: 9px; background: #fff; color: #5d6d65; text-align: center; }
-.forest-weighing-flow > span > i { color: #557c91; font-size: 1.05rem; }
-.forest-weighing-flow b { color: var(--ink); font-size: .77rem; }
+.forest-weighing-flow { display: grid; grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1fr) 24px minmax(0, 1fr); align-items: center; gap: 7px; }
+.forest-weighing-flow > span { display: grid; justify-items: center; gap: 8px; min-width: 0; padding: 12px 8px; border: 1px solid #e0e8eb; border-radius: 9px; background: #fff; color: #5d6d65; text-align: center; }
+.weighing-label { display: flex; align-items: center; gap: .35em; }
+.weighing-label > i { color: #557c91; font-size: 1.05rem; }
+.forest-weighing-flow b { color: var(--ink); font-size: .76rem; line-height: 1.4; }
 .forest-weighing-flow small { color: var(--muted); font-size: .65rem; }
 .forest-weighing-flow .weighing-net { border-color: #b9d2dd; background: #eaf4f8; }
 .weighing-minus, .weighing-equals { color: #87958d; font-size: .7rem; text-align: center; }
