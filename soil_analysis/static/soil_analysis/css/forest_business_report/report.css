@@ -238,14 +238,19 @@
 .scenario-card-green .scenario-number { color: #548361; }
 .scenario-card-blue .scenario-number { color: #4c7b93; }
 .forest-scenario-card h3 { margin: 8px 0; color: var(--ink); font-size: 1rem; font-weight: 750; }
-.forest-scenario-card p { margin: 0 0 14px; color: #647169; font-size: .83rem; line-height: 1.55; }
-.scenario-details { display: grid; gap: 10px; margin: 0 0 15px; }
-.scenario-details > div { display: grid; gap: 3px; padding-top: 9px; border-top: 1px solid #e6e9e5; }
+.forest-scenario-card p { min-height: 6.2em; margin: 0 0 14px; color: #647169; font-size: .83rem; line-height: 1.55; }
+.scenario-details { display: grid; gap: 0; margin: 0 0 15px; }
+.scenario-details > div { display: grid; align-content: start; gap: 3px; min-height: 64px; padding-top: 9px; border-top: 1px solid #e6e9e5; }
 .scenario-details dt { color: #6e7c72; font-size: .7rem; font-weight: 800; }
 .scenario-details dd { margin: 0; color: #344d3d; font-size: .78rem; line-height: 1.5; }
 .scenario-tag { display: inline-block; padding: 5px 9px; border-radius: 99px; background: #ffffffcc; color: #755a2b; font-size: .71rem; font-weight: 750; }
 .scenario-card-green .scenario-tag { color: #4d7356; }
 .scenario-card-blue .scenario-tag { color: #4a7083; }
+@media (max-width: 991.98px) {
+    .forest-scenario-card p { min-height: 0; }
+    .scenario-details { gap: 10px; }
+    .scenario-details > div { min-height: 0; }
+}
 .forest-source-panel { display: grid; grid-template-columns: minmax(200px, .8fr) minmax(0, 2fr); gap: 25px; padding: 22px; border: 1px solid var(--border); border-radius: 15px; background: #f8faf8; }
 .forest-source-panel h2 { margin: 0 0 6px; font-size: 1.2rem; font-weight: 750; }
 .forest-source-panel p:not(.forest-section-kicker) { margin: 0; color: var(--muted); font-size: .82rem; line-height: 1.5; }
