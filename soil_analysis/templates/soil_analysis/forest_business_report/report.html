@@ -1,0 +1,858 @@
+{% extends "soil_analysis/base.html" %}
+{% load static %}
+{% load humanize %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'soil_analysis/css/forest_business_report/report.css' %}">
+{% endblock %}
+
+{% block content %}
+    <main class="container mt-4 forest-business-report">
+        <nav aria-label="breadcrumb" class="mb-4 border-bottom pb-2">
+            <ol class="breadcrumb mb-0 small">
+                <li class="breadcrumb-item"><a href="{% url 'soil:home' %}">土壌分析CRM</a></li>
+                <li class="breadcrumb-item active" aria-current="page">森林経営・収益分析</li>
+            </ol>
+        </nav>
+
+        <header class="forest-report-hero mb-4">
+            <div class="forest-report-hero-top">
+                <div>
+                    <p class="forest-report-eyebrow"><i class="fas fa-tree me-2"></i>森林経営・収益分析 / 調査レポート</p>
+                    <h1 class="display-6 mb-2">森林の状態と収益判断の前提を可視化</h1>
+                    <p class="forest-report-lead mb-0">
+                        六戸町の森林整備計画を地域の基準例に、公的統計と市場資料を重ねて整理しました。
+                        個別の森林で何を確認し、どこへ相談し、どの条件が揃えば採算を判断できるかを示します。
+                    </p>
+                </div>
+                <div class="forest-report-actions">
+                    <a class="btn btn-light" href="{% url 'soil:home' %}">
+                        <i class="fas fa-arrow-left me-1"></i>ホームへ戻る
+                    </a>
+                    <a class="btn btn-outline-light" href="#forest-sources">
+                        <i class="fas fa-book-open me-1"></i>主な出典
+                    </a>
+                </div>
+            </div>
+            <div class="forest-report-meta">
+                <span><i class="far fa-calendar-alt me-1"></i>調査基準日 2026年12月15日</span>
+                <span><i class="fas fa-map-marker-alt me-1"></i>地域例 六戸町・青森県</span>
+                <span><i class="fas fa-database me-1"></i>公開資料ベース</span>
+            </div>
+        </header>
+
+        <aside class="forest-scope-note mb-4" aria-label="レポートの読み方">
+            <i class="fas fa-info-circle"></i>
+            <div>
+                <strong>町全体・全国統計の数字は、個別林地の評価ではありません。</strong>
+                <span>地番、樹種、林齢、材積、搬出条件、買受条件、委託費が未確認のため、個別の売上・利益・投資回収額は算出していません。</span>
+            </div>
+        </aside>
+
+        <section class="forest-kpi-grid mb-4" aria-label="六戸町の森林概要">
+            <article class="forest-kpi-card">
+                <span class="forest-kpi-label">町の森林面積</span>
+                <strong>2,449<small>ha</small></strong>
+                <span class="forest-kpi-caption">六戸町森林整備計画</span>
+            </article>
+            <article class="forest-kpi-card forest-kpi-card-green">
+                <span class="forest-kpi-label">私有林の割合</span>
+                <strong>約99.5<small>%</small></strong>
+                <span class="forest-kpi-caption">町の森林に占める割合</span>
+            </article>
+            <article class="forest-kpi-card forest-kpi-card-blue">
+                <span class="forest-kpi-label">人工林率</span>
+                <strong>約59.3<small>%</small></strong>
+                <span class="forest-kpi-caption">町全体の森林構成</span>
+            </article>
+            <article class="forest-kpi-card forest-kpi-card-amber">
+                <span class="forest-kpi-label">スギの伐期目標</span>
+                <strong>80<small>年</small></strong>
+                <span class="forest-kpi-caption">地域計画上の標準例</span>
+            </article>
+        </section>
+
+        <nav class="nav nav-tabs forest-report-tabs mb-4" id="forest-report-tabs" role="tablist" aria-label="森林経営レポートのテーマ">
+            <button class="nav-link active" id="forest-statistics-tab" data-bs-toggle="tab" data-bs-target="#forest-statistics" type="button" role="tab" aria-controls="forest-statistics" aria-selected="true">
+                <i class="fas fa-chart-bar me-1"></i>経営統計
+            </button>
+            <button class="nav-link" id="forest-profit-tab" data-bs-toggle="tab" data-bs-target="#forest-profit" type="button" role="tab" aria-controls="forest-profit" aria-selected="false">
+                <i class="fas fa-coins me-1"></i>収益モデル
+            </button>
+            <button class="nav-link" id="forest-workflow-tab" data-bs-toggle="tab" data-bs-target="#forest-workflow" type="button" role="tab" aria-controls="forest-workflow" aria-selected="false">
+                <i class="fas fa-route me-1"></i>作業フロー
+            </button>
+            <button class="nav-link" id="forest-long-term-tab" data-bs-toggle="tab" data-bs-target="#forest-long-term" type="button" role="tab" aria-controls="forest-long-term" aria-selected="false">
+                <i class="fas fa-calendar-alt me-1"></i>長期収支
+            </button>
+        </nav>
+
+        <div class="tab-content forest-report-tab-content">
+            <section class="tab-pane fade show active" id="forest-statistics" role="tabpanel" aria-labelledby="forest-statistics-tab" tabindex="0">
+                <div class="forest-section-heading">
+                    <div>
+                        <p class="forest-section-kicker">01 / PUBLIC DATA</p>
+                        <h2>地域の森林構成と統計の読み方</h2>
+                    </div>
+                    <span class="forest-data-badge">町の計画 2025–2035</span>
+                </div>
+
+                <div class="row g-4 mb-4">
+                    <div class="col-12 col-xl-7">
+                        <article class="forest-panel h-100">
+                            <div class="forest-panel-heading">
+                                <div>
+                                    <h3>六戸町の森林プロフィール</h3>
+                                    <p>町全体の集計です。個別区画の森林状態を表しません。</p>
+                                </div>
+                                <span class="forest-panel-icon"><i class="fas fa-tree"></i></span>
+                            </div>
+                            <div class="forest-profile-layout">
+                                <div class="forest-share-visual">
+                                    <div class="forest-share-heading"><span>私有林</span><strong>約99.5%</strong></div>
+                                    <div class="forest-share-track" role="img" aria-label="六戸町の森林の約99.5パーセントが私有林です">
+                                        <span class="forest-share-fill forest-share-private" style="width: 99.5%;"></span>
+                                    </div>
+                                    <div class="forest-share-legend"><span><i class="legend-swatch private"></i>私有林 約99.5%</span><span><i class="legend-swatch other"></i>その他 約0.5%</span></div>
+                                </div>
+                                <div class="forest-share-visual">
+                                    <div class="forest-share-heading"><span>人工林</span><strong>約59.3%</strong></div>
+                                    <div class="forest-share-track" role="img" aria-label="六戸町の森林の約59.3パーセントが人工林です">
+                                        <span class="forest-share-fill forest-share-planted" style="width: 59.3%;"></span>
+                                    </div>
+                                    <div class="forest-share-legend"><span><i class="legend-swatch planted"></i>人工林 約59.3%</span><span><i class="legend-swatch natural"></i>その他 約40.7%</span></div>
+                                </div>
+                                <div class="forest-age-highlight">
+                                    <div class="forest-age-ring"><span>13</span><small>齢級</small></div>
+                                    <div>
+                                        <strong>13齢級 = 61〜65年生</strong>
+                                        <span>齢級は林齢を5年幅でまとめた区分です。六戸町全体では13齢級（61〜65年生）の人工林面積が多く、平均樹齢でも個別林地の年齢でもありません。</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <a class="forest-source-link" href="https://www.town.rokunohe.aomori.jp/docs/2025032100014/file_contents/keikaku.pdf" target="_blank" rel="noopener noreferrer">
+                                <i class="fas fa-external-link-alt me-1"></i>六戸町森林整備計画書を開く
+                            </a>
+                        </article>
+                    </div>
+                    <div class="col-12 col-xl-5">
+                        <article class="forest-panel h-100">
+                            <div class="forest-panel-heading">
+                                <div>
+                                    <h3>林業経営統計の全国平均</h3>
+                                    <p>2023年・個人経営体の参考値</p>
+                                </div>
+                                <span class="forest-panel-icon forest-panel-icon-blue"><i class="fas fa-chart-line"></i></span>
+                            </div>
+                            <div class="forest-stat-pair">
+                                <div class="forest-stat-value">
+                                    <span>林業粗収益</span>
+                                    <strong>467<small>万円</small></strong>
+                                    <div class="forest-stat-meter"><span style="width: 93.4%;"></span></div>
+                                </div>
+                                <div class="forest-stat-value">
+                                    <span>林業所得</span>
+                                    <strong>145<small>万円</small></strong>
+                                    <div class="forest-stat-meter forest-stat-meter-blue"><span style="width: 29%;"></span></div>
+                                </div>
+                            </div>
+                            <p class="forest-chart-caption">棒の長さは500万円を上限にした表示です。粗収益と所得は別の指標で、個別森林の利益率を示しません。</p>
+                            <div class="forest-caveat-box">
+                                <i class="fas fa-exclamation-circle"></i>
+                                <span>保有山林20ha以上で一定の施業実績がある経営体が中心です。小規模な相続森林の予測には使えません。</span>
+                            </div>
+                            <a class="forest-source-link" href="https://www.e-stat.go.jp/dbview?sid=0004048351" target="_blank" rel="noopener noreferrer">
+                                <i class="fas fa-external-link-alt me-1"></i>e-Stat 統計表 0004048351
+                            </a>
+                        </article>
+                    </div>
+                </div>
+
+                <div class="row g-4 mb-4">
+                    <div class="col-12 col-lg-6">
+                        <article class="forest-panel forest-market-panel h-100">
+                            <div class="forest-panel-heading">
+                                <div>
+                                    <h3>素材価格の比較 <a class="forest-footnote-link" href="#forest-unit-explainer" data-bs-toggle="tab" data-bs-target="#forest-profit" role="tab" aria-label="m³とtの読み方へ">*1</a></h3>
+                                    <p>スギ中丸太・製材用　径14〜22cm、長さ3.65〜4m</p>
+                                </div>
+                                <span class="forest-panel-icon forest-panel-icon-amber"><i class="fas fa-coins"></i></span>
+                            </div>
+                            <div class="forest-market-comparison">
+                                <article class="market-price-national">
+                                    <span>全国平均</span>
+                                    <strong>15,900<small>円/m³</small></strong>
+                                    <small>2025年</small>
+                                </article>
+                                <article class="market-price-high">
+                                    <span>高価格県</span>
+                                    <strong>約21,300<small>円/m³</small></strong>
+                                    <small>三重県・2025年の12か月平均</small>
+                                </article>
+                                <article class="market-price-low">
+                                    <span>低価格県</span>
+                                    <strong>約12,100<small>円/m³</small></strong>
+                                    <small>福島県・2025年の12か月平均</small>
+                                </article>
+                                <article class="market-price-local">
+                                    <span>青森県・試算に使用</span>
+                                    <strong>約12,600<small>円/m³</small></strong>
+                                    <small>2025年の県資料</small>
+                                </article>
+                            </div>
+                            <p class="forest-chart-caption mb-0">三重県・福島県は県別月次価格の12か月単純平均を比較した値です。全国平均以外は調査対象県の中の最高・最低で、六戸町での買受価格や搬出先を示すものではありません。</p>
+                            <div class="forest-price-boundary">
+                                <span class="price-boundary-label">製材工場の購入価格です。山元立木価格や手取りとは異なります。</span>
+                                <span>伐採・集材・運搬・土場・再造林・販売手数料</span>
+                            </div>
+                            <a class="forest-source-link" href="https://www.rinya.maff.go.jp/j/kikaku/toukei/attach/pdf/monthlyreport_2026-7.pdf#page=18" target="_blank" rel="noopener noreferrer">
+                                <i class="fas fa-external-link-alt me-1"></i>林野庁「2025年の全国・県別木材価格」を開く
+                            </a>
+                            <a class="forest-source-link forest-source-link-secondary" href="https://www.pref.aomori.lg.jp/soshiki/nourin/rinsei/files/R8_shinrinringyo.pdf" target="_blank" rel="noopener noreferrer">
+                                <i class="fas fa-external-link-alt me-1"></i>青森県「森林・林業」資料を開く
+                            </a>
+                        </article>
+                    </div>
+                    <div class="col-12 col-lg-6">
+                        <article class="forest-panel h-100">
+                            <div class="forest-panel-heading">
+                                <div>
+                                    <h3>判断に必要な現地データ</h3>
+                                    <p>まだ個別森林の値がないため、収益計算は保留</p>
+                                </div>
+                                <span class="forest-panel-icon forest-panel-icon-rose"><i class="fas fa-clipboard-list"></i></span>
+                            </div>
+                            <div class="forest-registry-summary">
+                                <div>
+                                    <span>登記簿上の現況地目が「山林」</span>
+                                    {% if forest_registry_summary.suppress_details %}
+                                        <strong>少数のため非表示</strong>
+                                        <small>個別の筆が推測されるのを避けるため、合算値を表示していません。</small>
+                                    {% elif forest_registry_summary.available %}
+                                        <strong>{{ forest_registry_summary.parcel_count|intcomma }}筆 · {{ forest_registry_summary.current_area_m2|intcomma }}m² · {{ forest_registry_summary.current_area_ha|floatformat:2 }}ha</strong>
+                                        <small>現況面積の合算です。林分の面積・樹種・材積を確定する値ではありません。</small>
+                                    {% else %}
+                                        <strong>集計対象データなし</strong>
+                                        <small>登記簿の集計対象がありません。</small>
+                                    {% endif %}
+                                </div>
+                                <div class="forest-registry-detail">
+                                    <a class="btn btn-outline-secondary btn-sm" href="{% url 'soil:rokunohe_land_registry' %}" target="_blank" rel="noopener noreferrer">登記簿の詳細（認証） <i class="fas fa-lock ms-1"></i></a>
+                                    <small>詳細の閲覧には Basic 認証が必要です。</small>
+                                </div>
+                            </div>
+                            {% if forest_clearcut_scenarios %}
+                                <section class="forest-clearcut-estimate" aria-labelledby="forest-clearcut-estimate-heading">
+                                    <div class="forest-clearcut-estimate-heading">
+                                        <div>
+                                            <h4 id="forest-clearcut-estimate-heading">山林をすべて伐った場合の売上目安</h4>
+                                            <p>登記簿の山林面積がすべて森林で、各ケースと同じ量の木があると仮定し、その森林をすべて伐った場合を試算しています。</p>
+                                        </div>
+                                        <span>経費を引く前</span>
+                                    </div>
+                                    <div class="forest-clearcut-scenarios">
+                                        {% for scenario in forest_clearcut_scenarios %}
+                                            <article class="forest-clearcut-scenario">
+                                                <span>{{ scenario.label }}</span>
+                                                <strong>約{{ scenario.gross_revenue_yen|intcomma }}円</strong>
+                                                <small>{{ scenario.basis }}</small>
+                                                <small>{{ scenario.stock_m3_per_ha|intcomma }}m³/ha × {{ forest_registry_summary.current_area_m2|intcomma }}m² ÷ 10,000m²/ha × 利用率{{ forest_estimate_assumptions.utilization_rate_percent|floatformat:0 }}% × {{ forest_estimate_assumptions.material_price_per_m3|intcomma }}円/m³</small>
+                                                <small>伐採前の木材量 約{{ scenario.standing_volume_m3|floatformat:1 }}m³ → 素材として使える量 約{{ scenario.saleable_volume_m3|floatformat:1 }}m³</small>
+                                            </article>
+                                        {% endfor %}
+                                    </div>
+                                    <p class="forest-clearcut-estimate-note">県・全国の森林1haあたりの木材量を使った参考試算で、実際の山林の木の量ではありません。利用率75%は林野庁のスギ主伐例を仮置きしています。伐木・集材・運搬・再造林・税などを引く前の木材売上で、樹種や規格が価格条件に合う保証もありません。実際の伐採を勧める数字ではありません。</p>
+                                    <div class="forest-clearcut-sources">
+                                        <a href="https://www.pref.aomori.lg.jp/soshiki/seisaku/seisaku/files/yokuwakaru2026.pdf#page=136" target="_blank" rel="noopener noreferrer">青森県 2024年・民有林1haあたりの木材量 <i class="fas fa-external-link-alt"></i></a>
+                                        <a href="https://www.rinya.maff.go.jp/j/kikaku/hakusho/r6hakusyo_h/all/chap2_1_4.html" target="_blank" rel="noopener noreferrer">林野庁 スギ人工林の主伐試算例 <i class="fas fa-external-link-alt"></i></a>
+                                    </div>
+                                </section>
+                            {% endif %}
+                            <p class="forest-registry-caveat">登記簿の山林面積は、実際に木が立っている面積と一致するとは限りません。以下は公的統計の森林1haあたりの木材量を当てはめた概算で、実際の木の量や利益を示すものではありません。</p>
+                            <div class="forest-missing-grid">
+                                <span><i class="fas fa-seedling"></i> 樹種・林齢・施業履歴</span>
+                                <span><i class="fas fa-ruler-combined"></i> 材積・径級・品質</span>
+                                <span><i class="fas fa-road"></i> 搬出路・搬出条件</span>
+                                <span><i class="fas fa-file-invoice-dollar"></i> 施業費・運搬費</span>
+                                <span><i class="fas fa-store"></i> 買受先・受入条件</span>
+                            </div>
+                            <div class="forest-unavailable-result">
+                                <span>個別の売上・利益・投資回収</span>
+                                <strong>現地と取引の情報がそろってから試算</strong>
+                            </div>
+                        </article>
+                    </div>
+                </div>
+            </section>
+
+            <section class="tab-pane fade" id="forest-profit" role="tabpanel" aria-labelledby="forest-profit-tab" tabindex="0">
+                <div class="forest-section-heading">
+                    <div>
+                        <p class="forest-section-kicker">02 / REVENUE MODEL</p>
+                        <h2>手取りと作業時間で収益性を判断</h2>
+                    </div>
+                    <span class="forest-data-badge forest-data-badge-muted">個別見積り前</span>
+                </div>
+
+                <article class="forest-panel forest-unit-panel mb-4" id="forest-unit-explainer">
+                    <div class="forest-panel-heading">
+                        <div>
+                            <h3>m³は寸法から算出しtは重量で測る</h3>
+                            <p>単価を比べるときは、数量の単位と検収方法をそろえます。</p>
+                        </div>
+                        <span class="forest-panel-icon forest-panel-icon-blue"><i class="fas fa-ruler-combined"></i></span>
+                    </div>
+                    <div class="forest-unit-grid">
+                        <section class="forest-unit-card forest-unit-volume" aria-label="丸太材積の計算例">
+                            <span class="forest-unit-tag">m³ / 材積</span>
+                            <strong>末口径30cm × 長さ4m</strong>
+                            <div class="forest-unit-equation">30 × 30 × 4 ÷ 10,000 <b>= 0.36m³</b></div>
+                            <p>長さ6m未満の丸太で使われる末口二乗法の例です。径・長さの丸め方や樹皮の扱いは取引先の検知規程で確認します。</p>
+                            <div class="forest-cube-note"><span class="forest-cube-icon"><i class="fas fa-cube"></i></span><span><b>1m³</b>は一辺1mの立方体と同じ体積。この例の丸太なら約2.8本分です。束の外寸や、隙間を含む層積とは別の量です。</span></div>
+                            <a class="forest-source-link" href="https://www.rinya.maff.go.jp/j/sekou/gijutu/pdf/h28-moku-sisin-kaisetu.pdf#page=29" target="_blank" rel="noopener noreferrer">
+                                林野庁の寸法・材積計算資料 <i class="fas fa-external-link-alt ms-1"></i>
+                            </a>
+                        </section>
+                        <section class="forest-unit-card forest-unit-weight" aria-label="木材重量の計量例">
+                            <span class="forest-unit-tag">t / 質量</span>
+                            <strong>積載時の重さ − 空車時の重さ</strong>
+                            <div class="forest-weighing-flow">
+                                <span><span class="weighing-label"><i class="fas fa-truck-loading"></i>&nbsp;<b>積載</b></span><small>総重量を計量</small></span>
+                                <i class="fas fa-minus weighing-minus" aria-hidden="true"></i>
+                                <span><span class="weighing-label"><i class="fas fa-truck"></i>&nbsp;<b>空車</b></span><small>風袋を計量</small></span>
+                                <i class="fas fa-equals weighing-equals" aria-hidden="true"></i>
+                                <span class="weighing-net"><span class="weighing-label"><i class="fas fa-weight-hanging"></i>&nbsp;<b>正味t</b></span><small>木材の質量</small></span>
+                            </div>
+                            <p>1t＝1,000kg。台貫ではトラック全体の総重量を量り、空車時の重さを引いて木材だけの正味重量を出します。</p>
+                            <p>単価の重さの基準は別に確認します。生トン（いわゆる湿重量）は水分を含んだ木材の重さ、絶乾トン（BDt）は含水率から水分を除いた状態に換算した重さです。これは「総重量／正味重量」とは別の区分です。生材は水分量で重さが変わるため、m³からtへの一律換算はできません。</p>
+                            <div class="forest-caveat-box"><i class="fas fa-receipt"></i><span>計量票で積載総重量・空車重量・正味重量を確認。運賃や水分控除も単価と合わせて比較。</span></div>
+                            <a class="forest-source-link" href="https://www.rinya.maff.go.jp/j/riyou/biomass/attach/pdf/con_4-14.pdf#page=138" target="_blank" rel="noopener noreferrer">
+                                林野庁のトラックスケール計量例 <i class="fas fa-external-link-alt ms-1"></i>
+                            </a>
+                            <a class="forest-source-link" href="https://www.rinya.maff.go.jp/chubu/apply/publicsale/sigenkatuyou/attach/pdf/r06-sisutem5-10.pdf#page=1" target="_blank" rel="noopener noreferrer">
+                                林野庁の生重量・絶乾重量の換算資料 <i class="fas fa-external-link-alt ms-1"></i>
+                            </a>
+                        </section>
+                    </div>
+                    <div class="forest-unit-check">
+                        <strong>見積り時の確認：</strong>単価の単位 / 検知・計量方法 / 品質・規格 / 含水率と控除 / 運搬費
+                    </div>
+                </article>
+
+                <article class="forest-panel mb-4">
+                    <div class="forest-panel-heading">
+                        <div>
+                            <h3>収支の見取り図</h3>
+                            <p>金額が揃っていない項目は「未確認」のまま扱います。</p>
+                        </div>
+                        <span class="forest-panel-icon forest-panel-icon-green"><i class="fas fa-project-diagram"></i></span>
+                    </div>
+                    <div class="forest-cashflow">
+                        <div class="cashflow-group cashflow-income">
+                            <span class="cashflow-overline">収入候補</span>
+                            <strong>木材・副産物の販売</strong>
+                            <span>交付決定済み補助・受託収入</span>
+                            <small>数量・買受条件は未確認</small>
+                        </div>
+                        <div class="cashflow-operator" aria-hidden="true"><i class="fas fa-plus"></i></div>
+                        <div class="cashflow-result">
+                            <span class="cashflow-overline">現金収支</span>
+                            <strong>収入 − 支出</strong>
+                            <span>伐採・造林・委託・運搬・燃料・修繕・税公課等</span>
+                            <small>見積り取得後に計算</small>
+                        </div>
+                        <div class="cashflow-operator" aria-hidden="true"><i class="fas fa-minus"></i></div>
+                        <div class="cashflow-labor">
+                            <span class="cashflow-overline">経済的利益</span>
+                            <strong>現金収支 − 自分の作業時間</strong>
+                            <span>本業の機会費用を含めて評価</span>
+                            <small>作業時間も記録</small>
+                        </div>
+                    </div>
+                    <div class="forest-caveat-box mt-3">
+                        <i class="fas fa-info-circle"></i>
+                        <span>機材購入費と減価償却の二重計上を避け、補助金・自家消費・余暇目的の支出は事業収支と分けます。</span>
+                    </div>
+                </article>
+
+                <div class="row g-4 mb-4">
+                    <div class="col-12">
+                        <article class="forest-panel h-100">
+                            <div class="forest-panel-heading">
+                                <div>
+                                    <h3>販売候補と確認状況</h3>
+                                    <p>売り先・受入条件が確認できてから収支へ反映します。</p>
+                                </div>
+                            </div>
+                            <div class="forest-channel-list">
+                                <div class="forest-channel">
+                                    <span class="channel-icon"><i class="fas fa-tree"></i></span>
+                                    <div><strong>立木・素材販売</strong><small>樹種、材積、規格、買受者、伐採・搬出費を確認</small></div>
+                                    <span class="channel-status status-partial">価格の参考値あり</span>
+                                </div>
+                                <div class="forest-channel">
+                                    <span class="channel-icon channel-icon-amber"><i class="fas fa-fire"></i></span>
+                                    <div><strong>薪・副産物</strong><small>地域需要、乾燥・加工、納品、継続購入量を確認</small></div>
+                                    <span class="channel-status status-unknown">需要 未確認</span>
+                                </div>
+                                <div class="forest-channel">
+                                    <span class="channel-icon channel-icon-blue"><i class="fas fa-handshake"></i></span>
+                                    <div><strong>委託・補助</strong><small>対象制度、自己負担、契約、申請・継続条件を確認</small></div>
+                                    <span class="channel-status status-unknown">制度 未特定</span>
+                                </div>
+                            </div>
+                        </article>
+                    </div>
+                </div>
+                <div class="forest-decision-banner">
+                    <span class="decision-mark"><i class="fas fa-balance-scale"></i></span>
+                    <div><strong>現地調査 → 施業見積り → 買受・搬出条件 → 収支試算</strong><span>この順で情報をそろえてから、小規模実証・機材利用・委託を比較します。</span></div>
+                </div>
+            </section>
+
+            <section class="tab-pane fade" id="forest-workflow" role="tabpanel" aria-labelledby="forest-workflow-tab" tabindex="0">
+                <div class="forest-section-heading">
+                    <div>
+                        <p class="forest-section-kicker">03 / FIELD WORKFLOW</p>
+                        <h2>最初の一歩から販売判断まで</h2>
+                    </div>
+                    <span class="forest-data-badge">安全確認を先行</span>
+                </div>
+
+                <article class="forest-panel mb-4">
+                    <div class="forest-panel-heading">
+                        <div>
+                            <h3>判断の順番</h3>
+                            <p>現況や権利を確かめる前に、伐採・搬出・機材購入へ進みません。</p>
+                        </div>
+                    </div>
+                    <ol class="forest-step-grid">
+                        <li><span class="step-number">01</span><strong>権利・境界</strong><small>登記、共有、位置図</small></li>
+                        <li><span class="step-number">02</span><strong>計画・指定</strong><small>地域森林計画、保安林</small></li>
+                        <li><span class="step-number">03</span><strong>現況調査</strong><small>樹種、林齢、路網、資源量</small></li>
+                        <li><span class="step-number">04</span><strong>目標を決める</strong><small>木材生産、保全、景観</small></li>
+                        <li><span class="step-number">05</span><strong>施業・委託見積り</strong><small>範囲、費用、責任を確認</small></li>
+                        <li><span class="step-number">06</span><strong>買受・搬出条件</strong><small>規格、土場、運賃、検収</small></li>
+                        <li><span class="step-number">07</span><strong>採算・安全判断</strong><small>収支と作業負担を比較</small></li>
+                    </ol>
+                </article>
+
+                <article class="forest-panel forest-thinning-panel mb-4">
+                    <div class="forest-panel-heading">
+                        <div>
+                            <h3>間伐は「本数を同じ割合で切る」作業ではない</h3>
+                            <p>図は密度調整の考え方を示す概念図です。実際に残す木や伐る量は林分ごとに判断します。</p>
+                        </div>
+                        <span class="forest-panel-icon forest-panel-icon-green"><i class="fas fa-tree"></i></span>
+                    </div>
+                    <div class="forest-thinning-visual" role="img" aria-label="間伐の概念図。混み合った林から選んだ木を伐り、残す木の成長と林冠の回復を目指します。">
+                        <div class="thinning-stage">
+                            <span class="thinning-stage-label">間伐前の例</span>
+                            <div class="thinning-tree-row">
+                                <i class="fas fa-tree"></i><i class="fas fa-tree"></i><i class="fas fa-tree"></i><i class="fas fa-tree"></i><i class="fas fa-tree"></i><i class="fas fa-tree"></i><i class="fas fa-tree"></i>
+                            </div>
+                            <small>林冠が閉じ、木々が競争</small>
+                        </div>
+                        <i class="fas fa-arrow-right thinning-arrow" aria-hidden="true"></i>
+                        <div class="thinning-stage thinning-stage-after">
+                            <span class="thinning-stage-label">選木して間伐した例</span>
+                            <div class="thinning-tree-row">
+                                <i class="fas fa-tree"></i><i class="fas fa-tree"></i><i class="fas fa-tree"></i><i class="fas fa-tree removed-tree"></i><i class="fas fa-tree"></i><i class="fas fa-tree removed-tree"></i><i class="fas fa-tree"></i>
+                            </div>
+                            <small>残す木を育て、林冠の回復を見込む</small>
+                        </div>
+                    </div>
+                    <p class="forest-thinning-note">図中の木の本数・大きさは模式で、伐採率を比例表示していません。</p>
+                    <div class="forest-thinning-facts">
+                        <div><span>六戸町計画の標準例</span><strong>材積の伐採率 35%以下</strong><small>木の本数を35%切る意味ではありません。</small></div>
+                        <div><span>回復の目安</span><strong>おおむね5年後に樹冠疎密度80%以上</strong><small>地域計画上の基準例で、個別森林への一律指示ではありません。</small></div>
+                    </div>
+                    <p class="forest-thinning-note">見た目に大きく開ける場合もあります。間伐の要否・強さは、林冠、樹種、林齢、形状、斜面、風雪害リスク、森林の目標を見て専門家と決めます。</p>
+                </article>
+
+                <div class="row g-4 mb-4">
+                    <div class="col-12">
+                        <article class="forest-panel">
+                            <div class="forest-panel-heading">
+                                <div>
+                                    <h3>作業段階ごとの道具と参考価格</h3>
+                                    <p>伐採から加工までの道具例です。販売価格は2026年12月16日確認。</p>
+                                </div>
+                            </div>
+                            <div class="forest-tool-phase-grid">
+                                <section class="forest-tool-phase" aria-labelledby="forest-tool-felling-heading">
+                                    <h4 id="forest-tool-felling-heading">伐る・枝を払う</h4>
+                                    <div class="forest-tool-item">
+                                        <div><strong>チェーンソー</strong><small>伐倒・枝払い・玉切りに使います。所有の有無、型番、整備状態は未確認です。</small></div>
+                                        <em>価格未確認</em>
+                                    </div>
+                                    <div class="forest-tool-item">
+                                        <div><strong><a href="https://minatodenki-online.jp/view/item/000000019412?category_page_id=all_items" target="_blank" rel="noopener noreferrer">オレゴン セーフティキットA 36100</a></strong><small>ヘルメット・手袋・チャップスの3点セット。安全靴などは別途確認が必要です。</small></div>
+                                        <b>21,340円</b>
+                                    </div>
+                                </section>
+                                <section class="forest-tool-phase" aria-labelledby="forest-tool-hauling-heading">
+                                    <h4 id="forest-tool-hauling-heading">引き出す・集材する</h4>
+                                    <div class="forest-tool-item">
+                                        <div><strong><a href="https://ec.plow-power.com/products/pca-1290" target="_blank" rel="noopener noreferrer">スキッドコーン PCA-1290</a></strong><small>丸太の先端にかぶせ、地面の障害物に引っ掛かりにくくします。</small></div>
+                                        <b>48,400円</b>
+                                    </div>
+                                    <div class="forest-tool-item">
+                                        <div><strong><a href="https://www.works-odsk.jp/item/PRTWNCH4000/" target="_blank" rel="noopener noreferrer">ポータブルウインチ PCW4000</a></strong><small>ロープで丸太を地面上で牽引する機械です。吊り上げには使えません。</small></div>
+                                        <b>328,900円</b>
+                                    </div>
+                                    <p class="forest-tool-phase-note">適合ロープ、チョーカー、滑車、固定具は別途必要です。仕様・現地条件に合う組み合わせは未確認です。</p>
+                                </section>
+                                <section class="forest-tool-phase" aria-labelledby="forest-tool-transport-heading">
+                                    <h4 id="forest-tool-transport-heading">積んで運ぶ</h4>
+                                    <div class="forest-tool-item">
+                                        <div><strong>軽トラック・林内運搬車など</strong><small>積載量、林道幅、傾斜、集荷場所に合わせて選びます。保有状況・レンタル・委託費は未確認です。</small></div>
+                                        <em>要確認</em>
+                                    </div>
+                                    <div class="forest-tool-item">
+                                        <div><strong><a href="https://shop.allsafejapan.com/product.php?id=29" target="_blank" rel="noopener noreferrer">allsafe Tワンピースベルト 45mm・1m＋4m</a></strong><small>参考商品は最大使用荷重500kgf。車両の取付部と積荷の重さに合うベルトを選ぶ必要があります。</small></div>
+                                        <b>6,620円</b>
+                                    </div>
+                                </section>
+                                <section class="forest-tool-phase" aria-labelledby="forest-tool-processing-heading">
+                                    <h4 id="forest-tool-processing-heading">寸法に切る・薪に割る</h4>
+                                    <div class="forest-tool-item">
+                                        <div><strong>チェーンソー・丸太台</strong><small>玉切りの長さは、販売先の受入規格を確認してから決めます。</small></div>
+                                        <em>価格未確認</em>
+                                    </div>
+                                    <div class="forest-tool-item">
+                                        <div><strong><a href="https://www.biccamera.com/bc/item/11852511/" target="_blank" rel="noopener noreferrer">シンセイ 手動式薪割り機 HLS-12T</a></strong><small>薪を自家消費する場合の選択肢。丸太販売に必要な機材ではありません。</small></div>
+                                        <b>74,550円</b>
+                                    </div>
+                                </section>
+                            </div>
+                            <div class="forest-tool-decision">
+                                <i class="fas fa-pause-circle"></i>
+                                <span>道具を一式そろえる必要はありません。現地の搬出計画、受入規格、委託・レンタル費、利用頻度を確認してから比較します。伐倒やウインチ搬出は、未経験者が気軽に行う作業ではありません。</span>
+                            </div>
+                        </article>
+                    </div>
+                </div>
+
+                <div class="row g-4 mb-4">
+                    <div class="col-12 col-lg-6">
+                        <article class="forest-panel h-100">
+                            <div class="forest-panel-heading">
+                                <div><h3>所有者ができる確認</h3><p>安全な場所からの観察と記録を中心にします。</p></div>
+                                <span class="forest-panel-icon forest-panel-icon-green"><i class="fas fa-user"></i></span>
+                            </div>
+                            <ul class="forest-check-list">
+                                <li><i class="fas fa-check"></i><span>登記・地番・共有者・過去の契約を整理する</span></li>
+                                <li><i class="fas fa-check"></i><span>管理された道など安全な場所から状態を記録する</span></li>
+                                <li><i class="fas fa-check"></i><span>同じ場所・方向から定点写真を撮る</span></li>
+                                <li><i class="fas fa-check"></i><span>相談時に面積、樹種、林齢、作業履歴を共有する</span></li>
+                            </ul>
+                            <div class="forest-caveat-box"><i class="fas fa-shield-alt"></i><span>かかり木、急斜面、伐倒、ウインチ搬出は未経験者向けの軽作業として扱いません。</span></div>
+                        </article>
+                    </div>
+                    <div class="col-12 col-lg-6">
+                        <article class="forest-panel h-100">
+                            <div class="forest-panel-heading">
+                                <div><h3>相談先と役割</h3><p>管轄・連絡先は公開情報で確認。費用・対応内容は問い合わせが必要です。</p></div>
+                                <span class="forest-panel-icon forest-panel-icon-blue"><i class="fas fa-users"></i></span>
+                            </div>
+                            <div class="forest-contact-list">
+                                <a href="https://www.town.rokunohe.aomori.jp/docs/2022041100410/" target="_blank" rel="noopener noreferrer">
+                                    <span class="contact-node contact-town"><i class="fas fa-landmark"></i></span><span><strong>六戸町 農政課</strong><small>所有者届出の案内 / 0176-55-4495</small></span><i class="fas fa-external-link-alt"></i>
+                                </a>
+                                <a href="https://www.pref.aomori.lg.jp/kenminno-koe/agriculture_consultation.html" target="_blank" rel="noopener noreferrer">
+                                    <span class="contact-node contact-pref"><i class="fas fa-leaf"></i></span><span><strong>上北農林水産事務所</strong><small>林業振興課 / 0176-24-3379</small></span><i class="fas fa-external-link-alt"></i>
+                                </a>
+                                <a href="https://www.pref.aomori.lg.jp/soshiki/nourin/rinsei/files/R8_shinrinringyo.pdf" target="_blank" rel="noopener noreferrer">
+                                    <span class="contact-node contact-coop"><i class="fas fa-people-carry"></i></span><span><strong>上十三地区森林組合</strong><small>六戸町の管轄を県資料で確認 / 0176-23-5011</small></span><i class="fas fa-external-link-alt"></i>
+                                </a>
+                            </div>
+                            <div class="forest-network-visual" aria-label="森林所有者から相談、技術習得、委託、販売へつながる候補">
+                                <div class="forest-network-owner"><i class="fas fa-user"></i><span><strong>森林所有者</strong><small>兼業・小規模経営を検討</small></span></div>
+                                <div class="forest-network-lanes">
+                                    <div class="forest-network-lane">
+                                        <span class="network-lane-label">相談・制度</span>
+                                        <strong>六戸町・上北農林水産事務所</strong>
+                                        <small>公開窓口・管轄を確認</small>
+                                    </div>
+                                    <div class="forest-network-lane">
+                                        <span class="network-lane-label">現地調査・委託</span>
+                                        <strong>森林組合・林業事業者</strong>
+                                        <small>見積り・受託可否は要相談</small>
+                                    </div>
+                                    <div class="forest-network-lane network-candidate">
+                                        <span class="network-lane-label">技術・安全</span>
+                                        <strong>森林業アカデミー・林災防</strong>
+                                        <small>講習対象・日程は要確認</small>
+                                    </div>
+                                    <div class="forest-network-lane network-candidate">
+                                        <span class="network-lane-label">販売先</span>
+                                        <strong>製材・LVL・原木市場・薪需要</strong>
+                                        <small>買受・受入条件は未確認</small>
+                                    </div>
+                                </div>
+                                <p class="forest-network-caption">枠線の点線は接続候補です。各組織の紹介・提携・取引関係を示すものではありません。</p>
+                            </div>
+                        </article>
+                    </div>
+                </div>
+
+                <div class="forest-legal-strip">
+                    <div><span class="legal-date">90日以内</span><strong>森林の土地を新たに取得</strong><small>地域森林計画対象民有林の場合、取得日から町へ届出。</small></div>
+                    <div><span class="legal-date">90〜30日前</span><strong>立木の伐採を予定</strong><small>原則として伐採開始前に届出。保安林等は別途確認。</small></div>
+                    <a href="https://www.rinya.maff.go.jp/j/keikaku/todokede/batsuzoutodokede.html" target="_blank" rel="noopener noreferrer">林野庁の届出案内 <i class="fas fa-external-link-alt ms-1"></i></a>
+                </div>
+            </section>
+
+            <section class="tab-pane fade" id="forest-long-term" role="tabpanel" aria-labelledby="forest-long-term-tab" tabindex="0">
+                <div class="forest-section-heading">
+                    <div>
+                        <p class="forest-section-kicker">04 / LONG-TERM VIEW</p>
+                        <h2>金額を作る前に記録と前提を積み上げる</h2>
+                    </div>
+                    <span class="forest-data-badge forest-data-badge-muted">将来予測値は未入力</span>
+                </div>
+
+                <article class="forest-panel mb-4">
+                    <div class="forest-panel-heading">
+                        <div>
+                            <h3>記録と見直しの時間軸</h3>
+                            <p>各時点の金額は確定予測ではありません。現地調査・見積りを得た時に前提を更新します。</p>
+                        </div>
+                    </div>
+                    <div class="forest-timeline">
+                        <article class="forest-timeline-item">
+                            <span class="timeline-year">初年度</span>
+                            <strong>権利・境界・現況</strong>
+                            <p>登記、森林計画区域、面積、樹種、林齢、路網、委託見積り。</p>
+                            <span class="timeline-status">まず確認</span>
+                        </article>
+                        <article class="forest-timeline-item">
+                            <span class="timeline-year">5年</span>
+                            <strong>状態・作業・支出</strong>
+                            <p>定点写真、作業履歴、保育・間伐、委託・レンタルの比較。</p>
+                            <span class="timeline-status">記録を比較</span>
+                        </article>
+                        <article class="forest-timeline-item">
+                            <span class="timeline-year">10年</span>
+                            <strong>林分と役割の見直し</strong>
+                            <p>森林の変化、路網・機材、所有者自身の役割と委託方針。</p>
+                            <span class="timeline-status">地域計画を確認</span>
+                        </article>
+                        <article class="forest-timeline-item">
+                            <span class="timeline-year">30年</span>
+                            <strong>複数の管理シナリオ</strong>
+                            <p>主伐、複層林、保全、再造林、需要や制度の変化を比較。</p>
+                            <span class="timeline-status">条件を更新</span>
+                        </article>
+                        <article class="forest-timeline-item">
+                            <span class="timeline-year">50年</span>
+                            <strong>承継・委託・撤退</strong>
+                            <p>後継者、長伐期、管理縮小や中止を含めて判断。</p>
+                            <span class="timeline-status">節目の再評価</span>
+                        </article>
+                    </div>
+                    <div class="forest-rotation-note">
+                        <span class="rotation-number">80<small>年</small></span>
+                        <div><strong>六戸町の計画上のスギ伐期目標</strong><span>50年で一律に伐採する設定ではありません。樹種・林齢・森林機能・現地条件を専門家と確認します。</span></div>
+                    </div>
+                    <section class="forest-species-strategy" aria-labelledby="forest-species-strategy-heading">
+                        <div>
+                            <h3 id="forest-species-strategy-heading">植え替える樹種も長期戦略の一つ</h3>
+                            <p>スギを再造林する案に加え、ヒバなど地域の樹種へ切り替える案も比較できます。六戸町の森林整備計画は、スギとヒバを人工造林の対象樹種に含めています。</p>
+                        </div>
+                        <div class="forest-species-strategy-grid">
+                            <div>
+                                <strong>ヒバは六戸でも植えられる？</strong>
+                                <p>町の計画上は植栽候補です。近隣の七戸町にもヒバの植栽調査地があります。ただし計画は「適地適木」を原則としており、この山林に向くかは地形・土壌・水分・既往の生育状況を見て判断します。</p>
+                            </div>
+                            <div>
+                                <strong>単価だけで決めない</strong>
+                                <p>ヒバは幼齢期の成長が遅く、育林に時間がかかります。苗木の入手、植栽・下刈り等の費用、育つ期間、搬出条件、樹種・規格ごとの買受先と価格を確認して比較します。</p>
+                            </div>
+                        </div>
+                        <div class="forest-species-price">
+                            <div>
+                                <strong>樹種別の素材価格（規格帯を明記）</strong>
+                                <span>木の特徴は樹種名から確認できます。同じ規格のスギを全国平均・高値県・低値県で比較。価格は円/m³です。</span>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table table-sm forest-species-price-table mb-0">
+                                    <colgroup>
+                                        <col class="species-column">
+                                        <col class="price-column">
+                                        <col class="source-column">
+                                        <col class="band-column">
+                                        <col class="grade-column">
+                                        <col class="specification-column">
+                                        <col class="note-column">
+                                    </colgroup>
+                                    <thead class="forest-species-price-head"><tr><th scope="col">樹種</th><th scope="col" class="text-end">価格（円/m³）</th><th scope="col">出典・地域</th><th scope="col">規格帯</th><th scope="col">等級</th><th scope="col">寸法・年</th><th scope="col">備考</th></tr></thead>
+                                    <tbody>
+                                        <tr class="forest-species-price-row">
+                                            <th scope="row" data-label="樹種"><a class="forest-species-tree-link" href="https://www.rinya.maff.go.jp/tohoku/sidou/jumoku/shubetu/sugi.html" target="_blank" rel="noopener noreferrer">スギ</a></th>
+                                            <td class="text-end" data-label="価格（円/m³）"><span class="forest-species-price-amount">15,900</span></td>
+                                            <td data-label="出典・地域"><span class="forest-species-price-source">全国統計平均</span></td>
+                                            <td data-label="規格帯">製材用中丸太・一般材</td>
+                                            <td data-label="等級"><span class="forest-species-price-grade">等級区分なし</span></td>
+                                            <td data-label="寸法・年">径14〜22cm・3.65〜4m／2025年</td>
+                                            <td data-label="備考"></td>
+                                        </tr>
+                                        <tr class="forest-species-price-row">
+                                            <th scope="row" data-label="樹種"><a class="forest-species-tree-link" href="https://www.rinya.maff.go.jp/tohoku/sidou/jumoku/shubetu/sugi.html" target="_blank" rel="noopener noreferrer">スギ</a></th>
+                                            <td class="text-end" data-label="価格（円/m³）"><span class="forest-species-price-amount">21,300</span></td>
+                                            <td data-label="出典・地域"><span class="forest-species-price-source forest-species-price-source-region">県別高値・三重</span></td>
+                                            <td data-label="規格帯">製材用中丸太・一般材</td>
+                                            <td data-label="等級"><span class="forest-species-price-grade">等級区分なし</span></td>
+                                            <td data-label="寸法・年">径14〜22cm・3.65〜4m／2025年</td>
+                                            <td data-label="備考"></td>
+                                        </tr>
+                                        <tr class="forest-species-price-row">
+                                            <th scope="row" data-label="樹種"><a class="forest-species-tree-link" href="https://www.rinya.maff.go.jp/tohoku/sidou/jumoku/shubetu/sugi.html" target="_blank" rel="noopener noreferrer">スギ</a></th>
+                                            <td class="text-end" data-label="価格（円/m³）"><span class="forest-species-price-amount">12,100</span></td>
+                                            <td data-label="出典・地域"><span class="forest-species-price-source forest-species-price-source-region">県別低値・福島</span></td>
+                                            <td data-label="規格帯">製材用中丸太・一般材</td>
+                                            <td data-label="等級"><span class="forest-species-price-grade">等級区分なし</span></td>
+                                            <td data-label="寸法・年">径14〜22cm・3.65〜4m／2025年</td>
+                                            <td data-label="備考"></td>
+                                        </tr>
+                                        <tr class="forest-species-price-row">
+                                            <th scope="row" data-label="樹種"><a class="forest-species-tree-link" href="https://www.rinya.maff.go.jp/tohoku/sidou/jumoku/shubetu/hinoki.html" target="_blank" rel="noopener noreferrer">ヒノキ</a></th>
+                                            <td class="text-end" data-label="価格（円/m³）"><span class="forest-species-price-amount">25,800</span></td>
+                                            <td data-label="出典・地域"><span class="forest-species-price-source">全国統計平均</span></td>
+                                            <td data-label="規格帯">製材用中丸太・一般材</td>
+                                            <td data-label="等級"><span class="forest-species-price-grade">等級区分なし</span></td>
+                                            <td data-label="寸法・年">径14〜22cm・3.65〜4m／2025年</td>
+                                            <td data-label="備考"></td>
+                                        </tr>
+                                        <tr class="forest-species-price-row forest-species-price-row-local">
+                                            <th scope="row" data-label="樹種"><a class="forest-species-tree-link" href="https://www.rinya.maff.go.jp/tohoku/syo/gizyutu/hiba/hiba.html" target="_blank" rel="noopener noreferrer">ヒバ</a></th>
+                                            <td class="text-end" data-label="価格（円/m³）"><span class="forest-species-price-amount">13,312</span></td>
+                                            <td data-label="出典・地域"><span class="forest-species-price-source forest-species-price-source-local">青森県市売</span></td>
+                                            <td data-label="規格帯">個別ロット</td>
+                                            <td data-label="等級"><span class="forest-species-price-grade">3下</span></td>
+                                            <td data-label="寸法・年">径14〜28cm・4m／2026年2月24日</td>
+                                            <td data-label="備考">税抜</td>
+                                        </tr>
+                                        <tr class="forest-species-price-row">
+                                            <th scope="row" data-label="樹種"><a class="forest-species-tree-link" href="https://www.rinya.maff.go.jp/hokkaido/komagatake_fc/guide/23_karamatu.html" target="_blank" rel="noopener noreferrer">カラマツ</a></th>
+                                            <td class="text-end" data-label="価格（円/m³）"><span class="forest-species-price-amount">15,400</span></td>
+                                            <td data-label="出典・地域"><span class="forest-species-price-source">全国統計平均</span></td>
+                                            <td data-label="規格帯">製材用中丸太・一般材</td>
+                                            <td data-label="等級"><span class="forest-species-price-grade">等級区分なし</span></td>
+                                            <td data-label="寸法・年">径14〜28cm・3.65〜4m／2025年</td>
+                                            <td data-label="備考"></td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <p class="forest-species-price-context">スギは産地ごとに品種や性質の違いがありますが、統計は品種別価格を出していません。この3価格は品種差でなく、同じ中丸太規格での地域差です。県別の高値（三重県）・低値（福島県）は、2025年の月次価格を12か月単純平均し、100円単位に丸めています。</p>
+                            <p class="forest-species-price-context">全国統計は製材用中丸太の工場着購入価格で、等級区分はありません。ヒバは同規格の全国平均がないため、青森県市売の3下等級の個別ロットを参考掲載しています。同規格・同等級の3ロット中1ロットが成立し、2ロットは応札がありませんでした。統計と市売の条件が異なるため、ヒノキの全国平均とは直接比較できません。</p>
+                            <p class="forest-species-price-context forest-species-price-context-note">ヒノキとヒバはどちらもヒノキ科の近縁な木です。植物分類ではヒノキ属とアスナロ属に分かれます。青森ヒバ林は木曽ヒノキ、秋田スギと並ぶ日本三大美林の一つとして知られ、香りや耐湿性・耐久性、シロアリへの強さを生かして住宅の土台や水回りなどに使われてきました。今回の市売価格は個別ロットの値で、ヒバ材全体の評価を示すものではありません。</p>
+                            <div class="forest-species-price-example">
+                                <strong>特選・大径の銘木は、一般の中丸太と別の価格帯</strong>
+                                <div class="forest-species-price-premium-grid">
+                                    <p><b>青森ヒバ｜高品質ブランド材・選木材</b><br>令和7年度の各回最高落札単価は233,504〜430,452円/m³。径46〜56cm、長さ6.0〜8.6mの大径・長尺材です。</p>
+                                    <p><b>スギ｜銘木市・高齢級材</b><br>2023年の特別市では、屋久杉の土埋木が平均約1,169,000円/m³・最高約3,060,000円/m³、高齢級スギが平均262,000円/m³・最高451,000円/m³でした。</p>
+                                </div>
+                                <p>どちらも選木材や特殊な市の取引例です。一般的な中丸太の相場や、植え替え後の収入見込みを示す数字ではありません。スギにも銘木クラスの高値帯があるため、樹種名だけで価格を比べないでください。</p>
+                            </div>
+                            <p class="forest-species-strategy-note">樹種別の市場価格は、六戸町での植栽適性、山に立つ木の値段、所有者の手取りや再造林後の将来価格を示すものではありません。上の青森県12,600円/m³はスギ丸太を想定した粗い試算用単価です。</p>
+                        </div>
+                        <div class="forest-clearcut-sources">
+                            <a href="https://www.town.rokunohe.aomori.jp/docs/2025032100014/file_contents/keikaku.pdf" target="_blank" rel="noopener noreferrer">六戸町森林整備計画 <i class="fas fa-external-link-alt"></i></a>
+                            <a href="https://www.rinya.maff.go.jp/tohoku/sidou/attach/pdf/H30_happyoushuu-36.pdf#page=5" target="_blank" rel="noopener noreferrer">林野庁 ヒバ造林の七戸調査 <i class="fas fa-external-link-alt"></i></a>
+                            <a href="https://www.rinya.maff.go.jp/tohoku/introduction/gaiyou_kyoku/annai/hiba/bunpu.html" target="_blank" rel="noopener noreferrer">林野庁 ヒバの分布と成長特性 <i class="fas fa-external-link-alt"></i></a>
+                            <a href="https://www.rinya.maff.go.jp/j/kikaku/toukei/attach/pdf/monthlyreport_2026-7.pdf#page=16" target="_blank" rel="noopener noreferrer">林野庁 2025年の樹種別素材価格 <i class="fas fa-external-link-alt"></i></a>
+                            <a href="https://www.rinya.maff.go.jp/j/kikaku/toukei/attach/pdf/monthlyreport_2026-7.pdf#page=18" target="_blank" rel="noopener noreferrer">林野庁 スギの県別月次価格 <i class="fas fa-external-link-alt"></i></a>
+                            <a href="https://www.rinya.maff.go.jp/tohoku/syo/aomorizimusyo/attach/pdf/nyusatujouhou-528.pdf#page=2" target="_blank" rel="noopener noreferrer">青森森林管理署 ヒバ市売の個別ロット記録 <i class="fas fa-external-link-alt"></i></a>
+                            <a href="https://www.rinya.maff.go.jp/tohoku/apply/publicsale/wood/rinsanbutu/R7rinnsannbutu.html" target="_blank" rel="noopener noreferrer">林野庁 青森ヒバ高品質材の入札実績 <i class="fas fa-external-link-alt"></i></a>
+                            <a href="https://www.rinya.maff.go.jp/kyusyu/koho/koho_si/koho_kyusyu/kouhousi_R5.html" target="_blank" rel="noopener noreferrer">九州森林管理局 屋久杉・高齢級スギの銘木市 <i class="fas fa-external-link-alt"></i></a>
+                            <a href="https://www.rinya.maff.go.jp/tohoku/syo/simokita/hiba/overview.html" target="_blank" rel="noopener noreferrer">東北森林管理局 ヒバの性質・用途と販売方法 <i class="fas fa-external-link-alt"></i></a>
+                            <a href="https://www.rinya.maff.go.jp/j/kikaku/hakusyo/r6hakusyo_h/all/tokusyu2_1.html" target="_blank" rel="noopener noreferrer">林野庁 スギの地域品種と性質 <i class="fas fa-external-link-alt"></i></a>
+                        </div>
+                    </section>
+                </article>
+
+                <div class="forest-section-heading forest-section-heading-small">
+                    <div>
+                        <p class="forest-section-kicker">EXIT SCENARIOS</p>
+                        <h2>帰郷の順序から考える3つの出口</h2>
+                        <p class="forest-section-description">親の帰郷は本人の希望を条件とし、どのケースも家族の合意や採用が確定した計画ではありません。</p>
+                    </div>
+                    <span class="forest-data-badge forest-data-badge-muted">比較用の構想</span>
+                </div>
+                <div class="row g-3 mb-4">
+                    <div class="col-12 col-lg-4">
+                        <article class="forest-scenario-card">
+                            <span class="scenario-number">CASE 01</span>
+                            <h3>息子が仕事を手放して先に帰郷</h3>
+                            <p>東京のIT事業を離れ、息子世代だけで先に帰郷する案です。3ケースの中で初動の負担が最も大きく、仕事と収入、住まい、地域での暮らしを同時に組み直すことになります。親世代の帰郷は別途本人の希望を確認します。</p>
+                            <dl class="scenario-details">
+                                <div><dt>仕事と収入</dt><dd>仕事：農業・林業など地域での仕事を探す<br>収入：事業化までの生活費を確保し、収入の不安定さも見込む</dd></div>
+                                <div><dt>住まいと初期費用</dt><dd>移住費、既存住宅の片付け・修繕、当面の住まいを確保</dd></div>
+                                <div><dt>帰郷後の暮らし</dt><dd>地域のつながり・技術・販路を作り、農林地で担う役割を決める</dd></div>
+                                <div><dt>主な不確実性</dt><dd>本業収入を失い、仕事や地域での暮らしを予定どおり再建できない可能性</dd></div>
+                                <div><dt>備考</dt><dd>子世代が先に移り、親世代の帰郷は本人の希望を確認して考える</dd></div>
+                            </dl>
+                            <span class="scenario-tag">仕事・住まい・生活再建が同時に動く</span>
+                        </article>
+                    </div>
+                    <div class="col-12 col-lg-4">
+                        <article class="forest-scenario-card scenario-card-green">
+                            <span class="scenario-number">CASE 02</span>
+                            <h3>親が年金を基盤に帰郷</h3>
+                            <p>親本人が望む場合に帰郷し、年金で生活の足場を作り、地元の既存人脈を活かして農地や森林を再活用する案です。本人が望む活動に役割と予定を持ち、老後に暇を持て余さない暮らしを目指します。息子の移住や継続出資は前提にしません。</p>
+                            <dl class="scenario-details">
+                                <div><dt>仕事と収入</dt><dd>仕事：本人が望む農林地の手入れや地域活動<br>収入：年金を生活の軸に、必要額と不足分を確認</dd></div>
+                                <div><dt>住まいと初期費用</dt><dd>帰郷後に暮らす家の状態と、修繕・維持費を確認</dd></div>
+                                <div><dt>帰郷後の暮らし</dt><dd>本人が望む農林地の手入れや地域交流に役割を持ち、老後に暇を作らない</dd></div>
+                                <div><dt>主な不確実性</dt><dd>本人の健康と活動の継続、次世代への承継先</dd></div>
+                                <div><dt>備考</dt><dd>親本人の意思を優先し、息子の移住や継続出資は前提にしない</dd></div>
+                            </dl>
+                            <span class="scenario-tag">一代の暮らしと土地の再活用</span>
+                        </article>
+                    </div>
+                    <div class="col-12 col-lg-4">
+                        <article class="forest-scenario-card scenario-card-blue">
+                            <span class="scenario-number">CASE 03</span>
+                            <h3>住まいを先に整え親子で段階移行</h3>
+                            <p>息子が先に小規模住宅を建て、IT事業を続けながら親の帰郷を支えます。親の年金と地元人脈を土台に、本人が望む農林地の活動や地域との接点を育て、CASE 02の「老後に暇を持て余さない暮らし」という利点を親子の段階移行で最大限活かす構想です。</p>
+                            <dl class="scenario-details">
+                                <div><dt>仕事と収入</dt><dd>仕事：息子はIT事業を続け、親は望む農林地活動に関わる<br>収入：本業収入と年金を土台に、段階移行後の費用を見積もる</dd></div>
+                                <div><dt>住まいと初期費用</dt><dd>息子が先に小規模住宅を整える。予算仮説は約300万円</dd></div>
+                                <div><dt>帰郷後の暮らし</dt><dd>体力に合わせ、手入れから記録・見守り・交流へ役割を移す</dd></div>
+                                <div><dt>主な不確実性</dt><dd>住宅の実費や法令条件、移行時期について親子の希望が揃うか</dd></div>
+                                <div><dt>備考</dt><dd>約20年を目安に段階移行し、農林地を次世代へつなぐ「百年の計」</dd></div>
+                            </dl>
+                            <span class="scenario-tag">本業収入を保ち移行を分散</span>
+                        </article>
+                    </div>
+                </div>
+                <aside class="forest-scope-note">
+                    <i class="fas fa-user-shield"></i>
+                    <div><strong>個人情報と推測値を混ぜません。</strong><span>地番、所有者名、正確な座標、家族の健康・所得・住居情報は公開レポートに含めません。</span></div>
+                </aside>
+            </section>
+        </div>
+
+        <section class="forest-source-panel mt-4 mb-5" id="forest-sources" aria-label="主な出典">
+            <div>
+                <p class="forest-section-kicker">SOURCES</p>
+                <h2>主な出典</h2>
+                <p>数値・制度の詳細は出典で確認してください。価格・募集状況は変わる場合があります。</p>
+            </div>
+            <div class="forest-source-grid">
+                <a href="https://www.town.rokunohe.aomori.jp/docs/2025032100014/file_contents/keikaku.pdf" target="_blank" rel="noopener noreferrer">六戸町森林整備計画書 <i class="fas fa-external-link-alt"></i></a>
+                <a href="https://www.town.rokunohe.aomori.jp/docs/2022041100410/" target="_blank" rel="noopener noreferrer">六戸町 所有者届出案内 <i class="fas fa-external-link-alt"></i></a>
+                <a href="https://www.rinya.maff.go.jp/j/keikaku/todokede/batsuzoutodokede.html" target="_blank" rel="noopener noreferrer">林野庁 伐採・造林届出 <i class="fas fa-external-link-alt"></i></a>
+                <a href="https://www.rinya.maff.go.jp/j/keikaku/keieikanri/sinrinkeieikanriseido.html" target="_blank" rel="noopener noreferrer">林野庁 森林経営管理制度 <i class="fas fa-external-link-alt"></i></a>
+                <a href="https://www.e-stat.go.jp/dbview?sid=0004048351" target="_blank" rel="noopener noreferrer">e-Stat 林業経営統計 <i class="fas fa-external-link-alt"></i></a>
+                <a href="https://www.pref.aomori.lg.jp/soshiki/nourin/rinsei/files/R8_shinrinringyo.pdf" target="_blank" rel="noopener noreferrer">青森県 森林・林業資料 <i class="fas fa-external-link-alt"></i></a>
+                <a href="https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/0000207439_00003.html" target="_blank" rel="noopener noreferrer">厚生労働省 林業安全対策 <i class="fas fa-external-link-alt"></i></a>
+                <a href="https://www.rinya.maff.go.jp/j/sekou/gijutu/pdf/h28-moku-sisin-kaisetu.pdf#page=29" target="_blank" rel="noopener noreferrer">林野庁 丸太の材積計算 <i class="fas fa-external-link-alt"></i></a>
+                <a href="https://www.maff.go.jp/j/assess/hyoka2/attach/pdf/r5-13.pdf#page=32" target="_blank" rel="noopener noreferrer">農林水産省 齢級・間伐の用語 <i class="fas fa-external-link-alt"></i></a>
+            </div>
+        </section>
+    </main>
+{% endblock %}

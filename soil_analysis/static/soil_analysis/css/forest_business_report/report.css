@@ -1,0 +1,381 @@
+.forest-business-report {
+    --ink: #19352b; --muted: #66756e; --border: #dce7df;
+    --green: #34785c; --green-soft: #e6f2ea; --blue: #356b87;
+    --blue-soft: #e8f2f7; --amber: #b77924; --amber-soft: #fff3dc;
+    color: var(--ink); padding-bottom: 24px;
+}
+.forest-report-hero {
+    padding: clamp(24px, 4vw, 40px); border-radius: 18px; color: #fff;
+    background: radial-gradient(circle at 90% 15%, #ffffff2e, transparent 28%), linear-gradient(125deg, #173c2e, #2f6a4d 58%, #578569);
+    box-shadow: 0 12px 30px #18422e29;
+}
+.forest-report-hero-top, .forest-section-heading, .forest-panel-heading { display: flex; justify-content: space-between; gap: 16px; }
+.forest-report-hero-top { align-items: flex-start; gap: 24px; }
+.forest-report-eyebrow, .forest-section-kicker { margin: 0 0 8px; font-size: .72rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+.forest-report-eyebrow { color: #d4eadb; }
+.forest-report-lead { max-width: 850px; color: #e1eee5; font-size: 1rem; line-height: 1.75; }
+.forest-report-actions, .forest-report-meta { display: flex; flex-wrap: wrap; gap: 8px; }
+.forest-report-actions { flex: 0 0 auto; }
+.forest-report-actions .btn-outline-light { color: #fff; }
+.forest-report-meta { gap: 8px 20px; margin-top: 26px; padding-top: 15px; border-top: 1px solid #ffffff3d; color: #e1eee5; font-size: .84rem; }
+.forest-scope-note { display: flex; align-items: flex-start; gap: 12px; padding: 14px 17px; border: 1px solid #ecd69e; border-radius: 12px; background: #fff9e9; color: #59431a; }
+.forest-scope-note > i { margin-top: 3px; color: #a36b0d; font-size: 1.1rem; }
+.forest-scope-note div { display: grid; gap: 3px; }
+.forest-scope-note span { color: #705d36; font-size: .9rem; line-height: 1.55; }
+.forest-kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.forest-kpi-card { display: grid; min-height: 138px; align-content: center; gap: 6px; padding: 18px 20px; border: 1px solid var(--border); border-top: 4px solid #5e866e; border-radius: 13px; background: #fff; box-shadow: 0 4px 14px #19352b0a; }
+.forest-kpi-card-green { border-top-color: #39825f; }
+.forest-kpi-card-blue { border-top-color: #4a809d; }
+.forest-kpi-card-amber { border-top-color: #c28a32; }
+.forest-kpi-label, .forest-kpi-caption { color: var(--muted); font-size: .84rem; }
+.forest-kpi-card strong { color: var(--ink); font-size: clamp(1.8rem, 3vw, 2.3rem); line-height: 1.05; }
+.forest-kpi-card strong small { margin-left: 4px; color: var(--muted); font-size: .9rem; }
+.forest-report-tabs { gap: 4px; border-bottom-color: var(--border); }
+.forest-report-tabs .nav-link { padding: 11px 17px; border-color: transparent; color: #5d6d65; font-weight: 700; }
+.forest-report-tabs .nav-link:hover { border-color: #e7eee8 var(--border); color: var(--green); }
+.forest-report-tabs .nav-link.active { border-color: var(--border) var(--border) #fff; color: var(--green); }
+.forest-report-tab-content { min-height: 390px; }
+.forest-section-heading { align-items: flex-end; margin: 26px 0 18px; }
+.forest-section-heading h2 { margin: 0; color: var(--ink); font-size: clamp(1.35rem, 2vw, 1.8rem); font-weight: 750; }
+.forest-section-kicker { margin-bottom: 5px; color: #6a9078; font-size: .67rem; }
+.forest-data-badge { display: inline-flex; flex: 0 0 auto; align-items: center; padding: 7px 11px; border-radius: 99px; background: var(--green-soft); color: #2d664a; font-size: .77rem; font-weight: 750; }
+.forest-data-badge-muted { background: #f0f2f1; color: #65716b; }
+.forest-panel { height: 100%; padding: 21px; border: 1px solid var(--border); border-radius: 15px; background: #fff; box-shadow: 0 5px 18px #19352b0b; }
+.forest-panel-heading { align-items: flex-start; margin-bottom: 18px; }
+.forest-panel-heading h3 { margin: 0 0 5px; color: var(--ink); font-size: 1.08rem; font-weight: 750; }
+.forest-panel-heading p { margin: 0; color: var(--muted); font-size: .84rem; }
+.forest-panel-icon, .channel-icon, .contact-node { display: grid; flex: 0 0 auto; place-items: center; border-radius: 11px; background: var(--green-soft); color: var(--green); }
+.forest-panel-icon { width: 40px; height: 40px; }
+.forest-panel-icon-blue, .channel-icon-blue, .contact-pref { background: var(--blue-soft); color: var(--blue); }
+.forest-panel-icon-amber, .channel-icon-amber, .contact-coop { background: var(--amber-soft); color: var(--amber); }
+.forest-panel-icon-rose { background: #fbe9e7; color: #a85248; }
+.forest-profile-layout, .forest-share-visual { display: grid; gap: 20px; }
+.forest-share-visual { gap: 8px; }
+.forest-share-heading { display: flex; justify-content: space-between; gap: 12px; color: #4e6257; font-size: .9rem; font-weight: 700; }
+.forest-share-heading strong { color: var(--ink); font-size: 1.23rem; }
+.forest-share-track { height: 15px; overflow: hidden; border-radius: 99px; background: #edf1ee; }
+.forest-share-fill { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #43865f, #74aa7c); }
+.forest-share-planted { background: linear-gradient(90deg, #3b7e59, #8ab786); }
+.forest-share-legend { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 14px; color: var(--muted); font-size: .76rem; }
+.legend-swatch { display: inline-block; width: 9px; height: 9px; margin-right: 4px; border-radius: 50%; background: #57916a; }
+.legend-swatch.other, .legend-swatch.natural { background: #d8e1db; }
+.forest-age-highlight { display: flex; align-items: center; gap: 14px; padding: 14px; border-radius: 12px; background: #f3f8f3; }
+.forest-age-ring { display: grid; width: 66px; height: 66px; flex: 0 0 auto; place-content: center; border: 5px solid #7da582; border-radius: 50%; background: #fff; text-align: center; }
+.forest-age-ring span { color: var(--green); font-size: 1.3rem; font-weight: 800; line-height: 1; }
+.forest-age-ring small { color: var(--muted); font-size: .6rem; }
+.forest-age-highlight > div:last-child { display: grid; gap: 4px; }
+.forest-age-highlight strong { color: var(--ink); }
+.forest-age-highlight span { color: var(--muted); font-size: .83rem; line-height: 1.5; }
+.forest-source-link { display: inline-block; margin-top: 15px; color: #356d50; font-size: .83rem; font-weight: 700; text-decoration: none; }
+.forest-source-link:hover { text-decoration: underline; }
+.forest-stat-pair, .forest-channel-list { display: grid; gap: 16px; }
+.forest-stat-value { display: grid; gap: 5px; }
+.forest-stat-value > span { color: var(--muted); font-size: .84rem; font-weight: 700; }
+.forest-stat-value strong { color: #173e2d; font-size: 1.8rem; }
+.forest-stat-value strong small { margin-left: 4px; color: var(--muted); font-size: .9rem; }
+.forest-stat-meter { height: 11px; overflow: hidden; border-radius: 99px; background: #e8efe9; }
+.forest-stat-meter span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #42805d, #82b188); }
+.forest-stat-meter-blue span { background: linear-gradient(90deg, #497c97, #82b2c9); }
+.forest-chart-caption { margin: 12px 0 0; color: var(--muted); font-size: .78rem; line-height: 1.5; }
+.forest-caveat-box { display: flex; align-items: flex-start; gap: 9px; margin-top: 14px; padding: 11px 12px; border-radius: 9px; background: #f4f6f5; color: #5e6d64; font-size: .82rem; line-height: 1.5; }
+.forest-caveat-box i { margin-top: 2px; color: #9b792e; }
+.forest-market-panel { background: linear-gradient(140deg, #fff, #fffaf0); }
+.forest-market-comparison { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+.forest-market-comparison article { display: grid; align-content: start; gap: 4px; min-width: 0; padding: 11px; border: 1px solid #eadfc9; border-radius: 9px; background: #fff; }
+.forest-market-comparison article > span { color: #6d756e; font-size: .72rem; font-weight: 750; }
+.forest-market-comparison article > strong { color: #80571a; font-size: 1rem; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.forest-market-comparison article > strong small { margin-left: 3px; color: #7c796f; font-size: .65rem; font-weight: 600; }
+.forest-market-comparison article > small { color: var(--muted); font-size: .68rem; }
+.forest-market-comparison .market-price-national, .forest-market-comparison .market-price-local { grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 10px; }
+.forest-market-comparison .market-price-high { border-color: #dec895; background: #fff9eb; }
+.forest-market-comparison .market-price-low { border-color: #d9e2e7; background: #f8fbfc; }
+.forest-market-comparison .market-price-local { border-color: #c6dccb; background: #f4faf5; }
+.forest-market-comparison .market-price-national > strong { color: #80571a; }
+.forest-market-comparison .market-price-local > strong { color: #356d50; }
+.forest-market-comparison .market-price-national > small, .forest-market-comparison .market-price-local > small { text-align: right; }
+.forest-footnote-link { color: #397452; font-size: .72em; font-weight: 700; text-decoration: none; vertical-align: super; }
+.forest-footnote-link:hover { text-decoration: underline; }
+.forest-price-boundary { display: grid; gap: 6px; margin: 18px 0 8px; padding: 13px; border-left: 3px solid #d4a14a; background: #fff6e2c2; color: #705d36; font-size: .85rem; }
+.price-boundary-label { color: #896020; font-size: .75rem; font-weight: 800; }
+.forest-missing-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+.forest-missing-grid span { display: flex; align-items: center; gap: 8px; min-height: 42px; padding: 9px 11px; border: 1px dashed #d8dfda; border-radius: 9px; color: var(--muted); font-size: .81rem; }
+.forest-missing-grid i { color: #80998a; }
+.forest-registry-summary { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin: 0 0 10px; padding: 15px; border: 1px solid #dce7df; border-radius: 10px; background: #f7faf8; }
+.forest-registry-summary > div { display: grid; min-width: 0; gap: 4px; }
+.forest-registry-summary > div > span { color: var(--muted); font-size: .78rem; }
+.forest-registry-summary strong { color: var(--ink); font-size: 1.15rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.forest-registry-summary small, .forest-registry-caveat { color: var(--muted); font-size: .75rem; line-height: 1.5; }
+.forest-registry-caveat { margin: 0 0 12px; }
+.forest-registry-detail { display: grid; flex: 0 0 auto; justify-items: end; gap: 4px; }
+.forest-registry-detail small { color: var(--muted); font-size: .69rem; text-align: right; }
+.forest-clearcut-estimate { display: grid; gap: 10px; margin: 12px 0; padding: 15px; border: 1px solid #e3d7bf; border-radius: 11px; background: #fffcf5; }
+.forest-clearcut-estimate-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.forest-clearcut-estimate-heading h4 { margin: 0 0 4px; color: #554522; font-size: .95rem; font-weight: 800; }
+.forest-clearcut-estimate-heading p { margin: 0; color: var(--muted); font-size: .75rem; line-height: 1.45; }
+.forest-clearcut-estimate-heading > span { flex: 0 0 auto; padding: 4px 8px; border-radius: 99px; background: #f5e8cf; color: #785823; font-size: .67rem; font-weight: 800; }
+.forest-clearcut-scenarios { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+.forest-clearcut-scenario { display: grid; min-width: 0; gap: 5px; padding: 11px; border: 1px solid #eee5d4; border-radius: 9px; background: #fff; }
+.forest-clearcut-scenario > span { color: #68736b; font-size: .72rem; font-weight: 750; }
+.forest-clearcut-scenario > strong { color: #755621; font-size: 1.15rem; font-variant-numeric: tabular-nums; text-align: right; }
+.forest-clearcut-scenario > small, .forest-clearcut-estimate-note { color: var(--muted); font-size: .7rem; line-height: 1.5; overflow-wrap: anywhere; }
+.forest-clearcut-estimate-note { margin: 0; }
+.forest-clearcut-sources { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: .7rem; }
+.forest-clearcut-sources a { color: #356d50; font-weight: 700; text-decoration: none; }
+.forest-clearcut-sources a:hover { text-decoration: underline; }
+.forest-unavailable-result { display: grid; gap: 4px; margin-top: 16px; padding: 13px; border-radius: 10px; background: #f8f2f0; }
+.forest-unavailable-result span { color: #80675f; font-size: .79rem; }
+.forest-unavailable-result strong { color: #8d4639; font-size: .98rem; }
+.forest-cashflow { display: grid; grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1.2fr) 30px minmax(0, 1.2fr); align-items: center; gap: 10px; }
+.cashflow-group, .cashflow-result, .cashflow-labor { display: grid; min-height: 155px; align-content: center; gap: 7px; padding: 16px; border: 1px solid var(--border); border-radius: 12px; background: #f8fbf8; }
+.cashflow-result { border-color: #c9dfce; background: #edf7ef; }
+.cashflow-labor { border-color: #cfe0e9; background: #f0f6f9; }
+.cashflow-overline { color: var(--muted); font-size: .7rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.cashflow-group strong, .cashflow-result strong, .cashflow-labor strong { color: var(--ink); font-size: 1rem; line-height: 1.45; }
+.cashflow-group > span:not(.cashflow-overline), .cashflow-result > span:not(.cashflow-overline), .cashflow-labor > span:not(.cashflow-overline) { color: #596b60; font-size: .81rem; line-height: 1.5; }
+.cashflow-group small, .cashflow-result small, .cashflow-labor small { color: #887038; font-size: .75rem; }
+.cashflow-operator { display: grid; width: 30px; height: 30px; place-items: center; border-radius: 50%; background: #e6eee8; color: #547561; }
+.forest-channel { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; align-items: center; gap: 11px; padding: 12px; border: 1px solid #e5ebe7; border-radius: 11px; }
+.channel-icon { width: 36px; height: 36px; }
+.forest-channel > div { display: grid; gap: 3px; }
+.forest-channel strong { color: var(--ink); font-size: .9rem; }
+.forest-channel small { color: var(--muted); font-size: .77rem; line-height: 1.4; }
+.channel-status { padding: 5px 8px; border-radius: 99px; font-size: .7rem; font-weight: 750; white-space: nowrap; }
+.status-partial { background: #edf4e8; color: #55733f; }
+.status-unknown { background: #f1f2f1; color: #65716b; }
+.forest-tool-phase-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.forest-tool-phase { display: grid; align-content: start; gap: 8px; min-width: 0; padding: 13px; border: 1px solid #e1e9e3; border-radius: 10px; background: #fbfcfb; }
+.forest-tool-phase h4 { margin: 0; color: #315b42; font-size: .88rem; font-weight: 800; }
+.forest-tool-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 4px 12px; padding: 9px 0; border-top: 1px solid #e6ece7; }
+.forest-tool-item > div { display: grid; gap: 3px; min-width: 0; }
+.forest-tool-item strong { color: #425e4a; font-size: .78rem; line-height: 1.4; }
+.forest-tool-item strong a { color: inherit; text-decoration-color: #9bb4a0; text-underline-offset: 2px; }
+.forest-tool-item strong a:hover { color: #2f7049; }
+.forest-tool-item small { color: var(--muted); font-size: .72rem; line-height: 1.45; }
+.forest-tool-item b { color: var(--ink); font-size: .8rem; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.forest-tool-item em { color: #748178; font-size: .72rem; font-style: normal; text-align: right; white-space: nowrap; }
+.forest-tool-phase-note { margin: 0; padding: 8px; border-radius: 7px; background: #f0f4f1; color: #69776e; font-size: .72rem; line-height: 1.45; }
+.forest-tool-decision { display: flex; min-width: 0; align-items: flex-start; gap: 9px; margin-top: 8px; padding: 11px; border-radius: 9px; background: #fff7e9; color: #77591e; font-size: .81rem; line-height: 1.45; }
+.forest-tool-decision span { min-width: 0; overflow-wrap: anywhere; }
+.forest-decision-banner { display: flex; align-items: center; gap: 13px; padding: 17px 20px; border-radius: 13px; background: #eaf4ed; }
+.decision-mark { display: grid; width: 44px; height: 44px; flex: 0 0 auto; place-items: center; border-radius: 50%; background: #fff; color: #397452; font-size: 1.2rem; }
+.forest-decision-banner div { display: grid; gap: 3px; }
+.forest-decision-banner strong { color: #2f6045; }
+.forest-decision-banner span:last-child { color: #5f7466; font-size: .85rem; }
+.forest-step-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 11px; margin: 0; padding: 0; list-style: none; }
+.forest-step-grid li { display: grid; min-height: 135px; align-content: start; gap: 7px; padding: 14px; border: 1px solid #e1eae3; border-radius: 11px; background: #fbfdfb; }
+.step-number { color: #699478; font-size: .72rem; font-weight: 850; letter-spacing: .08em; }
+.forest-step-grid strong { color: var(--ink); font-size: .94rem; }
+.forest-step-grid small { color: var(--muted); font-size: .77rem; line-height: 1.4; }
+.forest-check-list { display: grid; gap: 11px; margin: 0 0 17px; padding: 0; list-style: none; }
+.forest-check-list li { display: flex; align-items: flex-start; gap: 9px; color: #52645a; font-size: .87rem; line-height: 1.45; }
+.forest-check-list i { margin-top: 3px; color: #4d8a62; }
+.forest-contact-list { display: grid; gap: 9px; }
+.forest-contact-list a { display: grid; grid-template-columns: 36px minmax(0, 1fr) 14px; align-items: center; gap: 10px; padding: 10px; border: 1px solid #e5ebe7; border-radius: 10px; color: inherit; text-decoration: none; }
+.forest-contact-list a:hover { border-color: #b8d2bf; background: #f8fbf8; }
+.forest-contact-list a > span:nth-child(2) { display: grid; gap: 3px; }
+.forest-contact-list strong { color: var(--ink); font-size: .85rem; }
+.forest-contact-list small { color: var(--muted); font-size: .73rem; line-height: 1.35; }
+.forest-contact-list > a > i:last-child { color: #8a9a90; font-size: .72rem; }
+.contact-node { width: 35px; height: 35px; }
+.forest-network-visual { margin-top: 18px; padding: 15px; border: 1px dashed #bfd1c3; border-radius: 12px; background: #f8fbf8; }
+.forest-network-owner { display: flex; width: fit-content; align-items: center; gap: 10px; margin: 0 auto 17px; padding: 9px 15px; border-radius: 99px; background: #2f6a4d; color: #fff; }
+.forest-network-owner > span { display: grid; gap: 1px; }
+.forest-network-owner strong { font-size: .82rem; }
+.forest-network-owner small { color: #e1eee5; font-size: .7rem; }
+.forest-network-lanes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.forest-network-lane { display: grid; align-content: start; gap: 4px; padding: 10px; border: 1px solid #d9e5dc; border-radius: 9px; background: #fff; }
+.network-lane-label { color: #4f7e5f; font-size: .68rem; font-weight: 800; }
+.forest-network-lane strong { color: var(--ink); font-size: .77rem; line-height: 1.35; }
+.forest-network-lane small { color: var(--muted); font-size: .7rem; line-height: 1.35; }
+.network-candidate { border-style: dashed; background: #fcfcf9; }
+.forest-network-caption { margin: 9px 0 0; color: var(--muted); font-size: .7rem; line-height: 1.4; }
+.forest-legal-strip { display: grid; grid-template-columns: 1fr 1fr auto; align-items: center; gap: 14px; padding: 16px 18px; border: 1px solid var(--border); border-radius: 12px; background: #f7faf7; }
+.forest-legal-strip > div { display: grid; gap: 3px; }
+.legal-date { color: #397452; font-size: .77rem; font-weight: 800; }
+.forest-legal-strip strong { color: var(--ink); font-size: .86rem; }
+.forest-legal-strip small { color: var(--muted); font-size: .74rem; line-height: 1.35; }
+.forest-legal-strip > a { color: #356d50; font-size: .8rem; font-weight: 700; text-decoration: none; }
+.forest-timeline { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; padding: 6px 0 18px; }
+.forest-timeline-item { position: relative; display: grid; align-content: start; gap: 8px; min-height: 180px; padding: 14px; border: 1px solid var(--border); border-radius: 12px; background: linear-gradient(#fbfdfb, #fff); }
+.forest-timeline-item::before { position: absolute; top: 24px; right: -13px; width: 13px; border-top: 2px solid #bfd1c3; content: ""; }
+.forest-timeline-item:last-child::before { display: none; }
+.timeline-year { width: fit-content; padding: 5px 9px; border-radius: 99px; background: #e7f2e9; color: #397452; font-size: .72rem; font-weight: 800; }
+.forest-timeline-item strong { color: var(--ink); font-size: .86rem; }
+.forest-timeline-item p { margin: 0; color: var(--muted); font-size: .77rem; line-height: 1.45; }
+.timeline-status { align-self: end; color: #73847a; font-size: .7rem; font-weight: 750; }
+.forest-rotation-note { display: flex; align-items: center; gap: 15px; padding: 16px 18px; border-radius: 12px; background: #edf6ef; }
+.rotation-number { color: #2e6b48; font-size: 2.1rem; font-weight: 850; line-height: 1; }
+.rotation-number small { margin-left: 3px; font-size: .9rem; }
+.forest-rotation-note div { display: grid; gap: 4px; }
+.forest-rotation-note strong { color: #315b42; }
+.forest-rotation-note div span { color: #5f7466; font-size: .82rem; line-height: 1.45; }
+.forest-species-strategy { display: grid; gap: 12px; margin-top: 12px; padding: 16px 18px; border: 1px solid #d9e6dc; border-radius: 12px; background: #f7faf7; }
+.forest-species-strategy h3 { margin: 0 0 5px; color: #315b42; font-size: .95rem; font-weight: 800; }
+.forest-species-strategy p { margin: 0; color: #5f7466; font-size: .78rem; line-height: 1.5; }
+.forest-species-strategy-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.forest-species-strategy-grid > div { display: grid; align-content: start; gap: 5px; padding: 11px; border: 1px solid #e1eae2; border-radius: 9px; background: #fff; }
+.forest-species-strategy-grid strong { color: #315b42; font-size: .78rem; }
+.forest-species-strategy-note { color: #866b3e !important; }
+.forest-species-price { display: grid; gap: 7px; padding: 12px; border: 1px solid #dfe8e1; border-radius: 9px; background: #fff; container-type: inline-size; }
+.forest-species-price > div:first-child { display: grid; gap: 3px; }
+.forest-species-price > div:first-child strong { color: #315b42; font-size: .8rem; }
+.forest-species-price > div:first-child span { color: var(--muted); font-size: .72rem; }
+.forest-species-price-table { --bs-table-bg: transparent; width: 100%; table-layout: fixed; color: #5f7466; font-size: .7rem; }
+.forest-species-price-table .species-column { width: 7%; }
+.forest-species-price-table .price-column { width: 13%; }
+.forest-species-price-table .source-column { width: 15%; }
+.forest-species-price-table .band-column { width: 16%; }
+.forest-species-price-table .grade-column { width: 11%; }
+.forest-species-price-table .specification-column { width: 26%; }
+.forest-species-price-table .note-column { width: 12%; }
+.forest-species-price-table th, .forest-species-price-table td { padding: 4px 5px; vertical-align: middle; line-height: 1.35; overflow-wrap: anywhere; }
+.forest-species-price-table th { color: #425e4a; }
+.forest-species-tree-link { color: inherit; text-decoration: underline; text-decoration-color: #bdcdbf; text-underline-offset: 2px; }
+.forest-species-tree-link:hover { color: #315b42; text-decoration-color: #315b42; }
+.forest-species-tree-link:focus-visible { outline: 2px solid #568267; outline-offset: 2px; border-radius: 2px; }
+.forest-species-price-table td:nth-child(2) { color: #315b42; font-weight: 750; white-space: nowrap; }
+.forest-species-price-amount { display: inline-block; width: 6ch; text-align: right; font-variant-numeric: tabular-nums lining-nums; font-feature-settings: "tnum" 1, "lnum" 1; white-space: nowrap; }
+.forest-species-price-source { display: inline-flex; padding: 2px 5px; border-radius: 999px; background: #edf6ef; color: #315b42; font-size: .62rem; font-weight: 800; line-height: 1.25; white-space: nowrap; }
+.forest-species-price-source-local { background: #f7f0e2; color: #866b3e; }
+.forest-species-price-source-region { background: #edf3f7; color: #496b80; }
+.forest-species-price-grade { color: var(--muted); font-size: .67rem; white-space: nowrap; }
+.forest-species-price-table .forest-species-price-row-local { background: #f6f9f6; }
+.forest-species-price-context { margin: 0; color: var(--muted); font-size: .7rem; line-height: 1.5; }
+.forest-species-price-context-note { padding: 8px 10px; border-radius: 8px; background: #f6f9f6; }
+.forest-species-price .forest-species-strategy-note { margin: 0; font-size: .72rem; }
+.forest-species-price-example { display: grid; gap: 4px; padding: 9px 10px; border-radius: 8px; background: #f2f6f2; }
+.forest-species-price-example strong { color: #315b42; font-size: .75rem; }
+.forest-species-price-example p { margin: 0; color: var(--muted); font-size: .72rem; line-height: 1.5; }
+.forest-species-price-example b { color: #315b42; font-variant-numeric: tabular-nums; }
+.forest-species-price-premium-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+.forest-species-price-premium-grid > p { min-width: 0; padding: 8px; border: 1px solid #e1eae2; border-radius: 7px; background: #fff; overflow-wrap: anywhere; }
+@container (max-width: 980px) {
+    .forest-species-price .table-responsive { overflow: visible; }
+    .forest-species-price-table, .forest-species-price-table tbody { display: block; width: 100%; }
+    .forest-species-price-table colgroup { display: none; }
+    .forest-species-price-table thead { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+    .forest-species-price-table tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 8px; padding: 7px 9px; border: 1px solid #e1eae2; border-radius: 8px; }
+    .forest-species-price-table tr + tr { margin-top: 6px; }
+    .forest-species-price-table th, .forest-species-price-table td { min-width: 0; padding: 3px 0; border: 0; overflow-wrap: anywhere; }
+    .forest-species-price-table th[scope="row"] { grid-row: 1; grid-column: 1; color: #315b42; font-size: .77rem; }
+    .forest-species-price-table td:nth-child(2) { grid-row: 1; grid-column: 2; text-align: right; }
+    .forest-species-price-table td:nth-child(3), .forest-species-price-table td:nth-child(4), .forest-species-price-table td:nth-child(5), .forest-species-price-table td:nth-child(6), .forest-species-price-table td:nth-child(7) { display: grid; grid-template-columns: minmax(4.5em, 28%) minmax(0, 1fr); align-items: baseline; gap: 5px; border-top: 1px solid #edf1ed; font-weight: 400; white-space: normal; }
+    .forest-species-price-table td:nth-child(3) { grid-row: 2; grid-column: 1; }
+    .forest-species-price-table td:nth-child(5) { grid-row: 2; grid-column: 2; }
+    .forest-species-price-table td:nth-child(4) { grid-row: 3; grid-column: 1; }
+    .forest-species-price-table td:nth-child(6) { grid-row: 3; grid-column: 2; }
+    .forest-species-price-table td:nth-child(7) { grid-row: 4; grid-column: 1 / -1; }
+    .forest-species-price-table td:nth-child(n + 3)::before { content: attr(data-label); color: #425e4a; font-size: .65rem; font-weight: 750; }
+    .forest-species-price-table td:nth-child(7):empty { display: none; }
+    .forest-species-price-premium-grid { grid-template-columns: 1fr; }
+}
+.forest-section-heading-small { margin-top: 35px; }
+.forest-section-description { max-width: 850px; margin: 8px 0 0; color: var(--muted); font-size: .85rem; line-height: 1.55; }
+.forest-scenario-card { height: 100%; padding: 19px; border: 1px solid #e5d8be; border-radius: 13px; background: #fffaf0; }
+.scenario-card-green { border-color: #d5e4d7; background: #f5faf5; }
+.scenario-card-blue { border-color: #d4e2e9; background: #f4f9fb; }
+.scenario-number { color: #947545; font-size: .68rem; font-weight: 850; letter-spacing: .1em; }
+.scenario-card-green .scenario-number { color: #548361; }
+.scenario-card-blue .scenario-number { color: #4c7b93; }
+.forest-scenario-card h3 { margin: 8px 0; color: var(--ink); font-size: 1rem; font-weight: 750; }
+.forest-scenario-card p { min-height: 6.2em; margin: 0 0 14px; color: #647169; font-size: .83rem; line-height: 1.55; }
+.scenario-details { display: grid; gap: 0; margin: 0 0 15px; }
+.scenario-details > div { display: grid; align-content: start; gap: 3px; min-height: 64px; padding: 9px 0 7px; border-top: 1px solid #e6e9e5; }
+.scenario-details dt { color: #6e7c72; font-size: .7rem; font-weight: 800; }
+.scenario-details dd { margin: 0; color: #344d3d; font-size: .78rem; line-height: 1.5; }
+.scenario-tag { display: inline-block; padding: 5px 9px; border-radius: 99px; background: #ffffffcc; color: #755a2b; font-size: .71rem; font-weight: 750; }
+.scenario-card-green .scenario-tag { color: #4d7356; }
+.scenario-card-blue .scenario-tag { color: #4a7083; }
+@media (max-width: 991.98px) {
+    .forest-scenario-card p { min-height: 0; }
+    .scenario-details { gap: 10px; }
+    .scenario-details > div { min-height: 0; }
+}
+.forest-source-panel { display: grid; grid-template-columns: minmax(200px, .8fr) minmax(0, 2fr); gap: 25px; padding: 22px; border: 1px solid var(--border); border-radius: 15px; background: #f8faf8; }
+.forest-source-panel h2 { margin: 0 0 6px; font-size: 1.2rem; font-weight: 750; }
+.forest-source-panel p:not(.forest-section-kicker) { margin: 0; color: var(--muted); font-size: .82rem; line-height: 1.5; }
+.forest-source-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px 15px; }
+.forest-source-grid a { display: flex; justify-content: space-between; gap: 8px; padding-bottom: 7px; border-bottom: 1px solid #e0e7e1; color: #3d7052; font-size: .8rem; font-weight: 700; text-decoration: none; }
+.forest-source-grid a:hover { text-decoration: underline; }
+.forest-unit-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.forest-unit-card { display: grid; min-width: 0; align-content: start; gap: 11px; padding: 17px; border: 1px solid #dce7df; border-radius: 12px; background: #f8fbf8; }
+.forest-unit-weight { border-color: #d2e1e9; background: #f7fafc; }
+.forest-unit-tag { width: fit-content; padding: 5px 9px; border-radius: 99px; background: #e6f2ea; color: #34785c; font-size: .72rem; font-weight: 800; }
+.forest-unit-weight .forest-unit-tag { background: #e8f2f7; color: #356b87; }
+.forest-unit-card > strong { color: var(--ink); font-size: .98rem; }
+.forest-unit-equation { padding: 11px; border-radius: 9px; background: #fff; color: #52645a; font-size: .9rem; font-variant-numeric: tabular-nums; text-align: right; }
+.forest-unit-equation b { display: block; margin-top: 4px; color: #2f6a4d; font-size: 1.15rem; }
+.forest-unit-card p { margin: 0; color: var(--muted); font-size: .81rem; line-height: 1.55; }
+.forest-cube-note { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 9px; background: #edf6ef; color: #546b5b; font-size: .78rem; line-height: 1.45; }
+.forest-cube-note b { color: #2f6a4d; }
+.forest-cube-icon { display: grid; width: 34px; height: 34px; flex: 0 0 auto; place-items: center; border-radius: 8px; background: #fff; color: #397452; }
+.forest-weighing-flow { display: grid; grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1fr) 24px minmax(0, 1fr); align-items: center; gap: 7px; }
+.forest-weighing-flow > span { display: grid; justify-items: center; gap: 8px; min-width: 0; padding: 12px 8px; border: 1px solid #e0e8eb; border-radius: 9px; background: #fff; color: #5d6d65; text-align: center; }
+.weighing-label { display: flex; align-items: center; gap: .35em; }
+.weighing-label > i { color: #557c91; font-size: 1.05rem; }
+.forest-weighing-flow b { color: var(--ink); font-size: .76rem; line-height: 1.4; }
+.forest-weighing-flow small { color: var(--muted); font-size: .65rem; }
+.forest-weighing-flow .weighing-net { border-color: #b9d2dd; background: #eaf4f8; }
+.weighing-minus, .weighing-equals { color: #87958d; font-size: .7rem; text-align: center; }
+.forest-unit-check { margin-top: 14px; padding: 11px 13px; border-radius: 9px; background: #f3f5f4; color: #5e6d64; font-size: .8rem; line-height: 1.5; overflow-wrap: anywhere; }
+.forest-unit-check strong { color: var(--ink); }
+.forest-thinning-visual { display: grid; grid-template-columns: minmax(0, 1fr) 40px minmax(0, 1fr); align-items: center; gap: 12px; padding: 16px; border-radius: 12px; background: #f5f8f5; }
+.thinning-stage { display: grid; justify-items: center; gap: 8px; min-width: 0; padding: 14px 8px; border: 1px solid #dce7df; border-radius: 10px; background: #fff; text-align: center; }
+.thinning-stage-label { color: #52645a; font-size: .78rem; font-weight: 750; }
+.thinning-tree-row { display: flex; justify-content: center; gap: clamp(3px, 1vw, 12px); color: #397452; font-size: clamp(1.25rem, 3vw, 2rem); }
+.thinning-stage small { color: var(--muted); font-size: .7rem; }
+.thinning-arrow { color: #789382; text-align: center; }
+.removed-tree { position: relative; opacity: .28; }
+.removed-tree::after { position: absolute; top: 50%; left: -10%; width: 120%; border-top: 2px solid #b35b48; content: ""; transform: rotate(-45deg); }
+.forest-thinning-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+.forest-thinning-facts > div { display: grid; gap: 4px; padding: 12px; border-radius: 9px; background: #f4f6f5; }
+.forest-thinning-facts span { color: var(--muted); font-size: .7rem; font-weight: 750; }
+.forest-thinning-facts strong { color: #315b42; font-size: .91rem; font-variant-numeric: tabular-nums; }
+.forest-thinning-facts small, .forest-thinning-note { color: var(--muted); font-size: .76rem; line-height: 1.5; }
+.forest-thinning-note { margin: 12px 0 0; }
+.forest-kpi-card strong, .forest-stat-value strong { font-variant-numeric: tabular-nums; }
+@media (max-width: 991.98px) {
+    .forest-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .forest-step-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .forest-timeline { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .forest-timeline-item::before { display: none; }
+    .forest-source-panel { grid-template-columns: 1fr; gap: 18px; }
+}
+@media (max-width: 767.98px) {
+    .forest-report-hero-top { display: grid; }
+    .forest-report-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .forest-report-tabs .nav-link { border: 1px solid var(--border); border-radius: 9px; text-align: left; }
+    .forest-report-tabs .nav-link.active { border-color: #76a386; background: #eef6ef; }
+    .forest-section-heading { align-items: flex-start; flex-direction: column; }
+    .forest-cashflow { grid-template-columns: 1fr; }
+    .cashflow-operator { justify-self: center; transform: rotate(90deg); }
+    .cashflow-group, .cashflow-result, .cashflow-labor { min-height: 125px; }
+    .forest-channel { grid-template-columns: 38px minmax(0, 1fr); }
+    .forest-tool-phase-grid { grid-template-columns: 1fr; }
+    .forest-unit-grid { grid-template-columns: 1fr; }
+    .forest-thinning-visual { grid-template-columns: 1fr; }
+    .thinning-arrow { transform: rotate(90deg); }
+    .forest-network-lanes { grid-template-columns: 1fr; }
+    .channel-status { grid-column: 2; justify-self: start; }
+    .forest-step-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .forest-timeline { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .forest-timeline-item::before { display: none; }
+    .forest-legal-strip { grid-template-columns: 1fr; }
+    .forest-source-panel { padding: 17px; }
+    .forest-market-comparison { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .forest-species-price-premium-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 479.98px) {
+    .forest-kpi-grid, .forest-step-grid, .forest-timeline, .forest-source-grid, .forest-missing-grid { grid-template-columns: 1fr; }
+    .forest-kpi-card { min-height: 112px; }
+    .forest-age-highlight { align-items: flex-start; }
+    .forest-thinning-facts { grid-template-columns: 1fr; }
+    .forest-registry-summary { align-items: flex-start; flex-direction: column; }
+    .forest-registry-detail { justify-items: start; }
+    .forest-registry-detail small { text-align: left; }
+    .forest-market-comparison .market-price-national, .forest-market-comparison .market-price-local { grid-template-columns: minmax(0, 1fr) auto; }
+    .forest-market-comparison .market-price-national > small, .forest-market-comparison .market-price-local > small { grid-column: 1 / -1; text-align: left; }
+    .forest-clearcut-scenarios { grid-template-columns: 1fr; }
+    .forest-clearcut-estimate-heading { flex-direction: column; }
+    .forest-species-strategy-grid { grid-template-columns: 1fr; }
+}

@@ -15,7 +15,7 @@ from django.core.exceptions import PermissionDenied
 from django.core.files.uploadedfile import UploadedFile
 from django.core.management import call_command
 from django.db import transaction
-from django.db.models import Case, Count, IntegerField, Prefetch, Value, When
+from django.db.models import Case, Count, IntegerField, Prefetch, Sum, Value, When
 from django.http import (
     HttpResponse,
     HttpResponseRedirect,
@@ -182,6 +182,74 @@ class Home(TemplateView):
         context["prefecture_area_dashboard"] = prefecture_area_dashboard
         context["commercial_areas"] = prefecture_area_dashboard.areas
         context["commercial_area_map_data"] = prefecture_area_dashboard.map_payload
+        return context
+
+
+class ForestBusinessReportView(TemplateView):
+    template_name = "soil_analysis/forest_business_report/report.html"
+    material_price_per_m3 = 12_600
+    utilization_rate = 0.75
+    stock_scenarios_m3_per_ha = (
+        {
+            "label": "青森県の民有林並み",
+            "stock_m3_per_ha": 227,
+            "basis": "森林1haあたりの木の量：227m³（県内平均）",
+        },
+        {
+            "label": "全国のスギ人工林並み",
+            "stock_m3_per_ha": 427,
+            "basis": "10齢級（46〜50年生）の参考値：1haあたり427m³",
+        },
+    )
+
+    def render_to_response(self, context, **response_kwargs):
+        response = super().render_to_response(context, **response_kwargs)
+        response["Cache-Control"] = "private, no-store"
+        return response
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        forest_lands = RokunoheLandRegistry.objects.filter(current_land_category="山林")
+        totals = forest_lands.aggregate(
+            parcel_count=Count("pk"), current_area_m2=Sum("current_area")
+        )
+        parcel_count = totals["parcel_count"] or 0
+        current_area_m2 = totals["current_area_m2"] or 0
+        context["forest_registry_summary"] = {
+            "parcel_count": parcel_count,
+            "current_area_m2": current_area_m2,
+            "current_area_ha": current_area_m2 / 10_000,
+            "suppress_details": 0 < parcel_count < 5,
+            "available": parcel_count >= 5,
+        }
+        if parcel_count >= 5 and current_area_m2:
+            area_ha = current_area_m2 / 10_000
+            context["forest_clearcut_scenarios"] = [
+                {
+                    **scenario,
+                    "standing_volume_m3": round(
+                        area_ha * scenario["stock_m3_per_ha"], 1
+                    ),
+                    "saleable_volume_m3": round(
+                        area_ha * scenario["stock_m3_per_ha"] * self.utilization_rate,
+                        1,
+                    ),
+                    "gross_revenue_yen": int(
+                        round(
+                            area_ha
+                            * scenario["stock_m3_per_ha"]
+                            * self.utilization_rate
+                            * self.material_price_per_m3,
+                            -4,
+                        )
+                    ),
+                }
+                for scenario in self.stock_scenarios_m3_per_ha
+            ]
+            context["forest_estimate_assumptions"] = {
+                "material_price_per_m3": self.material_price_per_m3,
+                "utilization_rate_percent": self.utilization_rate * 100,
+            }
         return context
 
 

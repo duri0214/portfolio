@@ -316,6 +316,7 @@ def test_soil_analysis_pages(live_server, e2e_data, settings):
         ("/soil_analysis/hardness/upload", "page", 200, False),
         ("/soil_analysis/route_suggest/upload", "page", 200, False),
         ("/soil_analysis/farmland-risk", "page", 200, False),
+        ("/soil_analysis/forest-business", "page", 200, False),
         ("/soil_analysis/chemical/association", "page", 200, False),
         ("/soil_analysis/hardness/association", "page", 200, False),
         ("/soil_analysis/hardness/association/field_group/1", "page", 200, False),
