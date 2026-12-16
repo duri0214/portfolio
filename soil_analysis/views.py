@@ -200,9 +200,11 @@ class ForestBusinessReportView(TemplateView):
             parcel_count=Count("pk"), current_area_m2=Sum("current_area")
         )
         parcel_count = totals["parcel_count"] or 0
+        current_area_m2 = totals["current_area_m2"] or 0
         context["forest_registry_summary"] = {
             "parcel_count": parcel_count,
-            "current_area_m2": totals["current_area_m2"] or 0,
+            "current_area_m2": current_area_m2,
+            "current_area_ha": current_area_m2 / 10_000,
             "suppress_details": 0 < parcel_count < 5,
             "available": parcel_count >= 5,
         }

@@ -19,7 +19,7 @@
             <div class="forest-report-hero-top">
                 <div>
                     <p class="forest-report-eyebrow"><i class="fas fa-tree me-2"></i>森林経営・収益分析 / 調査レポート</p>
-                    <h1 class="display-6 mb-2">森林の状態と、収益判断の前提を可視化</h1>
+                    <h1 class="display-6 mb-2">森林の状態と収益判断の前提を可視化</h1>
                     <p class="forest-report-lead mb-0">
                         六戸町の森林整備計画を地域の基準例に、公的統計と市場資料を重ねて整理しました。
                         個別の森林で何を確認し、どこへ相談し、どの条件が揃えば採算を判断できるかを示します。
@@ -92,7 +92,7 @@
                 <div class="forest-section-heading">
                     <div>
                         <p class="forest-section-kicker">01 / PUBLIC DATA</p>
-                        <h2>地域の森林構成と、統計の読み方</h2>
+                        <h2>地域の森林構成と統計の読み方</h2>
                     </div>
                     <span class="forest-data-badge">町の計画 2025–2035</span>
                 </div>
@@ -208,7 +208,7 @@
                                         <strong>少数のため非表示</strong>
                                         <small>個別の筆が推測されるのを避けるため、合算値を表示していません。</small>
                                     {% elif forest_registry_summary.available %}
-                                        <strong>{{ forest_registry_summary.parcel_count|intcomma }}筆 · {{ forest_registry_summary.current_area_m2|intcomma }}m²</strong>
+                                        <strong>{{ forest_registry_summary.parcel_count|intcomma }}筆 · {{ forest_registry_summary.current_area_m2|intcomma }}m² · {{ forest_registry_summary.current_area_ha|floatformat:3 }}ha</strong>
                                         <small>現況面積の合算です。林分の面積・樹種・材積を確定する値ではありません。</small>
                                     {% else %}
                                         <strong>集計対象データなし</strong>
@@ -246,7 +246,7 @@
                 <article class="forest-panel forest-unit-panel mb-4" id="forest-unit-explainer">
                     <div class="forest-panel-heading">
                         <div>
-                            <h3>m³は寸法、tは重さで測る</h3>
+                            <h3>m³は寸法から算出しtは重量で測る</h3>
                             <p>単価を比べるときは、数量の単位と検収方法をそろえます。</p>
                         </div>
                         <span class="forest-panel-icon forest-panel-icon-blue"><i class="fas fa-ruler-combined"></i></span>
@@ -512,7 +512,7 @@
                 <div class="forest-section-heading">
                     <div>
                         <p class="forest-section-kicker">04 / LONG-TERM VIEW</p>
-                        <h2>金額を作る前に、記録と前提を積み上げる</h2>
+                        <h2>金額を作る前に記録と前提を積み上げる</h2>
                     </div>
                     <span class="forest-data-badge forest-data-badge-muted">将来予測値は未入力</span>
                 </div>
