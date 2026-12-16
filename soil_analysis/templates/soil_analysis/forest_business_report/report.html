@@ -229,7 +229,7 @@
                                         <strong>少数のため非表示</strong>
                                         <small>個別の筆が推測されるのを避けるため、合算値を表示していません。</small>
                                     {% elif forest_registry_summary.available %}
-                                        <strong>{{ forest_registry_summary.parcel_count|intcomma }}筆 · {{ forest_registry_summary.current_area_m2|intcomma }}m² · {{ forest_registry_summary.current_area_ha|floatformat:4 }}ha</strong>
+                                        <strong>{{ forest_registry_summary.parcel_count|intcomma }}筆 · {{ forest_registry_summary.current_area_m2|intcomma }}m² · {{ forest_registry_summary.current_area_ha|floatformat:2 }}ha</strong>
                                         <small>現況面積の合算です。林分の面積・樹種・材積を確定する値ではありません。</small>
                                     {% else %}
                                         <strong>集計対象データなし</strong>
@@ -256,7 +256,7 @@
                                                 <span>{{ scenario.label }}</span>
                                                 <strong>約{{ scenario.gross_revenue_yen|intcomma }}円</strong>
                                                 <small>{{ scenario.basis }}</small>
-                                                <small>{{ scenario.stock_m3_per_ha|intcomma }}m³/ha × {{ forest_registry_summary.current_area_ha|floatformat:4 }}ha × 利用率{{ forest_estimate_assumptions.utilization_rate_percent|floatformat:0 }}% × {{ forest_estimate_assumptions.material_price_per_m3|intcomma }}円/m³</small>
+                                                <small>{{ scenario.stock_m3_per_ha|intcomma }}m³/ha × {{ forest_registry_summary.current_area_m2|intcomma }}m² ÷ 10,000m²/ha × 利用率{{ forest_estimate_assumptions.utilization_rate_percent|floatformat:0 }}% × {{ forest_estimate_assumptions.material_price_per_m3|intcomma }}円/m³</small>
                                                 <small>立木蓄積 約{{ scenario.standing_volume_m3|floatformat:1 }}m³ → 素材出材量 約{{ scenario.saleable_volume_m3|floatformat:1 }}m³</small>
                                             </article>
                                         {% endfor %}
