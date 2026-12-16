@@ -187,6 +187,20 @@ class Home(TemplateView):
 
 class ForestBusinessReportView(TemplateView):
     template_name = "soil_analysis/forest_business_report/report.html"
+    material_price_per_m3 = 12_600
+    utilization_rate = 0.75
+    stock_scenarios_m3_per_ha = (
+        {
+            "label": "青森県の民有林平均蓄積",
+            "stock_m3_per_ha": 227,
+            "basis": "樹種・林齢を問わない県内民有林の平均値",
+        },
+        {
+            "label": "全国スギ人工林10齢級の平均蓄積",
+            "stock_m3_per_ha": 427,
+            "basis": "林野庁が示す全国平均（10齢級・46〜50年生）の参考ケース",
+        },
+    )
 
     def render_to_response(self, context, **response_kwargs):
         response = super().render_to_response(context, **response_kwargs)
@@ -208,6 +222,32 @@ class ForestBusinessReportView(TemplateView):
             "suppress_details": 0 < parcel_count < 5,
             "available": parcel_count >= 5,
         }
+        if parcel_count >= 5 and current_area_m2:
+            area_ha = current_area_m2 / 10_000
+            context["forest_clearcut_scenarios"] = [
+                {
+                    **scenario,
+                    "standing_volume_m3": round(
+                        area_ha * scenario["stock_m3_per_ha"], 1
+                    ),
+                    "saleable_volume_m3": round(
+                        area_ha * scenario["stock_m3_per_ha"] * self.utilization_rate,
+                        1,
+                    ),
+                    "gross_revenue_yen": round(
+                        area_ha
+                        * scenario["stock_m3_per_ha"]
+                        * self.utilization_rate
+                        * self.material_price_per_m3,
+                        -4,
+                    ),
+                }
+                for scenario in self.stock_scenarios_m3_per_ha
+            ]
+            context["forest_estimate_assumptions"] = {
+                "material_price_per_m3": self.material_price_per_m3,
+                "utilization_rate_percent": self.utilization_rate * 100,
+            }
         return context
 
 

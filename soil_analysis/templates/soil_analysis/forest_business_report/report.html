@@ -208,7 +208,7 @@
                                         <strong>少数のため非表示</strong>
                                         <small>個別の筆が推測されるのを避けるため、合算値を表示していません。</small>
                                     {% elif forest_registry_summary.available %}
-                                        <strong>{{ forest_registry_summary.parcel_count|intcomma }}筆 · {{ forest_registry_summary.current_area_m2|intcomma }}m² · {{ forest_registry_summary.current_area_ha|floatformat:3 }}ha</strong>
+                                        <strong>{{ forest_registry_summary.parcel_count|intcomma }}筆 · {{ forest_registry_summary.current_area_m2|intcomma }}m² · {{ forest_registry_summary.current_area_ha|floatformat:4 }}ha</strong>
                                         <small>現況面積の合算です。林分の面積・樹種・材積を確定する値ではありません。</small>
                                     {% else %}
                                         <strong>集計対象データなし</strong>
@@ -217,7 +217,34 @@
                                 </div>
                                 <a class="btn btn-outline-secondary btn-sm" href="{% url 'soil:rokunohe_land_registry' %}" target="_blank" rel="noopener noreferrer">登記簿の詳細（認証） <i class="fas fa-lock ms-1"></i></a>
                             </div>
-                            <p class="forest-registry-caveat">この合算面積は経営統計の規模感と比較する参考値です。木材量、売上、利益の計算には使えません。詳細ページでは Basic 認証が求められます。</p>
+                            {% if forest_clearcut_scenarios %}
+                                <section class="forest-clearcut-estimate" aria-labelledby="forest-clearcut-estimate-heading">
+                                    <div class="forest-clearcut-estimate-heading">
+                                        <div>
+                                            <h4 id="forest-clearcut-estimate-heading">皆伐した場合の粗売上シナリオ</h4>
+                                            <p>登記簿の山林面積を森林面積とみなし、公的なha当たり蓄積を掛けた概算です。</p>
+                                        </div>
+                                        <span>手取りではありません</span>
+                                    </div>
+                                    <div class="forest-clearcut-scenarios">
+                                        {% for scenario in forest_clearcut_scenarios %}
+                                            <article class="forest-clearcut-scenario">
+                                                <span>{{ scenario.label }}</span>
+                                                <strong>約{{ scenario.gross_revenue_yen|intcomma }}円</strong>
+                                                <small>{{ scenario.basis }}</small>
+                                                <small>{{ scenario.stock_m3_per_ha|intcomma }}m³/ha × {{ forest_registry_summary.current_area_ha|floatformat:4 }}ha × 利用率{{ forest_estimate_assumptions.utilization_rate_percent|floatformat:0 }}% × {{ forest_estimate_assumptions.material_price_per_m3|intcomma }}円/m³</small>
+                                                <small>立木蓄積 約{{ scenario.standing_volume_m3|floatformat:1 }}m³ → 素材出材量 約{{ scenario.saleable_volume_m3|floatformat:1 }}m³</small>
+                                            </article>
+                                        {% endfor %}
+                                    </div>
+                                    <p class="forest-clearcut-estimate-note">係数の異なる参考シナリオで、下限・上限の幅ではありません。蓄積係数は統計平均です。75%の利用率は林野庁のスギ主伐試算例を仮置きし、出材した全量に素材価格を掛けています。伐採・集材・運搬・再造林・税等を引く前の額で、樹種や規格が価格条件に合う保証もありません。実際の皆伐を勧める数字ではありません。</p>
+                                    <div class="forest-clearcut-sources">
+                                        <a href="https://www.pref.aomori.lg.jp/soshiki/seisaku/seisaku/files/yokuwakaru2026.pdf#page=136" target="_blank" rel="noopener noreferrer">青森県 2024年の民有林平均蓄積 <i class="fas fa-external-link-alt"></i></a>
+                                        <a href="https://www.rinya.maff.go.jp/j/kikaku/hakusho/r6hakusyo_h/all/chap2_1_4.html" target="_blank" rel="noopener noreferrer">林野庁 スギ主伐の材積と利用率の試算例 <i class="fas fa-external-link-alt"></i></a>
+                                    </div>
+                                </section>
+                            {% endif %}
+                            <p class="forest-registry-caveat">この合算面積は経営統計の規模感を比較する参考値です。以下は公的な平均蓄積を当てはめた概算で、当該林地の材積・売上・利益を示すものではありません。詳細ページには Basic 認証が必要です。</p>
                             <div class="forest-missing-grid">
                                 <span><i class="fas fa-seedling"></i> 樹種・林齢・施業履歴</span>
                                 <span><i class="fas fa-ruler-combined"></i> 材積・径級・品質</span>

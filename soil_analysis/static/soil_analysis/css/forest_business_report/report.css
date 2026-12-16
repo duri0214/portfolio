@@ -97,6 +97,20 @@
 .forest-registry-summary strong { color: var(--ink); font-size: 1.15rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .forest-registry-summary small, .forest-registry-caveat { color: var(--muted); font-size: .75rem; line-height: 1.5; }
 .forest-registry-caveat { margin: 0 0 12px; }
+.forest-clearcut-estimate { display: grid; gap: 10px; margin: 12px 0; padding: 15px; border: 1px solid #e3d7bf; border-radius: 11px; background: #fffcf5; }
+.forest-clearcut-estimate-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.forest-clearcut-estimate-heading h4 { margin: 0 0 4px; color: #554522; font-size: .95rem; font-weight: 800; }
+.forest-clearcut-estimate-heading p { margin: 0; color: var(--muted); font-size: .75rem; line-height: 1.45; }
+.forest-clearcut-estimate-heading > span { flex: 0 0 auto; padding: 4px 8px; border-radius: 99px; background: #f5e8cf; color: #785823; font-size: .67rem; font-weight: 800; }
+.forest-clearcut-scenarios { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+.forest-clearcut-scenario { display: grid; min-width: 0; gap: 5px; padding: 11px; border: 1px solid #eee5d4; border-radius: 9px; background: #fff; }
+.forest-clearcut-scenario > span { color: #68736b; font-size: .72rem; font-weight: 750; }
+.forest-clearcut-scenario > strong { color: #755621; font-size: 1.15rem; font-variant-numeric: tabular-nums; text-align: right; }
+.forest-clearcut-scenario > small, .forest-clearcut-estimate-note { color: var(--muted); font-size: .7rem; line-height: 1.5; overflow-wrap: anywhere; }
+.forest-clearcut-estimate-note { margin: 0; }
+.forest-clearcut-sources { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: .7rem; }
+.forest-clearcut-sources a { color: #356d50; font-weight: 700; text-decoration: none; }
+.forest-clearcut-sources a:hover { text-decoration: underline; }
 .forest-unavailable-result { display: grid; gap: 4px; margin-top: 16px; padding: 13px; border-radius: 10px; background: #f8f2f0; }
 .forest-unavailable-result span { color: #80675f; font-size: .79rem; }
 .forest-unavailable-result strong { color: #8d4639; font-size: .98rem; }
@@ -277,4 +291,6 @@
     .forest-tool-price > div { grid-template-columns: 1fr; }
     .forest-thinning-facts { grid-template-columns: 1fr; }
     .forest-registry-summary { align-items: flex-start; flex-direction: column; }
+    .forest-clearcut-scenarios { grid-template-columns: 1fr; }
+    .forest-clearcut-estimate-heading { flex-direction: column; }
 }
