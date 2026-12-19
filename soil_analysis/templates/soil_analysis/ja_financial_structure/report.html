@@ -65,12 +65,12 @@
 
         <section class="ja-kpi-grid mb-4" aria-label="収支構造の要点">
             <article class="ja-kpi-card">
-                <span class="ja-kpi-label">総合農協全体の経常利益（統計表記載値）</span>
+                <span class="ja-kpi-label">総合農協全体の経常利益（統計表記載値）<a class="ja-method-ref" href="#ja-method-ordinary" data-ja-method-ref aria-label="経常利益の集計方法へ">*1</a></span>
                 <strong>{{ report.total.reported_ordinary_profit_oku|floatformat:1|intcomma }}<small>億円</small></strong>
                 <span class="ja-kpi-caption">事業利益 ＋ 事業外収益 − 事業外費用</span>
             </article>
             <article class="ja-kpi-card ja-kpi-card-primary">
-                <span class="ja-kpi-label">金融部門（信用事業＋共済事業）の事業利益</span>
+                <span class="ja-kpi-label">金融部門（信用事業＋共済事業）の事業利益<a class="ja-method-ref" href="#ja-method-financial" data-ja-method-ref aria-label="金融部門の集計方法へ">*2</a></span>
                 <strong>{{ report.financial.business_profit_oku|floatformat:1|intcomma }}<small>億円</small></strong>
                 <span class="ja-kpi-caption">銀行業務（信用）と保険に相当する保障（共済）の合算</span>
             </article>
@@ -80,7 +80,7 @@
                 <span class="ja-kpi-caption">農業関連事業と生活その他事業の利益を合算</span>
             </article>
             <article class="ja-kpi-card ja-kpi-card-secondary">
-                <span class="ja-kpi-label">事業総利益に占める金融部門（信用事業＋共済事業）の割合</span>
+                <span class="ja-kpi-label">事業総利益に占める金融部門（信用事業＋共済事業）の割合<a class="ja-method-ref" href="#ja-method-financial-share" data-ja-method-ref aria-label="金融部門の割合の集計方法へ">*3</a></span>
                 <strong>{{ report.financial_gross_profit_share_percent|floatformat:1 }}<small>%</small></strong>
                 <span class="ja-kpi-caption">金融部門の事業総利益 ÷ 総合農協全体の事業総利益</span>
             </article>
@@ -137,7 +137,7 @@
                                             <th>集約区分</th>
                                             <th class="text-end">事業総利益</th>
                                             <th class="text-end">事業管理費</th>
-                                            <th class="text-end">事業利益（検算値）</th>
+                                            <th class="text-end">事業利益（検算値）<a class="ja-method-ref" href="#ja-method-business" data-ja-method-ref aria-label="事業利益の検算方法へ">*4</a></th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -353,7 +353,7 @@
                 <article class="ja-panel mb-4">
                     <div class="ja-panel-heading">
                         <div>
-                            <h3>事業利益から経常利益まで</h3>
+                            <h3>事業利益から経常利益まで<a class="ja-method-ref" href="#ja-method-ordinary" data-ja-method-ref aria-label="経常利益の集計方法へ">*1</a></h3>
                             <p>事業利益に事業外収益を加え、事業外費用を差し引きます。表の経常利益はe-Stat記載値です。</p>
                         </div>
                         <span class="ja-panel-icon ja-panel-icon-secondary"><i class="fas fa-calculator"></i></span>
@@ -405,7 +405,7 @@
                 <article class="ja-panel ja-history-panel mb-4">
                     <div class="ja-panel-heading">
                         <div>
-                            <h3>事業利益は伸びているか</h3>
+                            <h3>事業利益は伸びているか<a class="ja-method-ref" href="#ja-method-history" data-ja-method-ref aria-label="年度比較の集計方法へ">*5</a></h3>
                             <p>全国合計の部門別事業利益を、2014年度・2023年度・2024年度で比較します。</p>
                         </div>
                         <span class="ja-panel-icon ja-panel-icon-secondary"><i class="fas fa-chart-line"></i></span>
@@ -491,7 +491,7 @@
                         <h2>JAバンク系統とMUFGを2つの指標で比較</h2>
                         <p class="ja-section-description">個人預貯金のシェアと総資産をそれぞれ比べます。JA側はJAバンク系統の範囲です。</p>
                     </div>
-                    <span class="ja-data-badge ja-data-badge-muted">JAバンク系統 vs MUFG</span>
+                    <span class="ja-data-badge ja-data-badge-muted">JAバンク系統 vs MUFG<a class="ja-method-ref" href="#ja-method-financial" data-ja-method-ref aria-label="JAバンク系統と信用事業の範囲へ">*2</a></span>
                 </div>
 
                 <aside class="ja-scope-note mb-4" aria-label="資金規模の読み方">
@@ -507,7 +507,7 @@
                         <article class="ja-panel h-100">
                             <div class="ja-panel-heading">
                                 <div>
-                                    <h3>① 国内個人預貯金シェア</h3>
+                                    <h3>① 国内個人預貯金シェア<a class="ja-method-ref" href="#ja-method-deposit-share" data-ja-method-ref aria-label="個人預貯金シェアの比較条件へ">*6</a></h3>
                                     <p>{{ report.fund_structure.personal_deposit_share.period }} / 個人預貯金合計 {{ report.fund_structure.personal_deposit_share.total_trillion_yen|floatformat:0|intcomma }}兆円 / 棒の全幅＝10%</p>
                                 </div>
                                 <span class="ja-panel-icon ja-panel-icon-secondary"><i class="fas fa-users"></i></span>
@@ -543,7 +543,7 @@
                         <article class="ja-panel h-100">
                             <div class="ja-panel-heading">
                                 <div>
-                                    <h3>② 総資産の規模</h3>
+                                    <h3>② 総資産の規模<a class="ja-method-ref" href="#ja-method-assets" data-ja-method-ref aria-label="総資産比較の集計方法へ">*7</a></h3>
                                     <p>{{ report.fund_structure.asset_scale_comparison.period }} / JAバンク系統はMUFGの{{ report.fund_structure.asset_scale_comparison.ja_share_of_mufg_percent|floatformat:1 }}%</p>
                                 </div>
                                 <span class="ja-panel-icon"><i class="fas fa-chart-bar"></i></span>
@@ -575,7 +575,7 @@
                 <article class="ja-panel mb-4" aria-labelledby="ja-network-flow-heading">
                     <div class="ja-panel-heading">
                         <div>
-                            <h3 id="ja-network-flow-heading">144兆円は、どう数えているのか</h3>
+                            <h3 id="ja-network-flow-heading">144兆円は、どう数えているのか<a class="ja-method-ref" href="#ja-method-network" data-ja-method-ref aria-label="系統内の資金移動の集計方法へ">*8</a></h3>
                             <p>上の総資産比較に使ったJAバンク系統の金額を、JAから全国段階へ移る資金の流れで説明します。</p>
                         </div>
                         <span class="ja-panel-icon ja-panel-icon-gold"><i class="fas fa-project-diagram"></i></span>
@@ -634,7 +634,7 @@
                         <article class="ja-panel">
                             <div class="ja-panel-heading">
                                 <div>
-                                    <h3>別の数字を、JAバンク系統の総資産に足さない</h3>
+                                    <h3>別の数字を、JAバンク系統の総資産に足さない<a class="ja-method-ref" href="#ja-method-investment-assets" data-ja-method-ref aria-label="運用資産と総資産の違いへ">*9</a></h3>
                                     <p>{{ report.fund_structure.metadata.market_asset_period }}時点 / 個別の運用資産額を、総資産144兆円や425.7兆円に別途加算しません。</p>
                                 </div>
                                 <span class="ja-panel-icon ja-panel-icon-secondary"><i class="fas fa-globe-asia"></i></span>
@@ -704,17 +704,17 @@
                                 <span class="ja-panel-icon ja-panel-icon-gold"><i class="fas fa-calculator"></i></span>
                             </div>
                             <ul class="ja-method-list">
-                                <li><strong>事業利益の検算</strong><span>事業総利益 − 事業管理費で検算し、統計表記載値と照合します。表の＝は億円小数1桁での一致を示し、赤字の値は検算値・統計表記載値とも赤字色で表示します。</span></li>
-                                <li><strong>経常利益の検算</strong><span>事業利益⑧＋事業外収益⑨−事業外費用⑪で検算し、統計表記載の経常利益⑬と照合します。経常利益はEBITDAではありません。</span></li>
-                                <li><strong>金融部門（信用事業＋共済事業）</strong><span>JAの金融関連収支を比較するための集約区分です。統計表で別区分の信用事業と共済事業を合算しています。</span></li>
+                                <li id="ja-method-ordinary" tabindex="-1"><strong><span class="ja-method-number">*1</span>経常利益の検算</strong><span>事業利益⑧＋事業外収益⑨−事業外費用⑪で検算し、統計表記載の経常利益⑬と照合します。経常利益はEBITDAではありません。</span></li>
+                                <li id="ja-method-financial" tabindex="-1"><strong><span class="ja-method-number">*2</span>金融部門（信用事業＋共済事業）</strong><span>信用事業はJAの貯金・融資・為替などの銀行業務、共済事業は保険に相当する保障を扱う相互扶助の事業です。本レポートでは統計表のJA分を集計します。JAバンク系統比較では信連・農林中金も含むため、範囲を区別します。</span></li>
+                                <li id="ja-method-financial-share" tabindex="-1"><strong><span class="ja-method-number">*3</span>事業総利益に占める金融部門（信用事業＋共済事業）の割合</strong><span>金融部門の事業総利益が総合農協全体の事業総利益に占める割合です。事業利益や最終利益の構成比とは異なります。</span></li>
+                                <li id="ja-method-business" tabindex="-1"><strong><span class="ja-method-number">*4</span>事業利益の検算</strong><span>事業総利益 − 事業管理費で検算し、統計表記載値と照合します。表の＝は億円小数1桁での一致を示し、赤字の値は検算値・統計表記載値とも赤字色で表示します。</span></li>
+                                <li id="ja-method-history" tabindex="-1"><strong><span class="ja-method-number">*5</span>損益の年度比較</strong><span>全国合計の部門別事業利益を2014・2023・2024年度で比較します。2014・2024年度は千円単位、2023年度は公表資料の億円単位（整数）です。1組合あたりは各年度の組合数で全国合計を割った単純平均で、物価変動は調整していません。</span></li>
+                                <li id="ja-method-deposit-share" tabindex="-1"><strong><span class="ja-method-number">*6</span>個人預貯金のシェア</strong><span>2026年3月末の個人預貯金合計1,018兆円に対する各金融機関の残高シェアです。JAバンク・国内銀行・信用金庫は個人預貯金、ゆうちょ銀行は全貯金額で、利用者数や取引の深さを表す指標ではありません。</span></li>
+                                <li id="ja-method-assets" tabindex="-1"><strong><span class="ja-method-number">*7</span>資産規模の比較</strong><span>JA側はJA・JA信農連・農林中金の系統内預け金等を除いたJAバンク系統総資産144兆円、MUFG側は連結総資産425.7兆円です。JAグループ全体の資産比較ではありません。</span></li>
+                                <li id="ja-method-network" tabindex="-1"><strong><span class="ja-method-number">*8</span>系統内の資金移動</strong><span>預けた側では預け金、受け取った側では運用に使う資産として同じ資金が現れます。各段階の資産合計248兆円から系統内預け金104兆円を除き、比較に使う144兆円を算出します。</span></li>
+                                <li id="ja-method-investment-assets" tabindex="-1"><strong><span class="ja-method-number">*9</span>別の運用資産指標</strong><span>農林中金の市場運用資産43.5兆円はJAバンク系統総資産の内数です。JA共済連の運用資産57.1兆円はJAバンク系統外で、総資産とも定義が異なるため、どちらもMUFG総資産との比較や合算には使いません。</span></li>
                                 <li><strong>経済事業（農業関連事業＋生活その他事業）</strong><span>統計表で別区分の農業関連事業と生活その他事業を合算します。営農指導事業は独立して表示します。</span></li>
-                                <li><strong>事業総利益に占める金融部門（信用事業＋共済事業）の割合</strong><span>金融部門の事業総利益が総合農協全体の事業総利益に占める割合です。事業利益や最終利益の構成比とは異なります。</span></li>
-                                <li><strong>個人預貯金のシェア</strong><span>2026年3月末の個人預貯金合計1,018兆円に対する各金融機関の残高シェアです。JAバンク・国内銀行・信用金庫は個人預貯金、ゆうちょ銀行は全貯金額で、利用者数や取引の深さを表す指標ではありません。</span></li>
-                                <li><strong>資産規模の比較</strong><span>JA側はJA・JA信農連・農林中金の系統内預け金等を除いたJAバンク系統総資産144兆円、MUFG側は連結総資産425.7兆円です。JAグループ全体の資産比較ではありません。</span></li>
-                                <li><strong>系統内の資金移動</strong><span>預けた側では預け金、受け取った側では運用に使う資産として同じ資金が現れます。各段階の資産合計248兆円から系統内預け金104兆円を除き、比較に使う144兆円を算出します。</span></li>
-                                <li><strong>別の運用資産指標</strong><span>農林中金の市場運用資産43.5兆円はJAバンク系統総資産の内数です。JA共済連の運用資産57.1兆円はJAバンク系統外で、総資産とも定義が異なるため、どちらもMUFG総資産との比較や合算には使いません。</span></li>
                                 <li><strong>データ更新</strong><span>公表資料から作成した JSON スナップショットをアプリ内に保存しています。表示時に統計APIや金融機関のサイトへ自動接続せず、更新時は新しい公表資料を確認して該当するスナップショットを差し替えます。</span></li>
-                                <li><strong>損益の年度比較</strong><span>全国合計の部門別事業利益を2014・2023・2024年度で比較します。2014・2024年度は千円単位、2023年度は公表資料の億円単位（整数）です。1組合あたりは各年度の組合数で全国合計を割った単純平均で、物価変動は調整していません。</span></li>
                             </ul>
                         </article>
                     </div>
@@ -734,4 +734,8 @@
             </div>
         </section>
     </main>
+{% endblock %}
+
+{% block extra_js %}
+    <script src="{% static 'soil_analysis/js/ja_financial_structure/method_references.js' %}"></script>
 {% endblock %}

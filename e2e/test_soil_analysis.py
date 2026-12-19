@@ -162,6 +162,31 @@ def check_soil_workflows(page, context, live_server, data):
     check_review_templates(page, context, live_server, data)
     check_land_create_and_update(page, live_server, data)
     check_picture_land_association(page, live_server, data)
+    check_ja_financial_method_references(page, live_server)
+
+
+def check_ja_financial_method_references(page, live_server):
+    """資金比較タブの注記番号から対応する集計方法へ移動する。"""
+    page.goto(live_server.url + "/soil_analysis/ja-financial-structure")
+    references = page.locator("[data-ja-method-ref]")
+    assert references.count() > 0
+    for index in range(references.count()):
+        reference = references.nth(index)
+        href = reference.get_attribute("href")
+        assert href is not None and href.startswith("#ja-method-")
+        expect(page.locator(href)).to_have_count(1)
+        assert (
+            reference.inner_text().strip()
+            == page.locator(f"{href} .ja-method-number").inner_text().strip()
+        )
+
+    page.locator("#ja-funding-tab").click()
+    page.locator('[data-ja-method-ref][href="#ja-method-network"]').click()
+
+    expect(page.locator("#ja-method")).to_be_visible()
+    expect(page.locator("#ja-method-tab")).to_have_attribute("aria-selected", "true")
+    expect(page.locator("#ja-method-network")).to_be_focused()
+    expect(page.locator("#ja-method-network")).to_be_in_viewport()
 
 
 def check_land_create_and_update(page, live_server, data):
@@ -268,8 +293,8 @@ def check_picture_land_association(page, live_server, data):
 def test_soil_analysis_pages(live_server, e2e_data, settings):
     """シナリオ:
     - 入力: 対象アプリの URL と圃場・利用者のテストデータ。
-    - 処理: 地図管理、定型コメント、圃場登録と写真・圃場の紐づけを操作する。
-    - 期待値: 権限別導線と各画面が動作し、未選択時のエラー表示と表示座標・ルート目的地の一致を確認する。
+    - 処理: 地図管理、定型コメント、圃場登録、写真・圃場の紐づけ、JAレポートの注記リンクを操作する。
+    - 期待値: 各画面が動作し、未選択エラー、表示座標・ルート目的地の一致、JAレポート内の注記遷移を確認する。
     """
     settings.ROKUNOHE_BASIC_AUTH_USERNAME = "e2e-user"
     settings.ROKUNOHE_BASIC_AUTH_PASSWORD = "e2e-password"

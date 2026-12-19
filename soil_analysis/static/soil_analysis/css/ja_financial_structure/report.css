@@ -263,6 +263,11 @@
 .ja-source-details dt { color: var(--ja-muted); font-size: .82rem; font-weight: 600; }
 .ja-source-details dd { margin: 0; color: var(--ja-ink); font-size: .86rem; line-height: 1.5; overflow-wrap: anywhere; }
 .ja-method-list { display: grid; gap: 14px; margin: 0; padding-left: 1.15rem; }
+.ja-method-list > li:focus { outline: 2px solid #c79c80; outline-offset: 4px; border-radius: 5px; }
+.ja-method-number { margin-right: 5px; color: #8b5a42; font-weight: 800; white-space: nowrap; }
+.ja-method-ref { margin-left: 2px; color: #8b5a42; font-size: .72em; font-weight: 800; text-decoration: none; vertical-align: super; }
+.ja-method-ref:hover { color: #643c2f; text-decoration: underline; }
+.ja-method-ref:focus-visible { outline: 2px solid #c79c80; outline-offset: 2px; border-radius: 3px; }
 .ja-method-list li { padding-left: 3px; color: var(--ja-muted); line-height: 1.5; }
 .ja-method-list strong { display: block; margin-bottom: 3px; color: var(--ja-ink); font-size: .9rem; }
 .ja-method-list span { font-size: .84rem; }
