@@ -59,12 +59,14 @@
 .ja-result-note span { color: #705d36; font-size: .9rem; line-height: 1.55; }
 
 .ja-kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
-.ja-kpi-card { display: grid; min-height: 138px; align-content: center; gap: 6px; padding: 18px 20px; border: 1px solid var(--ja-border); border-top: 4px solid #987057; border-radius: 13px; background: #fff; box-shadow: 0 4px 14px #3d2a2b0a; }
+.ja-kpi-card { display: grid; min-height: 138px; align-content: start; gap: 6px; padding: 18px 20px; border: 1px solid var(--ja-border); border-top: 4px solid #987057; border-radius: 13px; background: #fff; box-shadow: 0 4px 14px #3d2a2b0a; }
 .ja-kpi-card-primary { border-top-color: #9e5b43; }
 .ja-kpi-card-secondary { border-top-color: #90775e; }
 .ja-kpi-card-gold { border-top-color: #c28a32; }
 .ja-kpi-label,
 .ja-kpi-caption { color: var(--ja-muted); font-size: .84rem; }
+.ja-kpi-label { min-height: 2.7em; line-height: 1.35; }
+.ja-kpi-caption { line-height: 1.45; }
 .ja-kpi-card strong { color: var(--ja-ink); font-size: clamp(1.8rem, 3vw, 2.3rem); line-height: 1.05; font-variant-numeric: tabular-nums; }
 .ja-kpi-card strong small { margin-left: 4px; color: var(--ja-muted); font-size: .9rem; }
 
