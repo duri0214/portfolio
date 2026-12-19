@@ -162,6 +162,253 @@ def check_soil_workflows(page, context, live_server, data):
     check_review_templates(page, context, live_server, data)
     check_land_create_and_update(page, live_server, data)
     check_picture_land_association(page, live_server, data)
+    check_ja_financial_method_references(page, live_server)
+
+
+def check_ja_financial_method_references(page, live_server):
+    """JAレポートの注記遷移、統計出典リンク、資金フローの表示を確認する。"""
+    page.goto(live_server.url + "/soil_analysis/ja-financial-structure")
+    expect(page.locator(".ja-finance-terms")).to_have_count(0)
+    page.locator("#ja-departments-tab").click()
+    expect(page.locator(".ja-waterfall-chart .ja-chart-term-badge-label")).to_have_text(
+        ["銀行", "保険"]
+    )
+    expect(page.locator(".ja-department-table .ja-department-term-badge")).to_have_text(
+        ["銀行", "保険"]
+    )
+    l_table = page.locator("[data-ja-department-l-table]")
+    expect(l_table).to_be_visible()
+    expect(l_table.locator("tbody tr")).to_have_count(8)
+    financial_row = l_table.locator('[data-ja-row-key="financial"]')
+    economic_row = l_table.locator('[data-ja-row-key="economic"]')
+    guidance_row = l_table.locator('[data-ja-row-key="farm_guidance"]')
+    total_row = l_table.locator('[data-ja-row-key="total"]')
+    expect(
+        financial_row.locator('[data-ja-metric-value="business_profit"]')
+    ).to_have_text("2,701.5")
+    expect(
+        economic_row.locator('[data-ja-metric-value="business_profit"]')
+    ).to_have_text("-525.9")
+    expect(
+        guidance_row.locator('[data-ja-metric-value="business_profit"]')
+    ).to_have_text("-982.3")
+    expect(total_row.locator('[data-ja-metric-value="business_profit"]')).to_have_text(
+        "1,193.2"
+    )
+    revenue_button = page.get_by_role("button", name="事業収益", exact=True)
+    revenue_button.click()
+    expect(page.locator("[data-ja-selected-metric]")).to_have_text("事業収益")
+    expect(revenue_button).to_have_attribute("aria-pressed", "true")
+    expect(page.get_by_role("button", name="事業利益", exact=True)).to_have_attribute(
+        "aria-pressed", "false"
+    )
+    expect(
+        financial_row.locator('[data-ja-metric-value="business_revenue"]')
+    ).to_be_visible()
+    expect(
+        financial_row.locator('[data-ja-metric-value="business_revenue"]')
+    ).to_have_text("12,404.7")
+    expect(total_row.locator('[data-ja-metric-value="business_revenue"]')).to_have_text(
+        "40,827.4"
+    )
+    gross_profit_button = page.get_by_role("button", name="事業総利益", exact=True)
+    gross_profit_button.click()
+    expect(page.locator("[data-ja-selected-metric]")).to_have_text("事業総利益")
+    expect(gross_profit_button).to_have_attribute("aria-pressed", "true")
+    expect(
+        financial_row.locator('[data-ja-metric-value="business_gross_profit"]')
+    ).to_have_text("10,121.4")
+    expect(
+        guidance_row.locator('[data-ja-metric-value="business_gross_profit"]')
+    ).to_have_text("-119.5")
+    guidance_gross_profit = guidance_row.locator(
+        '[data-ja-metric-value="business_gross_profit"]'
+    )
+    assert "ja-amount-negative" in guidance_gross_profit.get_attribute("class")
+    page.get_by_role("button", name="事業利益", exact=True).click()
+    page.set_viewport_size({"width": 360, "height": 900})
+    narrow_widths = l_table.evaluate(
+        "table => ({table: table.scrollWidth - table.clientWidth, panel: table.closest('[data-ja-department-l-panel]').scrollWidth - table.closest('[data-ja-department-l-panel]').clientWidth})"
+    )
+    assert narrow_widths == {"table": 0, "panel": 0}
+    detail_table_overflows = page.locator(
+        ".ja-department-table-responsive, .ja-ordinary-table-responsive"
+    ).evaluate_all(
+        "wrappers => wrappers.map(wrapper => wrapper.scrollWidth - wrapper.clientWidth)"
+    )
+    assert detail_table_overflows == [0, 0]
+    assert (
+        page.evaluate("document.documentElement.scrollWidth - window.innerWidth") == 0
+    )
+    revenue_label = page.locator(".ja-department-table tbody td").first.evaluate(
+        "cell => getComputedStyle(cell, '::before').content"
+    )
+    assert revenue_label == '"事業収益"'
+
+    expect(page.locator(".ja-history-chart .ja-chart-term-badge-label")).to_have_text(
+        ["銀行", "保険"]
+    )
+    expect(page.locator(".ja-history-table .ja-department-term-badge")).to_have_text(
+        ["銀行", "保険"]
+    )
+
+    references = page.locator("[data-ja-method-ref]")
+    assert references.count() > 0
+    for index in range(references.count()):
+        reference = references.nth(index)
+        href = reference.get_attribute("href")
+        assert href is not None and href.startswith("#ja-method-")
+        expect(page.locator(href)).to_have_count(1)
+        assert (
+            reference.inner_text().strip()
+            == page.locator(f"{href} .ja-method-number").inner_text().strip()
+        )
+
+    ordinary_reference = page.locator(
+        '[data-ja-method-ref][href="#ja-method-ordinary"]'
+    ).first
+    ordinary_reference.click()
+    return_button = page.get_by_role("button", name="元の場所に戻る")
+    expect(return_button).to_be_visible()
+    return_button.click()
+    expect(ordinary_reference).to_be_focused()
+    expect(ordinary_reference).to_be_in_viewport()
+
+    page.set_viewport_size({"width": 1280, "height": 900})
+    page.locator("#ja-funding-tab").click()
+    page.locator('[data-ja-method-ref][href="#ja-method-network"]').click()
+
+    expect(page.locator("#ja-method")).to_be_visible()
+    expect(page.locator("#ja-method-tab")).to_have_attribute("aria-selected", "true")
+    expect(page.locator("#ja-method-network")).to_be_focused()
+    expect(page.locator("#ja-method-network")).to_be_in_viewport()
+    expect(page.locator("#ja-method-network")).to_contain_text("JA貯金残高106兆円")
+    expect(page.locator("#ja-method-network")).to_contain_text("加算しません")
+
+    network_reference = page.locator('[data-ja-method-ref][href="#ja-method-network"]')
+    expect(return_button).to_be_visible()
+    return_button.click()
+    expect(page.locator("#ja-funding-tab")).to_have_attribute("aria-selected", "true")
+    expect(network_reference).to_be_focused()
+    expect(network_reference).to_be_in_viewport()
+
+    page.locator("#ja-method-tab").click()
+    expect(page.locator("#ja-method-financial a")).to_have_text(
+        ["JAバンクの仕組み", "JA共済の仕組み"]
+    )
+    expect(page.get_by_role("link", name="00500602")).to_have_attribute(
+        "href",
+        "https://www.e-stat.go.jp/stat-search/files?layout=datalist&toukei=00500602",
+    )
+    expect(page.get_by_role("link", name="000040431613")).to_have_attribute(
+        "href",
+        "https://www.e-stat.go.jp/stat-search/files?layout=datalist&stat_infid=000040431613&toukei=00500602&tstat=000001018065",
+    )
+
+    page.locator("#ja-funding-tab").click()
+    expect(page.locator(".ja-network-origin-note")).to_contain_text(
+        "組合員・地域利用者など"
+    )
+    expect(page.locator(".ja-network-origin-note")).to_contain_text(
+        "JAの貯金残高 106兆円"
+    )
+    expect(page.locator(".ja-network-origin-explanation")).to_contain_text(
+        "JAは個人ではなく農業協同組合"
+    )
+    network_panel = page.locator('[aria-labelledby="ja-network-flow-heading"]')
+    assert network_panel.evaluate("panel => panel.scrollWidth - panel.clientWidth") == 0
+    stage_calculations = page.locator(".ja-network-stage-calculation").all_inner_texts()
+    assert ["".join(calculation.split()) for calculation in stage_calculations] == [
+        "運用資産106兆円JA信連への預け金−57兆円農林中央金庫（直接）への預け金−13兆円＝預け金等控除後36兆円",
+        "運用資産62兆円農林中央金庫への預け金−34兆円＝預け金等控除後28兆円",
+        "運用資産80兆円系統内預け金の控除なし＝預け金等控除後80兆円",
+    ]
+    calculation_tops = page.locator(".ja-network-stage-calculation").evaluate_all(
+        "calculations => calculations.map(calculation => calculation.getBoundingClientRect().top)"
+    )
+    assert max(calculation_tops) - min(calculation_tops) < 1
+    result_rows = page.locator(".ja-network-stage-result").evaluate_all(
+        "rows => rows.map(row => row.getBoundingClientRect().top)"
+    )
+    assert max(result_rows) - min(result_rows) < 1
+    amount_alignment = page.locator(
+        ".ja-network-stage-calculation-row:not(.ja-network-stage-deduction-empty)"
+    ).evaluate_all(
+        "rows => rows.map(row => { const label = row.querySelector('span'); const amount = row.querySelector('strong'); const rowRect = row.getBoundingClientRect(); return {labelLeft: label.getBoundingClientRect().left, rowLeft: rowRect.left, amountRight: amount.getBoundingClientRect().right, rowRight: rowRect.right}; })"
+    )
+    assert all(
+        abs(row["labelLeft"] - row["rowLeft"]) < 1
+        and abs(row["amountRight"] - row["rowRight"]) < 1
+        for row in amount_alignment
+    )
+    recipient_note = page.locator(".ja-network-recipient-note")
+    expect(recipient_note).to_contain_text("13兆円（JAから直接）")
+    expect(recipient_note).to_contain_text("34兆円（JA信連から）")
+    expect(recipient_note).to_contain_text("47兆円")
+    expect(recipient_note).to_contain_text("資産側の総額")
+    expect(recipient_note).to_contain_text("足しません")
+    total_equations = page.locator(".ja-network-total-equation").all_inner_texts()
+    assert ["".join(equation.split()) for equation in total_equations] == [
+        "106兆円+62兆円+80兆円=248兆円",
+        "36兆円+28兆円+80兆円=144兆円",
+    ]
+    total_row_alignment = page.locator(".ja-network-total-row").evaluate_all(
+        "rows => rows.map(row => { const label = row.querySelector(':scope > strong'); const equation = row.querySelector(':scope > .ja-network-total-equation'); const rowRect = row.getBoundingClientRect(); return {labelLeft: label.getBoundingClientRect().left, rowLeft: rowRect.left, equationRight: equation.getBoundingClientRect().right, rowRight: rowRect.right}; })"
+    )
+    assert all(
+        abs(row["labelLeft"] - row["rowLeft"]) < 1
+        and abs(row["equationRight"] - row["rowRight"]) < 1
+        for row in total_row_alignment
+    )
+    counterparty_tops = page.locator(".ja-network-stage-counterparty").evaluate_all(
+        "labels => labels.map(label => label.getBoundingClientRect().top)"
+    )
+    assert max(counterparty_tops) - min(counterparty_tops) < 1
+    expect(page.locator(".ja-network-total > p")).to_contain_text(
+        "検算：運用資産 248兆円 − 系統内預け金 104兆円 ＝ 144兆円"
+    )
+    page.set_viewport_size({"width": 390, "height": 844})
+    assert network_panel.evaluate("panel => panel.scrollWidth - panel.clientWidth") == 0
+    expect(page.locator(".ja-network-stage-grid")).to_be_visible()
+    expect(page.locator(".ja-network-total-equation").last).to_contain_text("144兆円")
+    page.set_viewport_size({"width": 360, "height": 800})
+    assert network_panel.evaluate("panel => panel.scrollWidth - panel.clientWidth") == 0
+    expect(page.locator(".ja-network-recipient-note")).to_be_visible()
+    expect(page.locator(".ja-network-total-equation").last).to_contain_text("144兆円")
+    expect(
+        page.locator(
+            ".ja-network-stage-identity > span:not(.ja-network-stage-counterparty)"
+        )
+    ).to_have_text(["市町村段階", "都道府県段階", "全国段階"])
+    expect(page.locator(".ja-network-stage-identity strong")).to_have_text(
+        ["JA", "JA信連", "農林中金"]
+    )
+    expect(page.locator(".ja-network-stage-full-name")).to_have_text(
+        [
+            "農業協同組合（各JAの合算）",
+            "信用農業協同組合連合会（31組織を合算）",
+            "農林中央金庫",
+        ]
+    )
+    expect(page.locator(".ja-network-stage-counterparty")).to_have_text(
+        [
+            "主な相手：組合員・地域利用者",
+            "主な相手：JA（組織間取引が中心）",
+            "主な相手：JA・信連などの会員組織",
+        ]
+    )
+    expect(page.locator(".ja-network-stage-role")).to_have_count(3)
+    expect(page.locator(".ja-network-stage-role").nth(1)).to_contain_text(
+        "地域利用者への金融サービスもJAと連携"
+    )
+    expect(
+        page.get_by_role("link", name="JA信連の役割・組織数（農林中央金庫）")
+    ).to_have_attribute("href", "https://www.nochubank.or.jp/about/features/")
+    expect(
+        page.get_by_role("link", name="JA・信連・農林中金の役割（JAグループ）")
+    ).to_have_attribute(
+        "href", "https://org.ja-group.jp/pdf/jafactbook/jafactbook_2026.pdf#page=22"
+    )
 
 
 def check_land_create_and_update(page, live_server, data):
@@ -268,8 +515,8 @@ def check_picture_land_association(page, live_server, data):
 def test_soil_analysis_pages(live_server, e2e_data, settings):
     """シナリオ:
     - 入力: 対象アプリの URL と圃場・利用者のテストデータ。
-    - 処理: 地図管理、定型コメント、圃場登録と写真・圃場の紐づけを操作する。
-    - 期待値: 権限別導線と各画面が動作し、未選択時のエラー表示と表示座標・ルート目的地の一致を確認する。
+    - 処理: 地図管理、定型コメント、圃場登録、写真・圃場の紐づけ、JAレポートの注記・統計IDリンクを操作する。
+    - 期待値: 各画面が動作し、未選択エラー、座標・ルート目的地の一致、JAレポートの注記遷移と資金フローの区別を確認する。
     """
     settings.ROKUNOHE_BASIC_AUTH_USERNAME = "e2e-user"
     settings.ROKUNOHE_BASIC_AUTH_PASSWORD = "e2e-password"
@@ -317,6 +564,7 @@ def test_soil_analysis_pages(live_server, e2e_data, settings):
         ("/soil_analysis/route_suggest/upload", "page", 200, False),
         ("/soil_analysis/farmland-risk", "page", 200, False),
         ("/soil_analysis/forest-business", "page", 200, False),
+        ("/soil_analysis/ja-financial-structure", "page", 200, False),
         ("/soil_analysis/chemical/association", "page", 200, False),
         ("/soil_analysis/hardness/association", "page", 200, False),
         ("/soil_analysis/hardness/association/field_group/1", "page", 200, False),

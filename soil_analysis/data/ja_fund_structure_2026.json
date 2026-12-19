@@ -1,0 +1,84 @@
+{
+  "metadata": {
+    "network_period": "2026年9月末",
+    "personal_share_period": "2026年3月末",
+    "market_asset_period": "2026年9月末",
+    "source_downloaded_at": "2026-12-19",
+    "scope_note": "預貯金残高、系統合算総資産、共済の運用資産は異なる指標です。JA共済連の総資産はJAバンク系統合算総資産に加算していません。"
+  },
+  "personal_deposit_share": {
+    "total_trillion_yen": "1018.0",
+    "source_url": "https://www.nochubank.or.jp/news/news-release/uploads/2026/20261119_2026%E5%B9%B4%E5%BA%A6%E5%8D%8A%E6%9C%9F%E6%B1%BA%E7%AE%97%E6%A6%82%E8%A6%81%E8%AA%AC%E6%98%8E%E8%B3%87%E6%96%99.pdf#page=27",
+    "institutions": [
+      {"key": "ja_bank", "label": "JAバンク", "share_percent": "9.4"},
+      {"key": "mufg", "label": "MUFG", "share_percent": "9.3"},
+      {"key": "smfg", "label": "SMBC", "share_percent": "6.2"},
+      {"key": "mizuho", "label": "みずほFG", "share_percent": "4.8"}
+    ]
+  },
+  "historical_personal_deposit_share": {
+    "period": "2015年9月末",
+    "total_trillion_yen": "823.0",
+    "source_url": "https://www.nochubank.or.jp/assets/images/pages/ir/results/archive/cap_results27_04_02.pdf#page=22",
+    "institutions": [
+      {"key": "ja_bank", "label": "JAバンク", "share_percent": "10.2"},
+      {"key": "mufg", "label": "MUFG", "share_percent": "8.6"}
+    ]
+  },
+  "asset_scale_comparison": {
+    "period": "2026年9月末",
+    "source_note": "JA側はJA・JA信連・農林中金の系統内預け金等を除いた系統合算総資産、MUFG側は連結総資産です。比較範囲はJAグループ全体ではなくJAバンク系統です。",
+    "institutions": [
+      {
+        "key": "ja_bank",
+        "label": "JAバンク系統",
+        "amount_trillion_yen": "144.0",
+        "source_url": "https://www.nochubank.or.jp/news/news-release/uploads/2026/20261119_2026%E5%B9%B4%E5%BA%A6%E5%8D%8A%E6%9C%9F%E6%B1%BA%E7%AE%97%E6%A6%82%E8%A6%81%E8%AA%AC%E6%98%8E%E8%B3%87%E6%96%99.pdf#page=27"
+      },
+      {
+        "key": "mufg",
+        "label": "MUFG連結総資産",
+        "amount_trillion_yen": "425.7",
+        "source_url": "https://www.mufg.jp/dam/ir/presentation/2026/pdf/slides2609_ja.pdf#page=51"
+      }
+    ]
+  },
+  "network_flow": {
+    "period": "2026年9月末",
+    "ja_deposit_balance_trillion_yen": "106",
+    "stages": [
+      {"key": "ja", "label": "JA", "full_name": "農業協同組合", "main_counterparty": "組合員・地域利用者", "role_summary": "地域の窓口として貯金を受け入れ、農業・生活資金などを貸出", "stage": "市町村段階", "operating_assets_trillion_yen": "106"},
+      {"key": "shinren", "label": "JA信連", "full_name": "信用農業協同組合連合会", "organization_count_label": "31組織を合算", "main_counterparty": "JA（組織間取引が中心）", "role_summary": "県域でJAを支援。地域利用者への金融サービスもJAと連携して提供", "stage": "都道府県段階", "operating_assets_trillion_yen": "62"},
+      {"key": "norinchukin", "label": "農林中央金庫", "main_counterparty": "JA・信連などの会員組織", "role_summary": "全国規模の貸出・市場運用とJAバンク全体の運営を支援", "stage": "全国段階", "operating_assets_trillion_yen": "80"}
+    ],
+    "transfers": [
+      {"from": "JA", "to": "JA信連", "amount_trillion_yen": "57"},
+      {"from": "JA", "to": "農林中央金庫（直接）", "amount_trillion_yen": "13"},
+      {"from": "JA信連", "to": "農林中央金庫", "amount_trillion_yen": "34"}
+    ],
+    "combined_assets_trillion_yen": "144",
+    "organization_source_url": "https://www.nochubank.or.jp/about/features/",
+    "role_source_url": "https://org.ja-group.jp/pdf/jafactbook/jafactbook_2026.pdf#page=22",
+    "source_url": "https://www.nochubank.or.jp/news/news-release/uploads/2026/20261119_2026%E5%B9%B4%E5%BA%A6%E5%8D%8A%E6%9C%9F%E6%B1%BA%E7%AE%97%E6%A6%82%E8%A6%81%E8%AA%AC%E6%98%8E%E8%B3%87%E6%96%99.pdf#page=27"
+  },
+  "investment_assets": {
+    "sources": [
+      {
+        "key": "norinchukin",
+        "label": "農林中央金庫",
+        "metric": "市場運用資産",
+        "amount_trillion_yen": "43.5",
+        "total_assets_trillion_yen": "84.3",
+        "source_url": "https://www.nochubank.or.jp/news/news-release/uploads/2026/20261119_2026%E5%B9%B4%E5%BA%A6%E5%8D%8A%E6%9C%9F%E6%B1%BA%E7%AE%97%E6%A6%82%E8%A6%81%E8%AA%AC%E6%98%8E%E8%B3%87%E6%96%99.pdf"
+      },
+      {
+        "key": "ja_kyosai",
+        "label": "JA共済連",
+        "metric": "運用資産",
+        "amount_trillion_yen": "57.0798",
+        "total_assets_trillion_yen": "58.8806",
+        "source_url": "https://www.ja-kyosai.or.jp/files/2026/202612-6.pdf#page=3"
+      }
+    ]
+  }
+}

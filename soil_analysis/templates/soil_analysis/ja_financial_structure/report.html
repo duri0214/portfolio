@@ -1,0 +1,849 @@
+{% extends "soil_analysis/base.html" %}
+{% load static %}
+{% load humanize %}
+
+{% block extra_css %}
+    <link rel="stylesheet" href="{% static 'soil_analysis/css/ja_financial_structure/report.css' %}">
+{% endblock %}
+
+{% block content %}
+    <main class="container mt-4 ja-financial-report">
+        <nav aria-label="breadcrumb" class="mb-4 border-bottom pb-2">
+            <ol class="breadcrumb mb-0 small">
+                <li class="breadcrumb-item"><a href="{% url 'soil:home' %}">土壌分析CRM</a></li>
+                <li class="breadcrumb-item active" aria-current="page">JA収支構造分析</li>
+            </ol>
+        </nav>
+
+        <header class="ja-report-hero mb-4">
+            <div class="ja-report-hero-top">
+                <div>
+                    <p class="ja-report-eyebrow"><i class="fas fa-chart-pie me-2"></i>JA収支構造分析 / 統計レポート</p>
+                    <h1 class="display-6 mb-2">総合農協の利益はどの部門から生まれるか</h1>
+                    <p class="ja-report-lead mb-0">
+                        JAの信用事業（貯金・融資などの銀行業務）と共済事業（保険に相当する保障）を金融部門としてまとめ、経済事業・営農指導事業と比べます。
+                        e-Stat の部門別損益をもとに、事業利益から経常利益に至る流れも確認できます。
+                    </p>
+                </div>
+                <div class="ja-report-actions">
+                    <a class="btn btn-light" href="{% url 'soil:home' %}">
+                        <i class="fas fa-arrow-left me-1"></i>ホームへ戻る
+                    </a>
+                    <a class="btn btn-outline-light" href="#ja-financial-sources">
+                        <i class="fas fa-book-open me-1"></i>主な出典
+                    </a>
+                </div>
+            </div>
+            <div class="ja-report-meta">
+                <span><i class="far fa-calendar-alt me-1"></i>対象 {{ report.metadata.period }}</span>
+                <span><i class="fas fa-users me-1"></i>{{ report.metadata.cooperative_count|intcomma }}組合の合計</span>
+                <span><i class="fas fa-database me-1"></i>e-Stat 公表 {{ report.metadata.published_at|date:"Y-m-d" }}</span>
+                <span><i class="far fa-save me-1"></i>アプリ内保存 {{ report.metadata.app_saved_at|date:"Y-m-d H:i" }}</span>
+            </div>
+        </header>
+
+        <aside class="ja-scope-note mb-4" aria-label="レポートの読み方">
+            <i class="fas fa-info-circle"></i>
+            <div>
+                <strong>全国{{ report.metadata.cooperative_count|intcomma }}組合の合計値です。個別JAの利益や全組合の平均ではありません。</strong>
+                <span>本レポートでは、統計表で別区分の信用事業と共済事業を「金融部門（信用事業＋共済事業）」、農業関連事業と生活その他事業を「経済事業（農業関連事業＋生活その他事業）」としてまとめ、営農指導事業は別に表示します。</span>
+            </div>
+        </aside>
+
+        <section class="ja-kpi-grid mb-4" aria-label="収支構造の要点">
+            <article class="ja-kpi-card">
+                <span class="ja-kpi-label">総合農協全体の経常利益（統計表記載値）<a class="ja-method-ref" href="#ja-method-ordinary" data-ja-method-ref aria-label="経常利益の集計方法へ">*1</a></span>
+                <strong>{{ report.total.reported_ordinary_profit_oku|floatformat:1|intcomma }}<small>億円</small></strong>
+                <span class="ja-kpi-caption">事業利益 ＋ 事業外収益 − 事業外費用</span>
+            </article>
+            <article class="ja-kpi-card ja-kpi-card-primary">
+                <span class="ja-kpi-label">金融部門（信用事業＋共済事業）の事業利益<a class="ja-method-ref" href="#ja-method-financial" data-ja-method-ref aria-label="金融部門の集計方法へ">*2</a></span>
+                <strong>{{ report.financial.business_profit_oku|floatformat:1|intcomma }}<small>億円</small></strong>
+                <span class="ja-kpi-caption">銀行業務（信用）と保険に相当する保障（共済）の合算</span>
+            </article>
+            <article class="ja-kpi-card ja-kpi-card-gold">
+                <span class="ja-kpi-label">経済事業（農業関連事業＋生活その他事業）の事業利益</span>
+                <strong>{{ report.economic.business_profit_oku|floatformat:1|intcomma }}<small>億円</small></strong>
+                <span class="ja-kpi-caption">農業関連事業と生活その他事業の利益を合算</span>
+            </article>
+            <article class="ja-kpi-card ja-kpi-card-secondary">
+                <span class="ja-kpi-label">事業総利益に占める金融部門（信用事業＋共済事業）の割合<a class="ja-method-ref" href="#ja-method-financial-share" data-ja-method-ref aria-label="金融部門の割合の集計方法へ">*3</a></span>
+                <strong>{{ report.financial_gross_profit_share_percent|floatformat:1 }}<small>%</small></strong>
+                <span class="ja-kpi-caption">金融部門の事業総利益 ÷ 総合農協全体の事業総利益</span>
+            </article>
+        </section>
+
+        <aside class="ja-insight-note ja-key-insight mb-4" aria-label="JAの事業利益の柱">
+            <span class="ja-key-insight-kicker">POINT / 2024年度</span>
+            <strong class="ja-key-insight-title">JAの事業利益を支える柱は金融部門です。</strong>
+            <span>農業関連事業は事業収益{{ report.agriculture_related_analysis.department.business_revenue_oku|floatformat:1|intcomma }}億円と規模が大きい一方、事業利益は{{ report.agriculture_related_analysis.department.reported_business_profit_oku|floatformat:1|intcomma }}億円です。金融部門の事業利益{{ report.financial.reported_business_profit_oku|floatformat:1|intcomma }}億円が、経済事業（{{ report.economic.reported_business_profit_oku|floatformat:1|intcomma }}億円）や営農指導事業（{{ report.farm_guidance.reported_business_profit_oku|floatformat:1|intcomma }}億円）の赤字を補い、総合農協全体で{{ report.total.reported_business_profit_oku|floatformat:1|intcomma }}億円の事業利益を計上しています。</span>
+            <span class="ja-key-insight-definition">事業利益は、事業総利益から事業管理費を差し引いたJA会計上の部門利益です。事業外収益・費用を加減すると経常利益になり、減価償却費を戻すEBITDAとは異なります。</span>
+        </aside>
+
+        <nav class="nav nav-tabs ja-report-tabs mb-4" id="ja-financial-tabs" role="tablist" aria-label="JA収支構造レポートのテーマ">
+            <button class="nav-link active" id="ja-overview-tab" data-bs-toggle="tab" data-bs-target="#ja-overview" type="button" role="tab" aria-controls="ja-overview" aria-selected="true">
+                <i class="fas fa-chart-line me-1"></i>収支の全体像
+            </button>
+            <button class="nav-link" id="ja-departments-tab" data-bs-toggle="tab" data-bs-target="#ja-departments" type="button" role="tab" aria-controls="ja-departments" aria-selected="false">
+                <i class="fas fa-table me-1"></i>部門別損益
+            </button>
+            <button class="nav-link" id="ja-funding-tab" data-bs-toggle="tab" data-bs-target="#ja-funding" type="button" role="tab" aria-controls="ja-funding" aria-selected="false">
+                <i class="fas fa-landmark me-1"></i>資金構造と比較
+            </button>
+            <button class="nav-link" id="ja-method-tab" data-bs-toggle="tab" data-bs-target="#ja-method" type="button" role="tab" aria-controls="ja-method" aria-selected="false">
+                <i class="fas fa-book me-1"></i>出典と計算方法
+            </button>
+        </nav>
+
+        <div class="tab-content ja-report-tab-content">
+            <section class="tab-pane fade show active" id="ja-overview" role="tabpanel" aria-labelledby="ja-overview-tab" tabindex="0">
+                <div class="ja-section-heading">
+                    <div>
+                        <p class="ja-section-kicker">01 / TOTAL INCOME STRUCTURE</p>
+                        <h2>総合農協全体の事業収益から経常利益まで</h2>
+                    </div>
+                    <span class="ja-data-badge">単位：億円</span>
+                </div>
+
+                {% include "soil_analysis/ja_financial_structure/_profit_equations.html" with flow=report.total flow_id="ja-total" %}
+
+                <div class="row g-4 mb-4">
+                    <div class="col-12 col-xl-7">
+                        <article class="ja-panel h-100">
+                            <div class="ja-panel-heading">
+                                <div>
+                                    <h3>事業利益を集約区分ごとに比較</h3>
+                                    <p>信用事業と共済事業は統計表では別区分ですが、JAの金融関連収支を把握するため本レポートでは「金融部門」として合算します。経済事業も農業関連事業と生活その他事業をまとめた区分です。</p>
+                                </div>
+                                <span class="ja-panel-icon"><i class="fas fa-balance-scale"></i></span>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table table-hover align-middle ja-comparison-table mb-0">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th>集約区分</th>
+                                            <th class="text-end">事業総利益</th>
+                                            <th class="text-end">事業管理費</th>
+                                            <th class="text-end">事業利益（検算値）<a class="ja-method-ref" href="#ja-method-business" data-ja-method-ref aria-label="事業利益の検算方法へ">*4</a></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for segment in report.comparison_rows %}
+                                            <tr>
+                                                <th scope="row">{{ segment.label }}</th>
+                                                <td class="text-end">{{ segment.business_gross_profit_oku|floatformat:1|intcomma }}</td>
+                                                <td class="text-end">{{ segment.business_management_expense_oku|floatformat:1|intcomma }}</td>
+                                                <td class="text-end {% if segment.is_loss %}ja-amount-negative{% else %}ja-amount-positive{% endif %}">
+                                                    <strong>{{ segment.business_profit_oku|floatformat:1|intcomma }}</strong>
+                                                </td>
+                                            </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                            <p class="ja-table-unit mb-0">金額は億円。金融部門（信用事業＋共済事業）と経済事業（農業関連事業＋生活その他事業）は本レポート上の集約区分です。</p>
+                        </article>
+                    </div>
+                    <div class="col-12 col-xl-5">
+                        <article class="ja-panel h-100">
+                            <div class="ja-panel-heading">
+                                <div>
+                                    <h3>事業総利益に占める金融部門（信用事業＋共済事業）の割合</h3>
+                                    <p>信用事業（貯金・貸出）と共済事業（保障）は統計表では別区分です。JAの金融関連収支をまとめて見るため本レポートでは合算し、総合農協全体の事業総利益に占める割合を示します。</p>
+                                </div>
+                                <span class="ja-panel-icon ja-panel-icon-secondary"><i class="fas fa-chart-pie"></i></span>
+                            </div>
+                            <div class="ja-share-heading">
+                                <span>金融部門（信用事業＋共済事業）</span>
+                                <strong>{{ report.financial_gross_profit_share_percent|floatformat:1 }}%</strong>
+                            </div>
+                            <div class="ja-share-track" role="img" aria-label="総合農協全体の事業総利益に占める金融部門（信用事業＋共済事業）の割合 {{ report.financial_gross_profit_share_percent|floatformat:1 }}パーセント">
+                                <span class="ja-share-fill" style="width: {{ report.financial_gross_profit_share_percent }}%;"></span>
+                            </div>
+                            <div class="ja-share-legend">
+                                <span>金融部門（信用事業＋共済事業） {{ report.financial.business_gross_profit_oku|floatformat:1|intcomma }}億円</span>
+                                <span>総合農協全体 {{ report.total.business_gross_profit_oku|floatformat:1|intcomma }}億円</span>
+                            </div>
+                            <aside class="ja-insight-note mt-4">
+                                <strong>利益額と構成比は別の指標です。</strong>
+                                <span>分子は金融部門（信用事業＋共済事業）の事業総利益、分母は総合農協全体の事業総利益です。事業利益や最終利益の構成比とは異なります。</span>
+                            </aside>
+                        </article>
+                    </div>
+                </div>
+
+                <aside class="ja-result-note">
+                    <i class="fas fa-lightbulb"></i>
+                    <div>
+                        <strong>金融部門（信用事業＋共済事業）の黒字と、経済事業・営農指導事業の損益を分けて確認できます。</strong>
+                        <span>2024年度の全国集計では、金融部門は {{ report.financial.business_profit_oku|floatformat:1|intcomma }}億円、経済事業は {{ report.economic.business_profit_oku|floatformat:1|intcomma }}億円、営農指導事業は {{ report.farm_guidance.business_profit_oku|floatformat:1|intcomma }}億円です。単年度の全国値から、個々のJAや将来の採算を断定することはできません。</span>
+                    </div>
+                </aside>
+
+                <article class="ja-panel ja-agriculture-analysis-panel mt-4" aria-labelledby="ja-agriculture-revenue-heading">
+                    <div class="ja-panel-heading">
+                        <div>
+                            <h3 id="ja-agriculture-revenue-heading">農業関連事業の収益額には「モノの取扱高」も含まれる</h3>
+                            <p>会計上の収益計上額と、JAに残る利益を分けて見ると、規模の見え方が変わります。</p>
+                        </div>
+                        <span class="ja-panel-icon ja-panel-icon-gold"><i class="fas fa-seedling"></i></span>
+                    </div>
+
+                    {% include "soil_analysis/ja_financial_structure/_profit_equations.html" with flow=report.agriculture_related_analysis.department flow_id="ja-agriculture-related" %}
+
+                    <div class="ja-agriculture-highlights" aria-label="農業関連事業の採算指標">
+                        <div>
+                            <span>農業関連事業の事業収益 ÷ 総合農協全体の事業収益</span>
+                            <strong>{{ report.agriculture_related_analysis.business_revenue_share_percent|floatformat:1 }}%</strong>
+                        </div>
+                        <div>
+                            <span>事業総利益率</span>
+                            <strong>{{ report.agriculture_related_analysis.business_gross_profit_margin_percent|floatformat:1 }}%</strong>
+                        </div>
+                        <div>
+                            <span>事業管理費 ÷ 事業総利益</span>
+                            <strong>{{ report.agriculture_related_analysis.management_expense_to_gross_profit_percent|floatformat:1 }}%</strong>
+                        </div>
+                    </div>
+
+                    <div class="table-responsive mt-4">
+                        <table class="table table-hover align-middle ja-comparison-table mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th scope="col">比較区分</th>
+                                    <th scope="col" class="text-end">事業収益</th>
+                                    <th scope="col" class="text-end">事業総利益</th>
+                                    <th scope="col" class="text-end">事業総利益率</th>
+                                    <th scope="col" class="text-end">事業利益</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for segment in report.agriculture_related_analysis.profitability_comparison_rows %}
+                                    <tr>
+                                        <th scope="row">{{ segment.label }}</th>
+                                        <td class="text-end">{{ segment.business_revenue_oku|floatformat:1|intcomma }}</td>
+                                        <td class="text-end">{{ segment.business_gross_profit_oku|floatformat:1|intcomma }}</td>
+                                        <td class="text-end">{{ segment.business_gross_profit_margin_percent|floatformat:1 }}%</td>
+                                        <td class="text-end {% if segment.is_loss %}ja-amount-negative{% else %}ja-amount-positive{% endif %}"><strong>{{ segment.business_profit_oku|floatformat:1|intcomma }}</strong></td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="ja-table-unit">金融部門（信用事業＋共済事業）はJAの金融関連収支をまとめるための集約区分です。部門ごとに事業収益の計上構造が異なるため、事業総利益率は各部門内の採算を見る参考値です。</p>
+
+                    <aside class="ja-insight-note ja-agriculture-explanation">
+                        <strong>農協会計では、購買品供給高・販売品販売高と、受託販売の受入販売手数料などが事業収益に含まれます。</strong>
+                        <span>購買品を仕入れて供給する取引や、農産物を買い取って販売する取引では、供給高・販売高と対応する原価がそれぞれ収益・費用に計上されます。一方、受託販売は受入販売手数料が収益になります。取扱量・取引形態・価格が事業収益額を左右するため、収益額は利益や農業の成長をそのまま表しません。農業関連事業は、事業総利益 {{ report.agriculture_related_analysis.department.business_gross_profit_oku|floatformat:1|intcomma }}億円から事業管理費 {{ report.agriculture_related_analysis.department.business_management_expense_oku|floatformat:1|intcomma }}億円を差し引き、{{ report.agriculture_related_analysis.department.business_profit_oku|floatformat:1|intcomma }}億円の赤字です。</span>
+                    </aside>
+                    <p class="ja-agriculture-context-note">農業者の減少・高齢化は進んでいます。一方、JAの取扱額は農業者数だけで決まらず、担い手への農地集約や販売単価の変化も影響します。この2024年度の損益表だけでは、数量・価格・経営体の集約がそれぞれどれだけ影響したかは分かりません。</p>
+                    <div class="ja-source-links ja-fund-source-links">
+                        <a href="https://laws.e-gov.go.jp/law/417M60000200027" target="_blank" rel="noopener noreferrer">農業協同組合法施行規則・事業収益の項目 <i class="fas fa-external-link-alt"></i></a>
+                        <a href="https://www.maff.go.jp/j/wpaper/w_maff/r7/r7_h/trend/part1/chap3/c3_2_00.html" target="_blank" rel="noopener noreferrer">農林水産白書・農業者と経営体の動向 <i class="fas fa-external-link-alt"></i></a>
+                        <a href="https://www.maff.go.jp/j/seisan/ryutu/engei/sisetsu/attach/pdf/index-102.pdf#page=10" target="_blank" rel="noopener noreferrer">農林水産省・農業生産資材価格の推移 <i class="fas fa-external-link-alt"></i></a>
+                    </div>
+                </article>
+            </section>
+
+            <section class="tab-pane fade" id="ja-departments" role="tabpanel" aria-labelledby="ja-departments-tab" tabindex="0">
+                <div class="ja-section-heading">
+                    <div>
+                        <p class="ja-section-kicker">02 / DEPARTMENT ACCOUNTS</p>
+                        <h2>統計表にある部門ごとの損益</h2>
+                        <p class="ja-section-description">金融部門と経済事業の小計を部門明細から積み上げ、営農指導事業を別枠にして全体合計へつなげます。</p>
+                    </div>
+                    <span class="ja-data-badge">単位：億円</span>
+                </div>
+
+                <article class="ja-panel ja-waterfall-panel mb-4">
+                    <div class="ja-panel-heading">
+                        <div>
+                            <h3>事業総利益から事業利益へ</h3>
+                            <p>事業総利益から事業管理費を差し引いた結果です。赤い点より左に終わる部門は赤字です。</p>
+                        </div>
+                        <span class="ja-panel-icon ja-panel-icon-gold"><i class="fas fa-chart-bar"></i></span>
+                    </div>
+                    <div class="ja-chart-legend" aria-label="グラフの凡例">
+                        <span><i class="ja-legend-swatch ja-legend-gross"></i>事業総利益</span>
+                        <span><i class="ja-legend-swatch ja-legend-expense"></i>事業管理費（差し引き）</span>
+                        <span><i class="ja-legend-dot"></i>事業利益</span>
+                    </div>
+                    <figure class="ja-chart-scroll mb-0" aria-labelledby="ja-waterfall-title ja-waterfall-caption">
+                        <svg class="ja-waterfall-chart" viewBox="0 0 980 {{ report.profit_waterfall.height }}" role="img" aria-labelledby="ja-waterfall-title ja-waterfall-description">
+                            <title id="ja-waterfall-title">部門別の事業総利益から事業利益までのウォーターフォール図</title>
+                            <desc id="ja-waterfall-description">2024年度の全国{{ report.metadata.cooperative_count }}組合について、事業総利益から事業管理費を差し引いた結果を部門別に示します。縦線の0より左にある事業利益は赤字です。</desc>
+                            {% for tick in report.profit_waterfall.ticks %}
+                                <line x1="{{ tick.x }}" y1="45" x2="{{ tick.x }}" y2="{{ report.profit_waterfall.height|add:'-48' }}" class="{% if tick.is_zero %}ja-chart-zero-line{% else %}ja-chart-grid-line{% endif %}" />
+                                <text x="{{ tick.x }}" y="33" text-anchor="middle" class="ja-chart-axis-label">{{ tick.label }}</text>
+                            {% endfor %}
+                            {% for row in report.profit_waterfall.rows %}
+                                <text x="12" y="{{ row.bar_y|add:'13' }}" class="ja-chart-row-label">{{ row.label }}</text>
+                                {% if row.key == 'credit' or row.key == 'mutual_aid' %}
+                                    <g aria-label="{{ row.label }}：{% if row.key == 'credit' %}銀行に相当{% else %}保険に相当{% endif %}">
+                                        <title>{% if row.key == 'credit' %}貯金・融資など銀行に相当する金融サービス{% else %}共済の仕組みに基づく、保険に相当する保障{% endif %}</title>
+                                        <rect x="82" y="{{ row.bar_y|add:'-1' }}" width="46" height="18" rx="9" class="ja-chart-term-badge" />
+                                        <text x="105" y="{{ row.bar_y|add:'12' }}" text-anchor="middle" class="ja-chart-term-badge-label">{% if row.key == 'credit' %}銀行{% else %}保険{% endif %}</text>
+                                    </g>
+                                {% endif %}
+                                <rect x="{{ row.gross_x }}" y="{{ row.bar_y }}" width="{{ row.gross_width }}" height="16" class="{% if row.gross_is_loss %}ja-waterfall-gross-loss{% else %}ja-waterfall-gross{% endif %}" rx="3" />
+                                <rect x="{{ row.expense_x }}" y="{{ row.bar_y }}" width="{{ row.expense_width }}" height="16" class="ja-waterfall-expense" rx="3" />
+                                <circle cx="{{ row.profit_x }}" cy="{{ row.bar_y|add:'8' }}" r="6" class="{% if row.is_loss %}ja-waterfall-profit-loss{% else %}ja-waterfall-profit{% endif %}" />
+                            {% endfor %}
+                        </svg>
+                    </figure>
+                    <p id="ja-waterfall-caption" class="ja-table-unit mb-0">単位：億円。横軸の0を基準に、事業総利益を加え、事業管理費を差し引いています。正確な金額は下表で確認できます。</p>
+                </article>
+
+                <article class="ja-panel ja-department-l-panel mb-4" data-ja-department-l-panel>
+                    <div class="ja-panel-heading">
+                        <div>
+                            <h3>部門の内訳から全体合計へ</h3>
+                            <p>信用事業＋共済事業を金融部門、農業関連事業＋生活その他事業を経済事業として小計します。営農指導事業は別枠です。</p>
+                        </div>
+                        <span class="ja-panel-icon ja-panel-icon-secondary"><i class="fas fa-stream"></i></span>
+                    </div>
+                    <p class="ja-department-l-explanation">指標を切り替えて、各部門と小計・全体合計を比べられます。事業収益は取扱高を含む規模で、儲けを示しません。事業利益は本業の部門利益で、最終利益ではありません。経常利益への計算は<a class="ja-method-ref" href="#ja-method-ordinary" data-ja-method-ref aria-label="経常利益の集計方法へ">*1</a>を参照してください。</p>
+                    <div class="ja-department-metric-controls" role="group" aria-label="表示する指標">
+                        <button class="btn btn-sm btn-outline-secondary active" type="button" aria-pressed="true" data-ja-metric-button data-ja-metric="business_profit" data-ja-metric-label="事業利益">事業利益</button>
+                        <button class="btn btn-sm btn-outline-secondary" type="button" aria-pressed="false" data-ja-metric-button data-ja-metric="business_revenue" data-ja-metric-label="事業収益">事業収益</button>
+                        <button class="btn btn-sm btn-outline-secondary" type="button" aria-pressed="false" data-ja-metric-button data-ja-metric="business_gross_profit" data-ja-metric-label="事業総利益">事業総利益</button>
+                    </div>
+                    <div class="ja-department-l-table-wrap">
+                        <table class="table align-middle ja-department-l-table mb-0" data-ja-department-l-table>
+                            <caption class="visually-hidden">部門明細、金融部門小計、経済事業小計、営農指導事業、総合農協全体の指標別集計</caption>
+                            <thead>
+                                <tr>
+                                    <th scope="col">部門・集計区分</th>
+                                    <th scope="col" class="text-end"><span data-ja-selected-metric>事業利益</span>（億円）</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for row in report.department_l_table_rows %}
+                                    <tr class="ja-department-l-row ja-department-l-row-{{ row.kind }}" data-ja-row-key="{{ row.key }}">
+                                        <th scope="row">
+                                            {% if row.kind == 'detail' %}<span class="ja-department-l-tree" aria-hidden="true">└</span>{% endif %}
+                                            <span class="ja-department-l-label">
+                                                {{ row.label }}
+                                                {% if row.key == 'credit' %}<span class="ja-department-term-badge" title="貯金・融資など銀行に相当する金融サービス">銀行</span>{% elif row.key == 'mutual_aid' %}<span class="ja-department-term-badge" title="共済の仕組みに基づく、保険に相当する保障">保険</span>{% endif %}
+                                            </span>
+                                            {% if row.scope_label %}<small class="ja-department-l-scope">{{ row.scope_label }}</small>{% endif %}
+                                        </th>
+                                        <td class="text-end">
+                                            <span class="ja-department-l-metric{% if row.metrics.business_profit.is_loss %} ja-amount-negative{% endif %}" data-ja-metric-value="business_profit">{{ row.metrics.business_profit.value|floatformat:1|intcomma }}</span>
+                                            <span class="ja-department-l-metric{% if row.metrics.business_revenue.is_loss %} ja-amount-negative{% endif %}" data-ja-metric-value="business_revenue" hidden>{{ row.metrics.business_revenue.value|floatformat:1|intcomma }}</span>
+                                            <span class="ja-department-l-metric{% if row.metrics.business_gross_profit.is_loss %} ja-amount-negative{% endif %}" data-ja-metric-value="business_gross_profit" hidden>{{ row.metrics.business_gross_profit.value|floatformat:1|intcomma }}</span>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="ja-table-unit mb-0">金額は億円です。事業利益は統計表記載値を表示しています。千円単位から億円小数1桁に丸めるため、表示行を足した値と公表された全体合計に0.1億円程度の差が出る場合があります。</p>
+                </article>
+
+                <article class="ja-panel mb-4">
+                    <div class="table-responsive ja-department-table-responsive">
+                        <table class="table table-hover align-middle ja-department-table mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th scope="col">部門</th>
+                                    <th scope="col" class="text-end">事業収益</th>
+                                    <th scope="col" class="text-end">事業費用</th>
+                                    <th scope="col" class="text-end">事業総利益</th>
+                                    <th scope="col" class="text-end">事業管理費</th>
+                                    <th scope="col" class="text-end">検算値<br>事業総利益 − 事業管理費</th>
+                                    <th scope="col" class="text-center ja-reconcile-header">照合</th>
+                                    <th scope="col" class="text-end">統計表記載の<br>事業利益</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for department in report.department_rows %}
+                                    <tr>
+                                        <th scope="row"><span class="ja-department-label">{{ department.label }}{% if department.key == 'credit' %}<span class="ja-department-term-badge" title="貯金・融資など銀行に相当する金融サービス">銀行</span>{% elif department.key == 'mutual_aid' %}<span class="ja-department-term-badge" title="共済の仕組みに基づく、保険に相当する保障">保険</span>{% endif %}</span></th>
+                                        <td class="text-end" data-label="事業収益">{{ department.business_revenue_oku|floatformat:1|intcomma }}</td>
+                                        <td class="text-end" data-label="事業費用">{{ department.business_expense_oku|floatformat:1|intcomma }}</td>
+                                        <td class="text-end" data-label="事業総利益">{{ department.business_gross_profit_oku|floatformat:1|intcomma }}</td>
+                                        <td class="text-end" data-label="事業管理費">{{ department.business_management_expense_oku|floatformat:1|intcomma }}</td>
+                                        <td class="text-end {% if department.is_loss %}ja-amount-negative{% else %}ja-amount-positive{% endif %}" data-label="検算値（事業総利益 − 事業管理費）">
+                                            <strong>{{ department.business_profit_oku|floatformat:1|intcomma }}</strong>
+                                        </td>
+                                        <td class="text-center ja-reconcile-sign" data-label="照合">
+                                            {% if department.display_values_match %}<span aria-label="表示桁で一致">＝</span>{% else %}<span aria-label="表示桁で不一致">≠</span>{% endif %}
+                                        </td>
+                                        <td class="text-end {% if department.is_reported_loss %}ja-amount-negative{% else %}ja-amount-positive{% endif %}" data-label="統計表記載の事業利益"><strong>{{ department.reported_business_profit_oku|floatformat:1|intcomma }}</strong></td>
+                                    </tr>
+                                {% endfor %}
+                                <tr class="ja-total-row">
+                                    <th scope="row">総合農協全体</th>
+                                    <td class="text-end" data-label="事業収益">{{ report.total.business_revenue_oku|floatformat:1|intcomma }}</td>
+                                    <td class="text-end" data-label="事業費用">{{ report.total.business_expense_oku|floatformat:1|intcomma }}</td>
+                                    <td class="text-end" data-label="事業総利益">{{ report.total.business_gross_profit_oku|floatformat:1|intcomma }}</td>
+                                    <td class="text-end" data-label="事業管理費">{{ report.total.business_management_expense_oku|floatformat:1|intcomma }}</td>
+                                    <td class="text-end {% if report.total.is_loss %}ja-amount-negative{% else %}ja-amount-positive{% endif %}" data-label="検算値（事業総利益 − 事業管理費）"><strong>{{ report.total.business_profit_oku|floatformat:1|intcomma }}</strong></td>
+                                    <td class="text-center ja-reconcile-sign" data-label="照合">
+                                        {% if report.total.display_values_match %}<span aria-label="表示桁で一致">＝</span>{% else %}<span aria-label="表示桁で不一致">≠</span>{% endif %}
+                                    </td>
+                                    <td class="text-end {% if report.total.is_reported_loss %}ja-amount-negative{% else %}ja-amount-positive{% endif %}" data-label="統計表記載の事業利益"><strong>{{ report.total.reported_business_profit_oku|floatformat:1|intcomma }}</strong></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="ja-table-unit mb-0">金額は億円。「事業総利益 − 事業管理費」で事業利益を検算しています。＝は検算値と統計表記載値が億円小数1桁で一致する印です。千円単位の端数処理により、小数1桁より細かい桁では差が残る場合があります。</p>
+                </article>
+
+                <article class="ja-panel mb-4">
+                    <div class="ja-panel-heading">
+                        <div>
+                            <h3>事業利益から経常利益まで<a class="ja-method-ref" href="#ja-method-ordinary" data-ja-method-ref aria-label="経常利益の集計方法へ">*1</a></h3>
+                            <p>事業利益に事業外収益を加え、事業外費用を差し引きます。表の経常利益はe-Stat記載値です。</p>
+                        </div>
+                        <span class="ja-panel-icon ja-panel-icon-secondary"><i class="fas fa-calculator"></i></span>
+                    </div>
+                    <div class="table-responsive ja-ordinary-table-responsive">
+                        <table class="table table-hover align-middle ja-ordinary-table mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th scope="col">部門</th>
+                                    <th scope="col" class="text-end">事業利益⑧</th>
+                                    <th scope="col" class="text-end">事業外収益⑨</th>
+                                    <th scope="col" class="text-end">事業外費用⑪</th>
+                                    <th scope="col" class="text-end">検算値<br>⑧＋⑨−⑪</th>
+                                    <th scope="col" class="text-center ja-reconcile-header">照合</th>
+                                    <th scope="col" class="text-end">経常利益⑬<br>統計表記載値</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for department in report.department_rows %}
+                                    <tr>
+                                        <th scope="row"><span class="ja-department-label">{{ department.label }}{% if department.key == 'credit' %}<span class="ja-department-term-badge" title="貯金・融資など銀行に相当する金融サービス">銀行</span>{% elif department.key == 'mutual_aid' %}<span class="ja-department-term-badge" title="共済の仕組みに基づく、保険に相当する保障">保険</span>{% endif %}</span></th>
+                                        <td class="text-end {% if department.is_reported_loss %}ja-amount-negative{% else %}ja-amount-positive{% endif %}" data-label="事業利益⑧">{{ department.reported_business_profit_oku|floatformat:1|intcomma }}</td>
+                                        <td class="text-end" data-label="事業外収益⑨">{{ department.business_outside_income_oku|floatformat:1|intcomma }}</td>
+                                        <td class="text-end" data-label="事業外費用⑪">{{ department.business_outside_expense_oku|floatformat:1|intcomma }}</td>
+                                        <td class="text-end {% if department.is_calculated_ordinary_loss %}ja-amount-negative{% else %}ja-amount-positive{% endif %}" data-label="検算値（⑧＋⑨−⑪）"><strong>{{ department.calculated_ordinary_profit_oku|floatformat:1|intcomma }}</strong></td>
+                                        <td class="text-center ja-reconcile-sign" data-label="照合">
+                                            {% if department.ordinary_profit_display_values_match %}<span aria-label="表示桁で一致">＝</span>{% else %}<span aria-label="表示桁で不一致">≠</span>{% endif %}
+                                        </td>
+                                        <td class="text-end {% if department.is_reported_ordinary_loss %}ja-amount-negative{% else %}ja-amount-positive{% endif %}" data-label="経常利益⑬（統計表記載値）"><strong>{{ department.reported_ordinary_profit_oku|floatformat:1|intcomma }}</strong></td>
+                                    </tr>
+                                {% endfor %}
+                                <tr class="ja-total-row">
+                                    <th scope="row">総合農協全体</th>
+                                    <td class="text-end {% if report.total.is_reported_loss %}ja-amount-negative{% else %}ja-amount-positive{% endif %}" data-label="事業利益⑧">{{ report.total.reported_business_profit_oku|floatformat:1|intcomma }}</td>
+                                    <td class="text-end" data-label="事業外収益⑨">{{ report.total.business_outside_income_oku|floatformat:1|intcomma }}</td>
+                                    <td class="text-end" data-label="事業外費用⑪">{{ report.total.business_outside_expense_oku|floatformat:1|intcomma }}</td>
+                                    <td class="text-end {% if report.total.is_calculated_ordinary_loss %}ja-amount-negative{% else %}ja-amount-positive{% endif %}" data-label="検算値（⑧＋⑨−⑪）"><strong>{{ report.total.calculated_ordinary_profit_oku|floatformat:1|intcomma }}</strong></td>
+                                    <td class="text-center ja-reconcile-sign" data-label="照合">
+                                        {% if report.total.ordinary_profit_display_values_match %}<span aria-label="表示桁で一致">＝</span>{% else %}<span aria-label="表示桁で不一致">≠</span>{% endif %}
+                                    </td>
+                                    <td class="text-end {% if report.total.is_reported_ordinary_loss %}ja-amount-negative{% else %}ja-amount-positive{% endif %}" data-label="経常利益⑬（統計表記載値）"><strong>{{ report.total.reported_ordinary_profit_oku|floatformat:1|intcomma }}</strong></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="ja-table-unit mb-0">金額は億円。統計表の式「事業利益⑧＋事業外収益⑨−事業外費用⑪」で経常利益を検算しています。＝は億円小数1桁で一致する印です。</p>
+                </article>
+
+                <article class="ja-panel ja-history-panel mb-4">
+                    <div class="ja-panel-heading">
+                        <div>
+                            <h3>事業利益は伸びているか<a class="ja-method-ref" href="#ja-method-history" data-ja-method-ref aria-label="年度比較の集計方法へ">*5</a></h3>
+                            <p>全国合計の部門別事業利益を、2014年度・2023年度・2024年度で比較します。</p>
+                        </div>
+                        <span class="ja-panel-icon ja-panel-icon-secondary"><i class="fas fa-chart-line"></i></span>
+                    </div>
+                    <div class="ja-history-summary">
+                        <div>
+                            <span>総合農協全体の事業利益</span>
+                            <strong>{{ report.total.reported_business_profit_oku|floatformat:1|intcomma }}億円</strong>
+                            <small>前年比 {{ report.profit_history.annual_change_percent|floatformat:1 }}% ／ 2014年度比 {{ report.profit_history.decade_change_percent|floatformat:1 }}%</small>
+                        </div>
+                        <div>
+                            <span>1組合あたり事業利益の単純平均（2014年度 → 2023年度 → 2024年度）</span>
+                            <strong>{{ report.profit_history.average_2014_oku|floatformat:2 }} → {{ report.profit_history.average_2023_oku|floatformat:2 }} → {{ report.profit_history.average_2024_oku|floatformat:2 }}億円</strong>
+                            <small>2014年度比 {{ report.profit_history.average_decade_change_percent|floatformat:1 }}%（2023年度比 {{ report.profit_history.average_annual_change_percent|floatformat:1 }}%）</small>
+                        </div>
+                    </div>
+                    <div class="ja-history-legend" aria-label="年度と集計組合数">
+                        {% for year in report.profit_history.years %}
+                            <span><i class="ja-history-swatch ja-history-swatch-{{ year.year }}"></i>{{ year.label }}（{{ year.cooperative_count|intcomma }}組合）</span>
+                        {% endfor %}
+                    </div>
+                    <figure class="ja-chart-scroll mb-0" aria-labelledby="ja-history-title ja-history-caption">
+                        <svg class="ja-history-chart" viewBox="0 0 1000 {{ report.profit_history.height }}" role="img" aria-labelledby="ja-history-title ja-history-description">
+                            <title id="ja-history-title">全国総合農協の年度別部門別事業利益</title>
+                            <desc id="ja-history-description">総合農協全体と各部門の事業利益を2014年度、2023年度、2024年度で比較します。0より左の棒は赤字、横棒の長さは億円単位の額を表します。</desc>
+                            {% for tick in report.profit_history.axis_ticks %}
+                                <line x1="{{ tick.x }}" y1="38" x2="{{ tick.x }}" y2="{{ report.profit_history.height|add:'-20' }}" class="{% if tick.is_zero %}ja-chart-zero-line{% else %}ja-chart-grid-line{% endif %}" />
+                                <text x="{{ tick.x }}" y="27" text-anchor="middle" class="ja-chart-axis-label">{{ tick.label }}</text>
+                            {% endfor %}
+                            {% for row in report.profit_history.chart_rows %}
+                                <text x="12" y="{{ row.label_y }}" class="ja-chart-row-label{% if row.is_total %} ja-chart-row-label-total{% endif %}">{{ row.label }}</text>
+                                {% if row.key == 'credit' or row.key == 'mutual_aid' %}
+                                    <g aria-label="{{ row.label }}：{% if row.key == 'credit' %}銀行に相当{% else %}保険に相当{% endif %}">
+                                        <title>{% if row.key == 'credit' %}貯金・融資など銀行に相当する金融サービス{% else %}共済の仕組みに基づく、保険に相当する保障{% endif %}</title>
+                                        <rect x="82" y="{{ row.label_y|add:'-13' }}" width="46" height="18" rx="9" class="ja-chart-term-badge" />
+                                        <text x="105" y="{{ row.label_y }}" text-anchor="middle" class="ja-chart-term-badge-label">{% if row.key == 'credit' %}銀行{% else %}保険{% endif %}</text>
+                                    </g>
+                                {% endif %}
+                                {% for value in row.values %}
+                                    <rect x="{{ value.bar_x }}" y="{{ value.bar_y }}" width="{{ value.bar_width }}" height="9" class="ja-history-bar ja-history-bar-{{ value.year }}{% if value.is_loss %} ja-history-bar-loss{% endif %}" rx="2" />
+                                    <text x="{{ value.label_x }}" y="{{ value.bar_y|add:'8' }}" text-anchor="{{ value.label_anchor }}" class="ja-history-value{% if value.is_loss %} ja-history-value-loss{% endif %}">
+                                        {% if value.display_precision == 0 %}{{ value.value_oku|floatformat:0|intcomma }}{% else %}{{ value.value_oku|floatformat:1|intcomma }}{% endif %}
+                                    </text>
+                                {% endfor %}
+                            {% endfor %}
+                        </svg>
+                    </figure>
+                    <div class="table-responsive ja-history-table-wrap">
+                        <table class="table table-sm align-middle ja-history-table mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th scope="col">部門</th>
+                                    {% for year in report.profit_history.years %}<th scope="col" class="text-end">{{ year.label }}</th>{% endfor %}
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for row in report.profit_history.table_rows %}
+                                    <tr{% if row.is_total %} class="ja-total-row"{% endif %}>
+                                        <th scope="row"><span class="ja-department-label">{{ row.label }}{% if row.key == 'credit' %}<span class="ja-department-term-badge" title="貯金・融資など銀行に相当する金融サービス">銀行</span>{% elif row.key == 'mutual_aid' %}<span class="ja-department-term-badge" title="共済の仕組みに基づく、保険に相当する保障">保険</span>{% endif %}</span></th>
+                                        {% for value in row.values %}
+                                            <td class="text-end {% if value.is_loss %}ja-amount-negative{% else %}ja-amount-positive{% endif %}">
+                                                {% if value.display_precision == 0 %}{{ value.value_oku|floatformat:0|intcomma }}{% else %}{{ value.value_oku|floatformat:1|intcomma }}{% endif %}
+                                            </td>
+                                        {% endfor %}
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    <p id="ja-history-caption" class="ja-table-unit">単位：億円。金額は名目値で、物価変動は調整していません。2014年度・2024年度は千円単位の公表値を小数1桁、2023年度は公表資料の億円単位（整数）で表示しています。1組合あたりは全国合計を組合数で割った単純平均で、典型的なJAの値ではありません。</p>
+                    <div class="ja-source-links ja-history-source-links">
+                        <a href="{{ report.profit_history.metadata.historical_source_url }}" target="_blank" rel="noopener noreferrer">e-Stat 2014年度 部門別損益計算書 <i class="fas fa-external-link-alt"></i></a>
+                        <a href="{{ report.profit_history.metadata.recent_source_url }}" target="_blank" rel="noopener noreferrer">農林水産省 2023・2024年度調査結果 <i class="fas fa-external-link-alt"></i></a>
+                    </div>
+                </article>
+
+                <aside class="ja-scope-note">
+                    <i class="fas fa-info-circle"></i>
+                    <div>
+                        <strong>経済事業の集約範囲</strong>
+                        <span>統計表では農業関連事業と生活その他事業が別区分です。本レポートでは両方を経済事業として合算し、購買・販売など農業関連の損益と、生活その他の損益を詳細表で確認できる形にしています。</span>
+                    </div>
+                </aside>
+            </section>
+
+            <section class="tab-pane fade" id="ja-funding" role="tabpanel" aria-labelledby="ja-funding-tab" tabindex="0">
+                <div class="ja-section-heading">
+                    <div>
+                        <p class="ja-section-kicker">03 / FUNDING STRUCTURE</p>
+                        <h2>JAバンク系統とMUFGを2つの指標で比較</h2>
+                        <p class="ja-section-description">個人預貯金のシェアと総資産をそれぞれ比べます。JA側はJAバンク系統の範囲です。</p>
+                    </div>
+                    <span class="ja-data-badge ja-data-badge-muted">JAバンク系統 vs MUFG<a class="ja-method-ref" href="#ja-method-financial" data-ja-method-ref aria-label="JAバンク系統と信用事業の範囲へ">*2</a></span>
+                </div>
+
+                <aside class="ja-scope-note mb-4" aria-label="資金規模の読み方">
+                    <i class="fas fa-info-circle"></i>
+                    <div>
+                        <strong>ここで比べるのは、JAバンク系統とMUFGです。</strong>
+                        <span>JA側はJA・JA信連・農林中金からなるJAバンク系統で、JA共済連などは含みません。個人預貯金シェアではSMBC・みずほも参考表示し、総資産はメガバンクの代表例としてMUFGと比べます。JAグループ全体の連結資産を示す比較ではありません。</span>
+                    </div>
+                </aside>
+
+                <section class="row g-4 mb-4" aria-label="個人預貯金シェアと総資産の比較">
+                    <div class="col-12 col-xl-6">
+                        <article class="ja-panel h-100">
+                            <div class="ja-panel-heading">
+                                <div>
+                                    <h3>① 国内個人預貯金シェア<a class="ja-method-ref" href="#ja-method-deposit-share" data-ja-method-ref aria-label="個人預貯金シェアの比較条件へ">*6</a></h3>
+                                    <p>{{ report.fund_structure.personal_deposit_share.period }} / 個人預貯金合計 {{ report.fund_structure.personal_deposit_share.total_trillion_yen|floatformat:0|intcomma }}兆円 / 棒の全幅＝10%</p>
+                                </div>
+                                <span class="ja-panel-icon ja-panel-icon-secondary"><i class="fas fa-users"></i></span>
+                            </div>
+                            <ol class="ja-fund-chart" aria-label="国内個人預貯金シェアの比較">
+                                {% for institution in report.fund_structure.personal_deposit_share.comparison_rows %}
+                                    <li class="ja-fund-chart-row ja-fund-share-row{% if institution.key == 'ja_bank' %} ja-fund-chart-row-ja{% endif %}">
+                                        <span class="ja-fund-chart-label">{{ institution.label }}</span>
+                                        <div class="ja-fund-bar-track" aria-hidden="true">
+                                            <span class="ja-fund-bar-fill" style="width: {{ institution.bar_width_percent }}%"></span>
+                                        </div>
+                                        <strong class="ja-fund-chart-value">{{ institution.share_percent|floatformat:1 }}%</strong>
+                                    </li>
+                                {% endfor %}
+                            </ol>
+                            <p class="ja-table-unit">農林中央金庫が日銀資料・各金融機関の決算資料をもとに作成。JAバンク・銀行・信金は個人預貯金、ゆうちょ銀行は全貯金額が対象です。</p>
+                            <aside class="ja-insight-note ja-fund-insight">
+                                <strong>個人預貯金の残高シェアでは、JAバンクがMUFGを上回っています。</strong>
+                                <span>2015年9月末は
+                                    {% for institution in report.fund_structure.historical_personal_deposit_share.comparison_rows %}
+                                        {{ institution.label }} {{ institution.share_percent|floatformat:1 }}%{% if not forloop.last %}、{% endif %}
+                                    {% endfor %}
+                                    （JAが{{ report.fund_structure.historical_personal_deposit_share.ja_mufg_difference_percentage_points|floatformat:1 }}ポイント上）でした。2026年3月末もJAバンク {{ report.fund_structure.personal_deposit_share.ja_share_percent|floatformat:1 }}%、MUFG {{ report.fund_structure.personal_deposit_share.mufg_share_percent|floatformat:1 }}%で、差は{{ report.fund_structure.personal_deposit_share.ja_mufg_difference_percentage_points|floatformat:1 }}ポイントです。残高シェアの比較であり、利用者数や一人ひとりとの取引の深さを示す数字ではありません。</span>
+                            </aside>
+                            <p class="ja-fund-scope-note">この比較は、2016年3月末のJAバンク資金フローと同じ過去資料に掲載されています。「メガバンク並み」という表現は、総資産全体より、個人預金の獲得力や系統で集めた資金規模を指していた可能性があります。</p>
+                            <div class="ja-source-links ja-fund-source-links">
+                                <a href="{{ report.fund_structure.personal_deposit_share.source_url }}" target="_blank" rel="noopener noreferrer">農林中央金庫の比較資料 <i class="fas fa-external-link-alt"></i></a>
+                                <a href="{{ report.fund_structure.historical_personal_deposit_share.source_url }}" target="_blank" rel="noopener noreferrer">2015年9月末・2016年3月末の過去資料 <i class="fas fa-external-link-alt"></i></a>
+                            </div>
+                        </article>
+                    </div>
+                    <div class="col-12 col-xl-6">
+                        <article class="ja-panel h-100">
+                            <div class="ja-panel-heading">
+                                <div>
+                                    <h3>② 総資産の規模<a class="ja-method-ref" href="#ja-method-assets" data-ja-method-ref aria-label="総資産比較の集計方法へ">*7</a></h3>
+                                    <p>{{ report.fund_structure.asset_scale_comparison.period }} / JAバンク系統はMUFGの{{ report.fund_structure.asset_scale_comparison.ja_share_of_mufg_percent|floatformat:1 }}%</p>
+                                </div>
+                                <span class="ja-panel-icon"><i class="fas fa-chart-bar"></i></span>
+                            </div>
+                            <ol class="ja-fund-chart" aria-label="JAバンクとMUFGの総資産比較">
+                                {% for institution in report.fund_structure.asset_scale_comparison.comparison_rows %}
+                                    <li class="ja-fund-chart-row ja-asset-chart-row{% if institution.key == 'ja_bank' %} ja-fund-chart-row-ja{% endif %}">
+                                        <span class="ja-fund-chart-label">{{ institution.label }}</span>
+                                        <div class="ja-fund-bar-track" aria-hidden="true">
+                                            <span class="ja-fund-bar-fill" style="width: {{ institution.bar_width_percent }}%"></span>
+                                        </div>
+                                        <strong class="ja-fund-chart-value">{{ institution.amount_trillion_yen|floatformat:1|intcomma }}兆円</strong>
+                                    </li>
+                                {% endfor %}
+                            </ol>
+                            <aside class="ja-insight-note ja-fund-insight">
+                                <strong>JAバンク系統の総資産はMUFG連結総資産の約{{ report.fund_structure.asset_scale_comparison.ja_share_of_mufg_percent|floatformat:1 }}%です。</strong>
+                                <span>JA側はJA・JA信連・農林中金の間で移した資金を調整した系統合算値、MUFG側は連結総資産です。どちらも組織全体の総資産規模を比べています。</span>
+                            </aside>
+                            <div class="ja-source-links ja-fund-source-links">
+                                {% for institution in report.fund_structure.asset_scale_comparison.comparison_rows %}
+                                    <a href="{{ institution.source_url }}" target="_blank" rel="noopener noreferrer">{{ institution.label }}の出典 <i class="fas fa-external-link-alt"></i></a>
+                                {% endfor %}
+                            </div>
+                        </article>
+                    </div>
+                </section>
+
+                <article class="ja-panel mb-4" aria-labelledby="ja-network-flow-heading">
+                    <div class="ja-panel-heading">
+                        <div>
+                            <h3 id="ja-network-flow-heading">144兆円は、どう数えているのか<a class="ja-method-ref" href="#ja-method-network" data-ja-method-ref aria-label="系統内の資金移動の集計方法へ">*8</a></h3>
+                            <p>上の総資産比較に使ったJAバンク系統の金額を、各組織の資産額と組織間の預け入れ額に分けて示します。</p>
+                        </div>
+                        <span class="ja-panel-icon ja-panel-icon-gold"><i class="fas fa-project-diagram"></i></span>
+                    </div>
+                    <div class="ja-network-origin-note" aria-label="組合員・地域利用者からJAへの貯金">
+                        <span class="ja-network-origin-label">預け入れる側</span>
+                        <strong>組合員・地域利用者など</strong>
+                        <span aria-hidden="true">→</span>
+                        <span>JAの貯金残高 {{ report.fund_structure.network_flow.ja_deposit_balance_trillion_yen|floatformat:0 }}兆円</span>
+                    </div>
+                    <p class="ja-network-origin-explanation">JAは個人ではなく農業協同組合です。106兆円は組合員・地域利用者などから預かった貯金残高で、JAが新しく生み出した資金ではありません。会計上はJAが預金者に返す義務を負う貯金ですが、貸出や系統内への預け入れを支える原資になります。</p>
+                    <p class="ja-network-diagram-intro">3組織の関係は「運用資産 − 次の段階への預け金 ＝ 預け金等控除後」の筆算で示します。控除後の額を合算した144兆円が、MUFGとの比較に使うJAバンク系統の総資産です。</p>
+                    <figure class="ja-network-stage-grid" aria-label="JA、JA信連、農林中央金庫それぞれの運用資産から系統内預け金を差し引く計算">
+                        {% for stage in report.fund_structure.network_flow.stages %}
+                            <article class="ja-network-stage ja-network-stage-{{ stage.key }}">
+                                <div class="ja-network-stage-heading">
+                                    <div class="ja-network-stage-identity">
+                                        <span>{{ stage.stage }}</span>
+                                        <strong>{% if stage.key == 'norinchukin' %}農林中金{% else %}{{ stage.label }}{% endif %}</strong>
+                                        {% if stage.full_name or stage.key == 'norinchukin' %}
+                                            <small class="ja-network-stage-full-name">{% if stage.full_name %}{{ stage.full_name }}{% else %}{{ stage.label }}{% endif %}{% if stage.key == 'ja' %}（各JAの合算）{% elif stage.organization_count_label %}（{{ stage.organization_count_label }}）{% endif %}</small>
+                                        {% endif %}
+                                        <span class="ja-network-stage-counterparty">主な相手：{{ stage.main_counterparty }}</span>
+                                        <p class="ja-network-stage-role">{{ stage.role_summary }}</p>
+                                    </div>
+                                </div>
+                                <div class="ja-network-stage-calculation" aria-label="{{ stage.label }}の運用資産と預け金等控除後の計算">
+                                    <div class="ja-network-stage-calculation-row ja-network-stage-calculation-base">
+                                        <span>運用資産</span>
+                                        <strong>{{ stage.operating_assets_trillion_yen|floatformat:0 }}兆円</strong>
+                                    </div>
+                                    <div class="ja-network-stage-deductions">
+                                        {% if stage.outgoing_transfers %}
+                                            {% for transfer in stage.outgoing_transfers %}
+                                                <div class="ja-network-stage-calculation-row ja-network-stage-deduction">
+                                                    <span>{{ transfer.to }}への預け金</span>
+                                                    <strong>−{{ transfer.amount_trillion_yen|floatformat:0 }}兆円</strong>
+                                                </div>
+                                            {% endfor %}
+                                            {% if stage.outgoing_transfers|length < 2 %}
+                                                <div class="ja-network-stage-calculation-row ja-network-stage-deduction ja-network-stage-deduction-empty" aria-hidden="true"></div>
+                                            {% endif %}
+                                        {% else %}
+                                            <div class="ja-network-stage-calculation-row ja-network-stage-deduction">
+                                                <span>系統内預け金の控除</span>
+                                                <strong>なし</strong>
+                                            </div>
+                                            <div class="ja-network-stage-calculation-row ja-network-stage-deduction ja-network-stage-deduction-empty" aria-hidden="true"></div>
+                                        {% endif %}
+                                    </div>
+                                    <div class="ja-network-stage-calculation-row ja-network-stage-result">
+                                        <span>＝ 預け金等控除後</span>
+                                        <strong>{{ stage.assets_after_internal_deposits_trillion_yen|floatformat:0 }}兆円</strong>
+                                    </div>
+                                </div>
+                            </article>
+                        {% endfor %}
+                    </figure>
+                    <aside class="ja-network-recipient-note" aria-label="農林中央金庫が受け入れる預け金">
+                        <strong>農林中金が受け入れる預け金（負債側）</strong>
+                        <span>{{ report.fund_structure.network_flow.transfers.1.amount_trillion_yen|floatformat:0 }}兆円（JAから直接）</span>
+                        <b aria-hidden="true">+</b>
+                        <span>{{ report.fund_structure.network_flow.transfers.2.amount_trillion_yen|floatformat:0 }}兆円（JA信連から）</span>
+                        <b aria-hidden="true">=</b>
+                        <strong>{{ report.fund_structure.network_flow.transfers.1.amount_trillion_yen|add:report.fund_structure.network_flow.transfers.2.amount_trillion_yen|floatformat:0 }}兆円</strong>
+                        <p>この47兆円は農林中金の資金調達側に計上される預け金です。農林中金の80兆円は資産側の総額なので、47兆円を80兆円に足しません。</p>
+                    </aside>
+                    <div class="ja-network-total" aria-label="各組織の預け金等控除後の合計">
+                        <div class="ja-network-total-heading">
+                            <span>組織ごとの金額を横に合算して検算</span>
+                            <small>式は左から JA・JA信連・農林中央金庫の順</small>
+                        </div>
+                        <div class="ja-network-total-row">
+                            <strong>運用資産の合計（預け金を含む）</strong>
+                            <div class="ja-network-total-equation">
+                                {% for stage in report.fund_structure.network_flow.stages %}
+                                    <span>{{ stage.operating_assets_trillion_yen|floatformat:0 }}兆円</span>
+                                    {% if not forloop.last %}<b aria-hidden="true">+</b>{% endif %}
+                                {% endfor %}
+                                <b aria-hidden="true">=</b>
+                                <strong>{{ report.fund_structure.network_flow.gross_operating_assets_trillion_yen|floatformat:0 }}兆円</strong>
+                            </div>
+                        </div>
+                        <div class="ja-network-total-row ja-network-total-row-result">
+                            <strong>預け金等控除後（比較に使用）</strong>
+                            <div class="ja-network-total-equation">
+                                {% for stage in report.fund_structure.network_flow.stages %}
+                                    <span>{{ stage.assets_after_internal_deposits_trillion_yen|floatformat:0 }}兆円</span>
+                                    {% if not forloop.last %}<b aria-hidden="true">+</b>{% endif %}
+                                {% endfor %}
+                                <b aria-hidden="true">=</b>
+                                <strong>{{ report.fund_structure.network_flow.assets_after_internal_deposits_trillion_yen|floatformat:0 }}兆円</strong>
+                            </div>
+                        </div>
+                        <p>検算：運用資産 {{ report.fund_structure.network_flow.gross_operating_assets_trillion_yen|floatformat:0 }}兆円 − 系統内預け金 {{ report.fund_structure.network_flow.internal_deposits_trillion_yen|floatformat:0 }}兆円 ＝ {{ report.fund_structure.network_flow.combined_assets_trillion_yen|floatformat:0 }}兆円</p>
+                    </div>
+                    <p class="ja-network-explanation">13兆円と34兆円は農林中金に預けられ、農林中金の資金調達側に含まれます。一方、資産側では預けたJA・JA信連の資産にも残るため、系統全体を合算すると重複します。各組織の運用資産から外向けの預け金を引くことで、その重複を取り除きます。</p>
+                    <div class="ja-source-links ja-fund-source-links">
+                        <a href="{{ report.fund_structure.network_flow.source_url }}" target="_blank" rel="noopener noreferrer">農林中央金庫 JAバンク事業基盤資料 <i class="fas fa-external-link-alt"></i></a>
+                        <a href="{{ report.fund_structure.network_flow.organization_source_url }}" target="_blank" rel="noopener noreferrer">JA信連の役割・組織数（農林中央金庫） <i class="fas fa-external-link-alt"></i></a>
+                        <a href="{{ report.fund_structure.network_flow.role_source_url }}" target="_blank" rel="noopener noreferrer">JA・信連・農林中金の役割（JAグループ） <i class="fas fa-external-link-alt"></i></a>
+                    </div>
+                </article>
+
+                <section class="row g-4 mb-4" aria-label="総資産比較に加算しない運用資産">
+                    <div class="col-12">
+                        <article class="ja-panel">
+                            <div class="ja-panel-heading">
+                                <div>
+                                    <h3>別の数字を、JAバンク系統の総資産に足さない<a class="ja-method-ref" href="#ja-method-investment-assets" data-ja-method-ref aria-label="運用資産と総資産の違いへ">*9</a></h3>
+                                    <p>{{ report.fund_structure.metadata.market_asset_period }}時点 / 個別の運用資産額を、総資産144兆円や425.7兆円に別途加算しません。</p>
+                                </div>
+                                <span class="ja-panel-icon ja-panel-icon-secondary"><i class="fas fa-globe-asia"></i></span>
+                            </div>
+                            <div class="ja-investment-scope-list">
+                                {% for source in report.fund_structure.investment_assets.sources %}
+                                    <article class="ja-investment-scope-item">
+                                        <strong class="ja-investment-value">{{ source.amount_trillion_yen|floatformat:1|intcomma }}兆円</strong>
+                                        <div>
+                                            <h4>{{ source.label }}・{{ source.metric }}</h4>
+                                            {% if source.key == 'norinchukin' %}
+                                                <p>農林中金の総資産{{ source.total_assets_trillion_yen|floatformat:1|intcomma }}兆円の一部です。農林中金はJAバンク系統に含まれるため、この額を144兆円に足すと重複します。</p>
+                                            {% else %}
+                                                <p>JA共済連はJAバンク系統の比較範囲外です。また、これは総資産ではなく運用資産の額なので、MUFGの総資産と直接比べません。</p>
+                                            {% endif %}
+                                            <a href="{{ source.source_url }}" target="_blank" rel="noopener noreferrer">公表資料 <i class="fas fa-external-link-alt"></i></a>
+                                        </div>
+                                    </article>
+                                {% endfor %}
+                            </div>
+                        </article>
+                    </div>
+                </section>
+            </section>
+
+            <section class="tab-pane fade" id="ja-method" role="tabpanel" aria-labelledby="ja-method-tab" tabindex="0">
+                <div class="ja-section-heading">
+                    <div>
+                        <p class="ja-section-kicker">04 / SOURCES AND METHOD</p>
+                        <h2>出典と計算方法</h2>
+                    </div>
+                    <span class="ja-data-badge ja-data-badge-muted">更新：スナップショット方式</span>
+                </div>
+
+                <div class="row g-4">
+                    <div class="col-12 col-xl-6">
+                        <article class="ja-panel h-100">
+                            <div class="ja-panel-heading">
+                                <div>
+                                    <h3>使用した統計</h3>
+                                    <p>e-Stat から取得した公表済み表のスナップショットです。</p>
+                                </div>
+                                <span class="ja-panel-icon"><i class="fas fa-database"></i></span>
+                            </div>
+                            <dl class="ja-source-details">
+                                <div><dt>政府統計</dt><dd>{{ report.metadata.statistics_name }}</dd></div>
+                                <div><dt>対象表</dt><dd>{{ report.metadata.survey_name }} / 表番号 {{ report.metadata.table_number }} {{ report.metadata.table_name }}</dd></div>
+                                <div><dt>統計コード</dt><dd><a href="{{ report.metadata.statistics_url }}" target="_blank" rel="noopener noreferrer">{{ report.metadata.statistics_code }}</a></dd></div>
+                                <div><dt>e-Stat掲載ID</dt><dd><a href="{{ report.metadata.source_url }}" target="_blank" rel="noopener noreferrer">{{ report.metadata.estat_stat_inf_id }}</a></dd></div>
+                                <div><dt>対象年度</dt><dd>{{ report.metadata.period }}</dd></div>
+                                <div><dt>集計組合数</dt><dd>{{ report.metadata.cooperative_count|intcomma }}組合</dd></div>
+                                <div><dt>e-Stat 公表日時</dt><dd>{{ report.metadata.published_at|date:"Y-m-d H:i" }}</dd></div>
+                                <div><dt>アプリ内保存日時</dt><dd>{{ report.metadata.app_saved_at|date:"Y-m-d H:i T" }}</dd></div>
+                            </dl>
+                            <div class="ja-source-links">
+                                <a href="{{ report.metadata.source_url }}" target="_blank" rel="noopener noreferrer">e-Stat 部門別損益計算書（総括版） <i class="fas fa-external-link-alt"></i></a>
+                                <a href="{{ report.metadata.maff_url }}" target="_blank" rel="noopener noreferrer">農林水産省 調査結果一覧 <i class="fas fa-external-link-alt"></i></a>
+                            </div>
+                        </article>
+                    </div>
+                    <div class="col-12 col-xl-6">
+                        <article class="ja-panel h-100">
+                            <div class="ja-panel-heading">
+                                <div>
+                                    <h3>集計方法と注意点</h3>
+                                    <p>各数値の計算方法と比較範囲を説明します。</p>
+                                </div>
+                                <span class="ja-panel-icon ja-panel-icon-gold"><i class="fas fa-calculator"></i></span>
+                            </div>
+                            <ul class="ja-method-list">
+                                <li id="ja-method-ordinary" tabindex="-1"><strong><span class="ja-method-number">*1</span>経常利益の検算</strong><span>事業利益⑧＋事業外収益⑨−事業外費用⑪で検算し、統計表記載の経常利益⑬と照合します。経常利益はEBITDAではありません。</span></li>
+                                <li id="ja-method-financial" tabindex="-1">
+                                    <strong><span class="ja-method-number">*2</span>金融部門（信用事業＋共済事業）</strong>
+                                    <span>
+                                        信用事業はJAの貯金・融資・為替などの銀行業務、共済事業は保険に相当する保障を扱う相互扶助の事業です。本レポートでは統計表のJA分を集計します。JAバンク系統比較では信連・農林中金も含むため、範囲を区別します。
+                                        <a href="https://www.jabank.org/about/sikumi/" target="_blank" rel="noopener noreferrer">JAバンクの仕組み</a> /
+                                        <a href="https://www.ja-kyosai.or.jp/enjoy/find/about_kyosai/" target="_blank" rel="noopener noreferrer">JA共済の仕組み</a>
+                                    </span>
+                                </li>
+                                <li id="ja-method-financial-share" tabindex="-1"><strong><span class="ja-method-number">*3</span>事業総利益に占める金融部門（信用事業＋共済事業）の割合</strong><span>金融部門の事業総利益が総合農協全体の事業総利益に占める割合です。事業利益や最終利益の構成比とは異なります。</span></li>
+                                <li id="ja-method-business" tabindex="-1"><strong><span class="ja-method-number">*4</span>事業利益の検算</strong><span>事業総利益 − 事業管理費で検算し、統計表記載値と照合します。表の＝は億円小数1桁での一致を示し、赤字の値は検算値・統計表記載値とも赤字色で表示します。</span></li>
+                                <li id="ja-method-history" tabindex="-1"><strong><span class="ja-method-number">*5</span>損益の年度比較</strong><span>全国合計の部門別事業利益を2014・2023・2024年度で比較します。2014・2024年度は千円単位、2023年度は公表資料の億円単位（整数）です。1組合あたりは各年度の組合数で全国合計を割った単純平均で、物価変動は調整していません。</span></li>
+                                <li id="ja-method-deposit-share" tabindex="-1"><strong><span class="ja-method-number">*6</span>個人預貯金のシェア</strong><span>2026年3月末の個人預貯金合計1,018兆円に対する各金融機関の残高シェアです。JAバンク・国内銀行・信用金庫は個人預貯金、ゆうちょ銀行は全貯金額で、利用者数や取引の深さを表す指標ではありません。</span></li>
+                                <li id="ja-method-assets" tabindex="-1"><strong><span class="ja-method-number">*7</span>資産規模の比較</strong><span>JA側はJA・JA信連・農林中金の系統内預け金等を除いたJAバンク系統総資産144兆円、MUFG側は連結総資産425.7兆円です。JAグループ全体の資産比較ではありません。</span></li>
+                                <li id="ja-method-network" tabindex="-1"><strong><span class="ja-method-number">*8</span>系統内預け金の控除</strong><span>JA貯金残高106兆円は組合員・地域利用者などから預かった貯金で、3段階の運用資産とは別指標のため加算しません。JA・JA信連の資産には次の段階への預け金が含まれ、受け取った農林中金では預け金が負債側に計上されます。13兆円（JAから直接）＋34兆円（JA信連から）の47兆円は農林中金の資産80兆円に加算しません。各組織で外向け預け金を控除すると、JA 106−57−13＝36兆円、JA信連 62−34＝28兆円、農林中金は系統内預け金の控除なしで80兆円となり、合計144兆円です。検算は248兆円−104兆円＝144兆円です。</span></li>
+                                <li id="ja-method-investment-assets" tabindex="-1"><strong><span class="ja-method-number">*9</span>別の運用資産指標</strong><span>農林中金の市場運用資産43.5兆円はJAバンク系統総資産の内数です。JA共済連の運用資産57.1兆円はJAバンク系統外で、総資産とも定義が異なるため、どちらもMUFG総資産との比較や合算には使いません。</span></li>
+                                <li><strong>経済事業（農業関連事業＋生活その他事業）</strong><span>統計表で別区分の農業関連事業と生活その他事業を合算します。営農指導事業は独立して表示します。</span></li>
+                                <li><strong>データ更新</strong><span>公表資料から作成した JSON スナップショットをアプリ内に保存しています。表示時に統計APIや金融機関のサイトへ自動接続せず、更新時は新しい公表資料を確認して該当するスナップショットを差し替えます。</span></li>
+                            </ul>
+                        </article>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <section class="ja-source-panel mt-4 mb-5" id="ja-financial-sources" aria-label="主な出典">
+            <div>
+                <p class="ja-section-kicker">SOURCES</p>
+                <h2>主な出典</h2>
+                <p>公表値・統計の概要は、出典ページでも確認できます。</p>
+            </div>
+            <div class="ja-source-links">
+                <a href="{{ report.metadata.source_url }}" target="_blank" rel="noopener noreferrer">e-Stat 令和6事業年度 部門別損益計算書 <i class="fas fa-external-link-alt"></i></a>
+                <a href="{{ report.metadata.maff_url }}" target="_blank" rel="noopener noreferrer">農林水産省 農業協同組合及び同連合会一斉調査 <i class="fas fa-external-link-alt"></i></a>
+            </div>
+        </section>
+    </main>
+{% endblock %}
+
+{% block extra_js %}
+    <script src="{% static 'soil_analysis/js/ja_financial_structure/department_metrics.js' %}"></script>
+    <script src="{% static 'soil_analysis/js/ja_financial_structure/method_references.js' %}"></script>
+{% endblock %}

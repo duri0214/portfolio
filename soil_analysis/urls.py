@@ -266,6 +266,11 @@ urlpatterns = [
         name="farmland_risk",
     ),
     path(
+        "ja-financial-structure",
+        views.JaFinancialStructureView.as_view(),
+        name="ja_financial_structure",
+    ),
+    path(
         "forest-business",
         views.ForestBusinessReportView.as_view(),
         name="forest_business_report",

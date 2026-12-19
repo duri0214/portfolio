@@ -1,0 +1,28 @@
+{
+  "metadata": {
+    "historical_source_url": "https://www.e-stat.go.jp/stat-search/files?cycle=8&layout=datalist&page=1&stat_infid=000031418313&tclass1=000001033157&tclass2=000001031669&tclass3=000001084815&tclass4val=0&toukei=00500602&tstat=000001018065",
+    "recent_source_url": "https://www.maff.go.jp/j/tokei/kouhyou/noukyo_rengokai/pdf/noukyo_24.pdf"
+  },
+  "2014": {
+    "cooperative_count": 692,
+    "total_business_profit_thousand_yen": 185917045,
+    "department_business_profit_thousand_yen": {
+      "credit": 239236943,
+      "mutual_aid": 128301091,
+      "agriculture_related": -38591617,
+      "life_other": -29110077,
+      "farm_guidance": -113919097
+    }
+  },
+  "2023": {
+    "cooperative_count": 537,
+    "total_business_profit_oku": "1599",
+    "department_business_profit_oku": {
+      "credit": "2112",
+      "mutual_aid": "962",
+      "agriculture_related": "-269",
+      "life_other": "-213",
+      "farm_guidance": "-993"
+    }
+  }
+}

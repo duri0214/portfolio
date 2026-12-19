@@ -76,6 +76,9 @@ from soil_analysis.domain.service.hardness_plot_generation import (
 from soil_analysis.domain.service.agricultural_statistics import (
     AgriculturalStatisticsService,
 )
+from soil_analysis.domain.service.ja_financial_structure import (
+    JaFinancialStructureService,
+)
 from soil_analysis.domain.service.kml import KmlService
 from soil_analysis.domain.service.prefecture_commercial_area import (
     PrefectureCommercialAreaService,
@@ -2696,4 +2699,13 @@ class FarmlandRiskView(TemplateView):
             )
         else:
             context["dashboard"] = AgriculturalStatisticsService.build_dashboard()
+        return context
+
+
+class JaFinancialStructureView(TemplateView):
+    template_name = "soil_analysis/ja_financial_structure/report.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["report"] = JaFinancialStructureService.build_report()
         return context
