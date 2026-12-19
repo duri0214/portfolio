@@ -180,6 +180,16 @@ def check_ja_financial_method_references(page, live_server):
             == page.locator(f"{href} .ja-method-number").inner_text().strip()
         )
 
+    ordinary_reference = page.locator(
+        '[data-ja-method-ref][href="#ja-method-ordinary"]'
+    ).first
+    ordinary_reference.click()
+    return_button = page.get_by_role("button", name="元の場所に戻る")
+    expect(return_button).to_be_visible()
+    return_button.click()
+    expect(ordinary_reference).to_be_focused()
+    expect(ordinary_reference).to_be_in_viewport()
+
     page.locator("#ja-funding-tab").click()
     page.locator('[data-ja-method-ref][href="#ja-method-network"]').click()
 
@@ -189,6 +199,15 @@ def check_ja_financial_method_references(page, live_server):
     expect(page.locator("#ja-method-network")).to_be_in_viewport()
     expect(page.locator("#ja-method-network")).to_contain_text("資金の出所")
     expect(page.locator("#ja-method-network")).to_contain_text("加算しません")
+
+    network_reference = page.locator('[data-ja-method-ref][href="#ja-method-network"]')
+    expect(return_button).to_be_visible()
+    return_button.click()
+    expect(page.locator("#ja-funding-tab")).to_have_attribute("aria-selected", "true")
+    expect(network_reference).to_be_focused()
+    expect(network_reference).to_be_in_viewport()
+
+    page.locator("#ja-method-tab").click()
     expect(page.get_by_role("link", name="00500602")).to_have_attribute(
         "href",
         "https://www.e-stat.go.jp/stat-search/files?layout=datalist&toukei=00500602",

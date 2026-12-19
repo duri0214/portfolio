@@ -265,6 +265,9 @@
 .ja-method-list { display: grid; gap: 14px; margin: 0; padding-left: 1.15rem; }
 .ja-method-list > li:focus { outline: 2px solid #c79c80; outline-offset: 4px; border-radius: 5px; }
 .ja-method-number { margin-right: 5px; color: #8b5a42; font-weight: 800; white-space: nowrap; }
+.ja-method-return { display: inline-flex; align-items: center; margin: 0 0 8px; padding: 5px 9px; border: 1px solid #d9b9a6; border-radius: 7px; background: #fff; color: #8b5a42; font: inherit; font-size: .78rem; line-height: 1.3; cursor: pointer; }
+.ja-method-return:hover { border-color: #c79c80; background: #fbf5f0; }
+.ja-method-return:focus-visible { outline: 2px solid #c79c80; outline-offset: 2px; }
 .ja-method-ref { margin-left: 2px; color: #8b5a42; font-size: .72em; font-weight: 800; text-decoration: none; vertical-align: super; }
 .ja-method-ref:hover { color: #643c2f; text-decoration: underline; }
 .ja-method-ref:focus-visible { outline: 2px solid #c79c80; outline-offset: 2px; border-radius: 3px; }
