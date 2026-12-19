@@ -41,6 +41,41 @@ class JaFinancialStructureServiceTests(SimpleTestCase):
         )
         self.assertEqual(report["total_rounding_difference_thousand_yen"], 142)
 
+    def test_agriculture_revenue_analysis_separates_turnover_from_profit(self):
+        """
+        シナリオ:
+        - 入力: 2024年度全国総合農協の農業関連事業と金融部門の損益スナップショット。
+        - 処理: 収益構成比、事業総利益率、管理費の総利益に対する比率を計算する。
+        - 期待値: 農業関連事業の大きな収益額と赤字、および金融部門との採算差を確認できること。
+        """
+        report = JaFinancialStructureService.build_report()
+        analysis = report["agriculture_related_analysis"]
+        rows = {row["label"]: row for row in analysis["profitability_comparison_rows"]}
+
+        self.assertEqual(analysis["business_revenue_share_percent"], Decimal("50.7"))
+        self.assertEqual(
+            analysis["business_gross_profit_margin_percent"], Decimal("20.4")
+        )
+        self.assertEqual(
+            analysis["management_expense_to_gross_profit_percent"], Decimal("107.3")
+        )
+        self.assertEqual(
+            rows["農業関連事業"]["business_revenue_oku"], Decimal("20696.8")
+        )
+        self.assertEqual(rows["農業関連事業"]["business_profit_oku"], Decimal("-305.7"))
+        self.assertEqual(
+            rows["金融部門（信用＋共済）"]["business_revenue_oku"],
+            Decimal("12404.7"),
+        )
+        self.assertEqual(
+            rows["金融部門（信用＋共済）"]["business_gross_profit_margin_percent"],
+            Decimal("81.6"),
+        )
+        self.assertEqual(
+            rows["金融部門（信用＋共済）"]["business_profit_oku"],
+            Decimal("2701.5"),
+        )
+
     def test_fund_structure_compares_deposit_share_assets_and_market_investments(self):
         """
         シナリオ:
@@ -130,6 +165,19 @@ class JaFinancialStructureReportViewTests(SimpleTestCase):
         self.assertContains(response, "8.6%")
         self.assertContains(response, "1.6ポイント上")
         self.assertContains(response, "cap_results27_04_02.pdf")
+        self.assertContains(
+            response, "農業関連事業の収益額には「モノの取扱高」も含まれる"
+        )
+        self.assertContains(response, "20,696.8")
+        self.assertContains(response, "50.7%")
+        self.assertContains(response, "20.4%")
+        self.assertContains(response, "107.3%")
+        self.assertContains(response, "12,404.7")
+        self.assertContains(response, "10,121.4")
+        self.assertContains(response, "81.6%")
+        self.assertContains(response, "農業者の減少・高齢化は進んでいます")
+        self.assertContains(response, "受託販売は受入販売手数料が収益になります")
+        self.assertContains(response, "laws.e-gov.go.jp/law/417M60000200027")
 
     @patch("soil_analysis.views.PrefectureCommercialAreaService.build")
     def test_soil_analysis_home_links_to_the_report(self, build_dashboard):

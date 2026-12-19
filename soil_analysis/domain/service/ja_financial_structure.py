@@ -31,7 +31,27 @@ class JaFinancialStructureService:
             ],
         )
         farm_guidance = departments_by_key["farm_guidance"]
+        agriculture_related = departments_by_key["agriculture_related"]
         total = cls._summarize_values("総合農協全体", source_data["total"])
+        agriculture_related_analysis = {
+            "department": agriculture_related,
+            "business_revenue_share_percent": cls._percentage(
+                agriculture_related["business_revenue_thousand_yen"],
+                total["business_revenue_thousand_yen"],
+            ),
+            "business_gross_profit_margin_percent": cls._percentage(
+                agriculture_related["business_gross_profit_thousand_yen"],
+                agriculture_related["business_revenue_thousand_yen"],
+            ),
+            "management_expense_to_gross_profit_percent": cls._percentage(
+                agriculture_related["business_management_expense_thousand_yen"],
+                agriculture_related["business_gross_profit_thousand_yen"],
+            ),
+            "profitability_comparison_rows": [
+                cls._summarize_profitability("農業関連事業", agriculture_related),
+                cls._summarize_profitability("金融部門（信用＋共済）", financial),
+            ],
+        }
         fund_structure = cls._build_fund_structure(load_ja_fund_structure_statistics())
         metadata = {
             **source_data["metadata"],
@@ -53,6 +73,7 @@ class JaFinancialStructureService:
             "financial": financial,
             "economic": economic,
             "farm_guidance": farm_guidance,
+            "agriculture_related_analysis": agriculture_related_analysis,
             "department_rows": source_departments,
             "comparison_rows": [financial, economic, farm_guidance],
             "financial_gross_profit_share_percent": cls._percentage(
@@ -63,6 +84,22 @@ class JaFinancialStructureService:
                 total["calculated_business_profit_thousand_yen"]
                 - total["reported_business_profit_thousand_yen"]
             ),
+        }
+
+    @classmethod
+    def _summarize_profitability(
+        cls, label: str, department: dict[str, Any]
+    ) -> dict[str, Any]:
+        return {
+            "label": label,
+            "business_revenue_oku": department["business_revenue_oku"],
+            "business_gross_profit_oku": department["business_gross_profit_oku"],
+            "business_gross_profit_margin_percent": cls._percentage(
+                department["business_gross_profit_thousand_yen"],
+                department["business_revenue_thousand_yen"],
+            ),
+            "business_profit_oku": department["business_profit_oku"],
+            "is_loss": department["is_loss"],
         }
 
     @classmethod

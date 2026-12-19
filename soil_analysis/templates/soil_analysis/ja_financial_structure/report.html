@@ -198,6 +198,97 @@
                         <span>2024年度の全国集計では、金融部門は {{ report.financial.business_profit_oku|floatformat:1|intcomma }}億円、経済事業は {{ report.economic.business_profit_oku|floatformat:1|intcomma }}億円、営農指導事業は {{ report.farm_guidance.business_profit_oku|floatformat:1|intcomma }}億円です。単年度の全国値から、個々のJAや将来の採算を断定することはできません。</span>
                     </div>
                 </aside>
+
+                <article class="ja-panel ja-agriculture-analysis-panel mt-4" aria-labelledby="ja-agriculture-revenue-heading">
+                    <div class="ja-panel-heading">
+                        <div>
+                            <h3 id="ja-agriculture-revenue-heading">農業関連事業の収益額には「モノの取扱高」も含まれる</h3>
+                            <p>会計上の収益計上額と、JAに残る利益を分けて見ると、規模の見え方が変わります。</p>
+                        </div>
+                        <span class="ja-panel-icon ja-panel-icon-amber"><i class="fas fa-seedling"></i></span>
+                    </div>
+
+                    <div class="ja-flow-grid ja-agriculture-flow mb-3" aria-label="農業関連事業の損益計算">
+                        <article class="ja-flow-item">
+                            <span>事業収益</span>
+                            <strong>{{ report.agriculture_related_analysis.department.business_revenue_oku|floatformat:1|intcomma }}</strong>
+                            <small>億円</small>
+                        </article>
+                        <article class="ja-flow-item">
+                            <span>事業費用</span>
+                            <strong>{{ report.agriculture_related_analysis.department.business_expense_oku|floatformat:1|intcomma }}</strong>
+                            <small>億円</small>
+                        </article>
+                        <article class="ja-flow-item">
+                            <span>事業総利益</span>
+                            <strong>{{ report.agriculture_related_analysis.department.business_gross_profit_oku|floatformat:1|intcomma }}</strong>
+                            <small>億円</small>
+                        </article>
+                        <article class="ja-flow-item">
+                            <span>事業管理費</span>
+                            <strong>{{ report.agriculture_related_analysis.department.business_management_expense_oku|floatformat:1|intcomma }}</strong>
+                            <small>億円</small>
+                        </article>
+                        <article class="ja-flow-item ja-flow-item-loss">
+                            <span>事業利益（計算値）</span>
+                            <strong>{{ report.agriculture_related_analysis.department.business_profit_oku|floatformat:1|intcomma }}</strong>
+                            <small>億円</small>
+                        </article>
+                    </div>
+                    <p class="ja-agriculture-formula">事業収益 − 事業費用 ＝ 事業総利益 ／ 事業総利益 − 事業管理費 ＝ 事業利益</p>
+
+                    <div class="ja-agriculture-highlights" aria-label="農業関連事業の採算指標">
+                        <div>
+                            <span>JA全体の事業収益に占める割合</span>
+                            <strong>{{ report.agriculture_related_analysis.business_revenue_share_percent|floatformat:1 }}%</strong>
+                        </div>
+                        <div>
+                            <span>事業総利益率</span>
+                            <strong>{{ report.agriculture_related_analysis.business_gross_profit_margin_percent|floatformat:1 }}%</strong>
+                        </div>
+                        <div>
+                            <span>事業管理費 ÷ 事業総利益</span>
+                            <strong>{{ report.agriculture_related_analysis.management_expense_to_gross_profit_percent|floatformat:1 }}%</strong>
+                        </div>
+                    </div>
+
+                    <div class="table-responsive mt-4">
+                        <table class="table table-hover align-middle ja-comparison-table mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th scope="col">比較区分</th>
+                                    <th scope="col" class="text-end">事業収益</th>
+                                    <th scope="col" class="text-end">事業総利益</th>
+                                    <th scope="col" class="text-end">事業総利益率</th>
+                                    <th scope="col" class="text-end">事業利益</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for segment in report.agriculture_related_analysis.profitability_comparison_rows %}
+                                    <tr>
+                                        <th scope="row">{{ segment.label }}</th>
+                                        <td class="text-end">{{ segment.business_revenue_oku|floatformat:1|intcomma }}</td>
+                                        <td class="text-end">{{ segment.business_gross_profit_oku|floatformat:1|intcomma }}</td>
+                                        <td class="text-end">{{ segment.business_gross_profit_margin_percent|floatformat:1 }}%</td>
+                                        <td class="text-end {% if segment.is_loss %}ja-amount-negative{% else %}ja-amount-positive{% endif %}"><strong>{{ segment.business_profit_oku|floatformat:1|intcomma }}</strong></td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="ja-table-unit">金融部門は信用事業と共済事業の合算です。部門ごとに事業収益の計上構造が異なるため、事業総利益率は各部門内の採算を見る参考値です。</p>
+
+                    <aside class="ja-insight-note ja-agriculture-explanation">
+                        <strong>農協会計では、購買品供給高・販売品販売高と、受託販売の受入販売手数料などが事業収益に含まれます。</strong>
+                        <span>購買品を仕入れて供給する取引や、農産物を買い取って販売する取引では、供給高・販売高と対応する原価がそれぞれ収益・費用に計上されます。一方、受託販売は受入販売手数料が収益になります。取扱量・取引形態・価格が事業収益額を左右するため、収益額は利益や農業の成長をそのまま表しません。農業関連事業は、事業総利益 {{ report.agriculture_related_analysis.department.business_gross_profit_oku|floatformat:1|intcomma }}億円から事業管理費 {{ report.agriculture_related_analysis.department.business_management_expense_oku|floatformat:1|intcomma }}億円を差し引き、{{ report.agriculture_related_analysis.department.business_profit_oku|floatformat:1|intcomma }}億円の赤字です。</span>
+                    </aside>
+                    <p class="ja-agriculture-context-note">農業者の減少・高齢化は進んでいます。一方、JAの取扱額は農業者数だけで決まらず、担い手への農地集約や販売単価の変化も影響します。この2024年度の損益表だけでは、数量・価格・経営体の集約がそれぞれどれだけ影響したかは分かりません。</p>
+                    <div class="ja-source-links ja-fund-source-links">
+                        <a href="https://laws.e-gov.go.jp/law/417M60000200027" target="_blank" rel="noopener noreferrer">農業協同組合法施行規則・事業収益の項目 <i class="fas fa-external-link-alt"></i></a>
+                        <a href="https://www.maff.go.jp/j/wpaper/w_maff/r7/r7_h/trend/part1/chap3/c3_2_00.html" target="_blank" rel="noopener noreferrer">農林水産白書・農業者と経営体の動向 <i class="fas fa-external-link-alt"></i></a>
+                        <a href="https://www.maff.go.jp/j/seisan/ryutu/engei/sisetsu/attach/pdf/index-102.pdf#page=10" target="_blank" rel="noopener noreferrer">農林水産省・農業生産資材価格の推移 <i class="fas fa-external-link-alt"></i></a>
+                    </div>
+                </article>
             </section>
 
             <section class="tab-pane fade" id="ja-departments" role="tabpanel" aria-labelledby="ja-departments-tab" tabindex="0">

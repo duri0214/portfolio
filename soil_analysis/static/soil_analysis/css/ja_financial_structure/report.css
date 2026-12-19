@@ -88,6 +88,16 @@
 .ja-flow-item strong { color: var(--ja-ink); font-size: clamp(1.05rem, 1.8vw, 1.35rem); font-variant-numeric: tabular-nums; }
 .ja-flow-item small { color: var(--ja-muted); font-size: .76rem; }
 .ja-flow-item-result { border-color: #98bea3; background: #f3f8f3; }
+.ja-flow-item-loss { border-color: #dfb2ae; background: #fff5f4; }
+.ja-flow-item-loss strong { color: #a6443d; }
+
+.ja-agriculture-formula { margin: -4px 0 16px; color: var(--ja-muted); font-size: .82rem; text-align: center; }
+.ja-agriculture-highlights { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.ja-agriculture-highlights > div { display: grid; align-content: center; gap: 4px; min-height: 86px; padding: 12px 15px; border: 1px solid var(--ja-border); border-radius: 11px; background: #f8faf8; }
+.ja-agriculture-highlights span { color: var(--ja-muted); font-size: .79rem; }
+.ja-agriculture-highlights strong { color: var(--ja-ink); font-size: 1.35rem; font-variant-numeric: tabular-nums; }
+.ja-agriculture-explanation { margin-top: 18px; }
+.ja-agriculture-context-note { margin: 15px 0 0; color: var(--ja-muted); font-size: .84rem; line-height: 1.6; }
 
 .ja-fund-panel { margin-top: 28px; }
 .ja-fund-chart { display: grid; gap: 17px; margin: 0; padding: 0; list-style: none; }
@@ -207,7 +217,9 @@
     .ja-network-source { align-items: flex-start; flex-direction: column; gap: 4px; }
     .ja-network-stages,
     .ja-network-transfers,
-    .ja-investment-grid { grid-template-columns: 1fr; }
+    .ja-investment-grid,
+    .ja-agriculture-highlights { grid-template-columns: 1fr; }
     .ja-network-stage { min-height: auto; }
     .ja-network-reconciliation { grid-template-columns: minmax(0, 1fr) auto; }
+    .ja-agriculture-formula { text-align: left; }
 }
