@@ -642,12 +642,9 @@
                                 <div class="ja-network-stage-heading">
                                     <div class="ja-network-stage-identity">
                                         <span>{{ stage.stage }}</span>
-                                        <strong>{{ stage.label }}</strong>
-                                        {% if stage.full_name %}
-                                            <small class="ja-network-stage-full-name">{{ stage.full_name }}{% if stage.organization_count_label %}（{{ stage.organization_count_label }}）{% endif %}</small>
-                                        {% endif %}
-                                        {% if stage.key == 'ja' %}
-                                            <small class="ja-network-stage-scope">各JAの合算</small>
+                                        <strong>{% if stage.key == 'norinchukin' %}農林中金{% else %}{{ stage.label }}{% endif %}</strong>
+                                        {% if stage.full_name or stage.key == 'norinchukin' %}
+                                            <small class="ja-network-stage-full-name">{% if stage.full_name %}{{ stage.full_name }}{% else %}{{ stage.label }}{% endif %}{% if stage.key == 'ja' %}（各JAの合算）{% elif stage.organization_count_label %}（{{ stage.organization_count_label }}）{% endif %}</small>
                                         {% endif %}
                                         <span class="ja-network-stage-counterparty">主な相手：{{ stage.main_counterparty }}</span>
                                         <p class="ja-network-stage-role">{{ stage.role_summary }}</p>

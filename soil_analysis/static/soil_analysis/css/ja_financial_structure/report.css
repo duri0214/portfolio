@@ -194,8 +194,7 @@
 .ja-network-stage-identity { display: grid; align-content: start; gap: 4px; min-width: 0; }
 .ja-network-stage-identity > span:not(.ja-network-stage-counterparty) { color: var(--ja-muted); font-size: .76rem; }
 .ja-network-stage-identity > strong { color: var(--ja-ink); font-size: 1.02rem; }
-.ja-network-stage-full-name,
-.ja-network-stage-scope { color: var(--ja-muted); font-size: .74rem; line-height: 1.35; }
+.ja-network-stage-full-name { color: var(--ja-muted); font-size: .74rem; line-height: 1.35; }
 .ja-network-stage-counterparty { color: #8b5a42; font-size: .72rem; font-weight: 700; line-height: 1.4; }
 .ja-network-stage-role { margin: 0; color: var(--ja-muted); font-size: .74rem; line-height: 1.45; }
 .ja-network-stage-calculation { display: grid; gap: 3px; padding: 10px; border-radius: 9px; background: #f8f3ee; font-variant-numeric: tabular-nums; }

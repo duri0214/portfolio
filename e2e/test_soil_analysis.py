@@ -360,6 +360,10 @@ def check_ja_financial_method_references(page, live_server):
         and abs(row["equationRight"] - row["rowRight"]) < 1
         for row in total_row_alignment
     )
+    counterparty_tops = page.locator(".ja-network-stage-counterparty").evaluate_all(
+        "labels => labels.map(label => label.getBoundingClientRect().top)"
+    )
+    assert max(counterparty_tops) - min(counterparty_tops) < 1
     expect(page.locator(".ja-network-total > p")).to_contain_text(
         "検算：運用資産 248兆円 − 系統内預け金 104兆円 ＝ 144兆円"
     )
@@ -377,12 +381,15 @@ def check_ja_financial_method_references(page, live_server):
         )
     ).to_have_text(["市町村段階", "都道府県段階", "全国段階"])
     expect(page.locator(".ja-network-stage-identity strong")).to_have_text(
-        ["JA", "JA信連", "農林中央金庫"]
+        ["JA", "JA信連", "農林中金"]
     )
     expect(page.locator(".ja-network-stage-full-name")).to_have_text(
-        ["農業協同組合", "信用農業協同組合連合会（31組織を合算）"]
+        [
+            "農業協同組合（各JAの合算）",
+            "信用農業協同組合連合会（31組織を合算）",
+            "農林中央金庫",
+        ]
     )
-    expect(page.locator(".ja-network-stage-scope")).to_have_text(["各JAの合算"])
     expect(page.locator(".ja-network-stage-counterparty")).to_have_text(
         [
             "主な相手：組合員・地域利用者",
