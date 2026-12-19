@@ -194,6 +194,14 @@ class JaFinancialStructureReportViewTests(SimpleTestCase):
         self.assertContains(response, "事業外費用⑪")
         self.assertContains(response, "経常利益⑬")
         self.assertContains(response, "EBITDAではありません")
+        self.assertContains(response, "一般の銀行業務")
+        self.assertContains(response, "保険に相当する保障")
+        self.assertContains(response, "加入者が掛金を出し合う相互扶助")
+        self.assertContains(response, "信連・農林中金")
+        self.assertContains(response, "https://www.jabank.org/about/sikumi/")
+        self.assertContains(
+            response, "https://www.ja-kyosai.or.jp/enjoy/find/about_kyosai/"
+        )
         self.assertContains(response, "000040431613")
         self.assertContains(response, "https://www.e-stat.go.jp/stat-search/files")
         self.assertContains(response, "国内個人預貯金シェア")

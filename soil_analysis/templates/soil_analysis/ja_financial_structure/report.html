@@ -21,8 +21,8 @@
                     <p class="ja-report-eyebrow"><i class="fas fa-chart-pie me-2"></i>JA収支構造分析 / 統計レポート</p>
                     <h1 class="display-6 mb-2">総合農協の利益はどの部門から生まれるか</h1>
                     <p class="ja-report-lead mb-0">
-                        e-Stat の部門別損益をもとに、金融部門（信用事業＋共済事業）、経済事業（農業関連事業＋生活その他事業）、営農指導事業の収支を整理しました。
-                        全国の総合農協で、部門ごとの事業利益から経常利益に至る流れを確認できます。
+                        JAの信用事業（貯金・融資などの銀行業務）と共済事業（保険に相当する保障）を金融部門としてまとめ、経済事業・営農指導事業と比べます。
+                        e-Stat の部門別損益をもとに、事業利益から経常利益に至る流れも確認できます。
                     </p>
                 </div>
                 <div class="ja-report-actions">
@@ -50,6 +50,19 @@
             </div>
         </aside>
 
+        <section class="ja-finance-terms mb-4" aria-label="信用事業と共済事業の説明">
+            <article class="ja-finance-term">
+                <h2><span>信用事業</span><strong>一般の銀行業務</strong></h2>
+                <p>JAが行う貯金・融資・為替などの金融サービスです。JAバンクはJA・信連・農林中金からなる系統金融ですが、このレポートの損益は統計表に載る総合農協（JA）の分を示します。</p>
+                <a href="https://www.jabank.org/about/sikumi/" target="_blank" rel="noopener noreferrer">JAバンクの仕組み <i class="fas fa-external-link-alt"></i></a>
+            </article>
+            <article class="ja-finance-term">
+                <h2><span>共済事業</span><strong>保険に相当する保障</strong></h2>
+                <p>JA共済の「ひと・いえ・くるま」などの保障です。生命保険・損害保険に相当する保障を提供しますが、加入者が掛金を出し合う相互扶助の仕組みに基づきます。</p>
+                <a href="https://www.ja-kyosai.or.jp/enjoy/find/about_kyosai/" target="_blank" rel="noopener noreferrer">「共済」って何ですか？ <i class="fas fa-external-link-alt"></i></a>
+            </article>
+        </section>
+
         <section class="ja-kpi-grid mb-4" aria-label="収支構造の要点">
             <article class="ja-kpi-card">
                 <span class="ja-kpi-label">総合農協全体の経常利益（統計表記載値）</span>
@@ -59,7 +72,7 @@
             <article class="ja-kpi-card ja-kpi-card-primary">
                 <span class="ja-kpi-label">金融部門（信用事業＋共済事業）の事業利益</span>
                 <strong>{{ report.financial.business_profit_oku|floatformat:1|intcomma }}<small>億円</small></strong>
-                <span class="ja-kpi-caption">信用事業と共済事業の事業利益を合算</span>
+                <span class="ja-kpi-caption">銀行業務（信用）と保険に相当する保障（共済）の合算</span>
             </article>
             <article class="ja-kpi-card ja-kpi-card-gold">
                 <span class="ja-kpi-label">経済事業（農業関連事業＋生活その他事業）の事業利益</span>
