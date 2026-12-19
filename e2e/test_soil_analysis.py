@@ -212,7 +212,7 @@ def check_ja_financial_method_references(page, live_server):
     expect(page.locator("#ja-method-tab")).to_have_attribute("aria-selected", "true")
     expect(page.locator("#ja-method-network")).to_be_focused()
     expect(page.locator("#ja-method-network")).to_be_in_viewport()
-    expect(page.locator("#ja-method-network")).to_contain_text("資金の出所")
+    expect(page.locator("#ja-method-network")).to_contain_text("JA貯金残高106兆円")
     expect(page.locator("#ja-method-network")).to_contain_text("加算しません")
 
     network_reference = page.locator('[data-ja-method-ref][href="#ja-method-network"]')
@@ -236,8 +236,15 @@ def check_ja_financial_method_references(page, live_server):
     )
 
     page.locator("#ja-funding-tab").click()
-    expect(page.locator(".ja-network-origin-note")).to_contain_text("組合員等の預貯金")
-    expect(page.locator(".ja-network-origin-note")).to_contain_text("JAに預け入れ")
+    expect(page.locator(".ja-network-origin-note")).to_contain_text(
+        "組合員・地域利用者など"
+    )
+    expect(page.locator(".ja-network-origin-note")).to_contain_text(
+        "JAの貯金残高 106兆円"
+    )
+    expect(page.locator(".ja-network-origin-explanation")).to_contain_text(
+        "JAは個人ではなく農業協同組合"
+    )
     expect(page.locator(".ja-network-stage-amount small")).to_have_text(
         ["各段階の運用資産"] * 3
     )
@@ -245,11 +252,30 @@ def check_ja_financial_method_references(page, live_server):
         ["106兆円", "62兆円", "80兆円"]
     )
     expect(page.locator(".ja-network-stage-identity strong")).to_have_text(
-        ["JA", "JA信連（31組織の合算）", "農林中央金庫"]
+        ["JA", "JA信連", "農林中央金庫"]
+    )
+    expect(page.locator(".ja-network-stage-full-name")).to_have_text(
+        ["農業協同組合", "信用農業協同組合連合会（31組織を合算）"]
+    )
+    expect(page.locator(".ja-network-stage-counterparty")).to_have_text(
+        [
+            "主な相手：組合員・地域利用者",
+            "主な相手：JA（B2B寄り）",
+            "主な相手：JA・信連などの会員組織",
+        ]
+    )
+    expect(page.locator(".ja-network-stage-role")).to_have_count(3)
+    expect(page.locator(".ja-network-stage-role").nth(1)).to_contain_text(
+        "地域利用者への金融サービスもJAと連携"
     )
     expect(
         page.get_by_role("link", name="JA信連の役割・組織数（農林中央金庫）")
     ).to_have_attribute("href", "https://www.nochubank.or.jp/about/features/")
+    expect(
+        page.get_by_role("link", name="JA・信連・農林中金の役割（JAグループ）")
+    ).to_have_attribute(
+        "href", "https://org.ja-group.jp/pdf/jafactbook/jafactbook_2026.pdf#page=22"
+    )
 
 
 def check_land_create_and_update(page, live_server, data):

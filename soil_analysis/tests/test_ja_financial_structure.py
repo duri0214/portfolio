@@ -147,6 +147,7 @@ class JaFinancialStructureServiceTests(SimpleTestCase):
         self.assertEqual(network["internal_deposits_trillion_yen"], Decimal("104"))
         self.assertEqual(network["combined_assets_trillion_yen"], Decimal("144"))
         self.assertTrue(network["reconciles"])
+        self.assertEqual(network["ja_deposit_balance_trillion_yen"], Decimal("106"))
         stage_rows = {row["key"]: row for row in network["stages"]}
         self.assertEqual(
             [
@@ -159,13 +160,20 @@ class JaFinancialStructureServiceTests(SimpleTestCase):
             stage_rows["shinren"]["outgoing_transfers"][0]["amount_trillion_yen"],
             Decimal("34"),
         )
+        self.assertEqual(stage_rows["ja"]["full_name"], "農業協同組合")
+        self.assertEqual(stage_rows["shinren"]["label"], "JA信連")
+        self.assertEqual(stage_rows["shinren"]["full_name"], "信用農業協同組合連合会")
         self.assertEqual(
-            stage_rows["shinren"]["display_label"],
-            "JA信連（31組織の合算）",
+            stage_rows["shinren"]["organization_count_label"], "31組織を合算"
         )
+        self.assertEqual(stage_rows["shinren"]["main_counterparty"], "JA（B2B寄り）")
         self.assertEqual(
             network["organization_source_url"],
             "https://www.nochubank.or.jp/about/features/",
+        )
+        self.assertEqual(
+            network["role_source_url"],
+            "https://org.ja-group.jp/pdf/jafactbook/jafactbook_2026.pdf#page=22",
         )
 
         investments = fund_structure["investment_assets"]
@@ -234,9 +242,18 @@ class JaFinancialStructureReportViewTests(SimpleTestCase):
         self.assertContains(response, "425.7兆円")
         self.assertContains(response, "248兆円")
         self.assertContains(response, "104兆円")
-        self.assertContains(response, "資金の出所")
+        self.assertContains(response, "預け入れる側")
+        self.assertContains(response, "JAは個人ではなく農業協同組合です")
+        self.assertContains(response, "JAが新しく生み出した資金ではありません")
+        self.assertContains(response, "信用農業協同組合連合会（31組織を合算）")
+        self.assertContains(response, "JA（B2B寄り）")
+        self.assertContains(response, "JA・信連などの会員組織")
         self.assertContains(response, "各段階の運用資産")
         self.assertContains(response, "https://www.nochubank.or.jp/about/features/")
+        self.assertContains(
+            response,
+            "https://org.ja-group.jp/pdf/jafactbook/jafactbook_2026.pdf#page=22",
+        )
         self.assertContains(response, "JAバンク系統とMUFGを2つの指標で比較")
         self.assertContains(
             response, "JAグループ全体の連結資産を示す比較ではありません"

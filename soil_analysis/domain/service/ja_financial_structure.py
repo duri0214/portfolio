@@ -448,8 +448,8 @@ class JaFinancialStructureService:
             },
             "network_flow": {
                 **network_data,
-                "member_deposits_trillion_yen": Decimal(
-                    network_data["member_deposits_trillion_yen"]
+                "ja_deposit_balance_trillion_yen": Decimal(
+                    network_data["ja_deposit_balance_trillion_yen"]
                 ),
                 "stages": network_stages,
                 "transfers": network_transfers,
