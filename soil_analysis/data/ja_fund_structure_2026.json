@@ -1,0 +1,88 @@
+{
+  "metadata": {
+    "ja_deposit_period": "2026年10月末",
+    "network_period": "2026年9月末",
+    "personal_share_period": "2026年3月末",
+    "market_asset_period": "2026年9月末",
+    "source_downloaded_at": "2026-12-19",
+    "scope_note": "預貯金残高、系統合算総資産、共済の運用資産は異なる指標です。JA共済連の総資産はJAバンク系統合算総資産に加算していません。"
+  },
+  "ja_deposit_balance": {
+    "amount_million_yen": 106353400,
+    "source_url": "https://www.nochubank.or.jp/news/news-release/uploads/2026/20261201_%E5%85%A8%E5%9B%BD%EF%BC%AA%EF%BC%A1%E8%B2%AF%E9%87%91%E3%83%BB%E8%B2%B8%E5%87%BA%E9%87%91%E6%AE%8B%E9%AB%98%E9%80%9F%E5%A0%B1%EF%BC%882026%E5%B9%B410%E6%9C%88%E6%9C%AB%E7%8F%BE%E5%9C%A8%EF%BC%89.pdf#page=1"
+  },
+  "personal_deposit_share": {
+    "total_trillion_yen": "1018.0",
+    "source_url": "https://www.nochubank.or.jp/news/news-release/uploads/2026/20261119_2026%E5%B9%B4%E5%BA%A6%E5%8D%8A%E6%9C%9F%E6%B1%BA%E7%AE%97%E6%A6%82%E8%A6%81%E8%AA%AC%E6%98%8E%E8%B3%87%E6%96%99.pdf#page=27",
+    "institutions": [
+      {"key": "ja_bank", "label": "JAバンク", "share_percent": "9.4"},
+      {"key": "mufg", "label": "MUFG", "share_percent": "9.3"},
+      {"key": "smfg", "label": "SMBC", "share_percent": "6.2"},
+      {"key": "mizuho", "label": "みずほFG", "share_percent": "4.8"}
+    ]
+  },
+  "historical_personal_deposit_share": {
+    "period": "2015年9月末",
+    "total_trillion_yen": "823.0",
+    "source_url": "https://www.nochubank.or.jp/assets/images/pages/ir/results/archive/cap_results27_04_02.pdf#page=22",
+    "institutions": [
+      {"key": "ja_bank", "label": "JAバンク", "share_percent": "10.2"},
+      {"key": "mufg", "label": "MUFG", "share_percent": "8.6"}
+    ]
+  },
+  "asset_scale_comparison": {
+    "period": "2026年9月末",
+    "source_note": "JAバンクの系統合算総資産は、各段階の運用資産から系統内の預け金等を除いた農林中金公表値です。MUFGは連結総資産です。",
+    "institutions": [
+      {
+        "key": "ja_bank",
+        "label": "JAバンク系統合算総資産",
+        "amount_trillion_yen": "144.0",
+        "source_url": "https://www.nochubank.or.jp/news/news-release/uploads/2026/20261119_2026%E5%B9%B4%E5%BA%A6%E5%8D%8A%E6%9C%9F%E6%B1%BA%E7%AE%97%E6%A6%82%E8%A6%81%E8%AA%AC%E6%98%8E%E8%B3%87%E6%96%99.pdf#page=27"
+      },
+      {
+        "key": "mufg",
+        "label": "MUFG連結総資産",
+        "amount_trillion_yen": "425.7",
+        "source_url": "https://www.mufg.jp/dam/ir/presentation/2026/pdf/slides2609_ja.pdf#page=51"
+      }
+    ]
+  },
+  "network_flow": {
+    "period": "2026年9月末",
+    "member_deposits_trillion_yen": "106",
+    "stages": [
+      {"key": "ja", "label": "JA", "stage": "市町村段階", "operating_assets_trillion_yen": "106"},
+      {"key": "shinren", "label": "JA信農連", "stage": "都道府県段階", "operating_assets_trillion_yen": "62"},
+      {"key": "norinchukin", "label": "農林中央金庫", "stage": "全国段階", "operating_assets_trillion_yen": "80"}
+    ],
+    "transfers": [
+      {"from": "JA", "to": "JA信農連", "amount_trillion_yen": "57"},
+      {"from": "JA", "to": "農林中央金庫（直接）", "amount_trillion_yen": "13"},
+      {"from": "JA信農連", "to": "農林中央金庫", "amount_trillion_yen": "34"}
+    ],
+    "combined_assets_trillion_yen": "144",
+    "source_url": "https://www.nochubank.or.jp/news/news-release/uploads/2026/20261119_2026%E5%B9%B4%E5%BA%A6%E5%8D%8A%E6%9C%9F%E6%B1%BA%E7%AE%97%E6%A6%82%E8%A6%81%E8%AA%AC%E6%98%8E%E8%B3%87%E6%96%99.pdf#page=27"
+  },
+  "investment_assets": {
+    "sources": [
+      {
+        "key": "norinchukin",
+        "label": "農林中央金庫",
+        "metric": "市場運用資産",
+        "amount_trillion_yen": "43.5",
+        "total_assets_trillion_yen": "84.3",
+        "source_url": "https://www.nochubank.or.jp/news/news-release/uploads/2026/20261119_2026%E5%B9%B4%E5%BA%A6%E5%8D%8A%E6%9C%9F%E6%B1%BA%E7%AE%97%E6%A6%82%E8%A6%81%E8%AA%AC%E6%98%8E%E8%B3%87%E6%96%99.pdf"
+      },
+      {
+        "key": "ja_kyosai",
+        "label": "JA共済連",
+        "metric": "運用資産",
+        "amount_trillion_yen": "57.0798",
+        "total_assets_trillion_yen": "58.8806",
+        "source_url": "https://www.ja-kyosai.or.jp/files/2026/202612-6.pdf#page=3"
+      }
+    ],
+    "aggregation_note": "各機関の公表値の単純合計であり、JAグループの連結運用資産ではありません。指標の定義も異なります。"
+  }
+}

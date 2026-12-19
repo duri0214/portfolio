@@ -41,24 +41,58 @@ class JaFinancialStructureServiceTests(SimpleTestCase):
         )
         self.assertEqual(report["total_rounding_difference_thousand_yen"], 142)
 
-    def test_fund_volume_compares_ja_with_mega_bank_groups(self):
+    def test_fund_structure_compares_deposit_share_assets_and_market_investments(self):
         """
         シナリオ:
-        - 入力: 2026年3月末のJA・メガバンク各グループの残高スナップショット。
-        - 処理: 兆円への換算、JAに対する倍率、最大値基準のバー幅を計算する。
-        - 期待値: JAと3グループの残高・倍率が比較できること。
+        - 入力: 2026年9月末を中心とするJAバンク・金融機関の公表値スナップショット。
+        - 処理: 個人預貯金シェア、系統内預け金控除後の資産規模、運用資産を集計する。
+        - 期待値: 定義の異なる指標を分けて確認でき、JAバンクの重複控除額が照合できること。
         """
         report = JaFinancialStructureService.build_report()
-        comparison = report["fund_volume"]
-        rows = {row["key"]: row for row in comparison["comparison_rows"]}
+        fund_structure = report["fund_structure"]
 
-        self.assertEqual(rows["ja_bank"]["amount_trillion_yen"], Decimal("107.0"))
-        self.assertEqual(rows["mufg"]["amount_trillion_yen"], Decimal("239.4"))
-        self.assertEqual(rows["smfg"]["amount_trillion_yen"], Decimal("185.7"))
-        self.assertEqual(rows["mizuho"]["amount_trillion_yen"], Decimal("165.9"))
-        self.assertEqual(rows["mufg"]["multiple_of_ja"], Decimal("2.24"))
-        self.assertEqual(rows["ja_bank"]["bar_width_percent"], Decimal("44.7"))
-        self.assertEqual(comparison["smallest_megabank"]["key"], "mizuho")
+        self.assertEqual(
+            fund_structure["ja_deposit_balance"]["amount_trillion_yen"],
+            Decimal("106.4"),
+        )
+        shares = {
+            row["key"]: row
+            for row in fund_structure["personal_deposit_share"]["comparison_rows"]
+        }
+        self.assertEqual(shares["ja_bank"]["share_percent"], Decimal("9.4"))
+        self.assertEqual(shares["mufg"]["share_percent"], Decimal("9.3"))
+        self.assertEqual(shares["ja_bank"]["bar_width_percent"], Decimal("94.0"))
+        historical_shares = {
+            row["key"]: row
+            for row in fund_structure["historical_personal_deposit_share"][
+                "comparison_rows"
+            ]
+        }
+        self.assertEqual(historical_shares["ja_bank"]["share_percent"], Decimal("10.2"))
+        self.assertEqual(historical_shares["mufg"]["share_percent"], Decimal("8.6"))
+        self.assertEqual(
+            fund_structure["historical_personal_deposit_share"][
+                "ja_mufg_difference_percentage_points"
+            ],
+            Decimal("1.6"),
+        )
+
+        assets = fund_structure["asset_scale_comparison"]
+        asset_rows = {row["key"]: row for row in assets["comparison_rows"]}
+        self.assertEqual(asset_rows["ja_bank"]["amount_trillion_yen"], Decimal("144.0"))
+        self.assertEqual(asset_rows["mufg"]["amount_trillion_yen"], Decimal("425.7"))
+        self.assertEqual(assets["ja_share_of_mufg_percent"], Decimal("33.8"))
+
+        network = fund_structure["network_flow"]
+        self.assertEqual(network["gross_operating_assets_trillion_yen"], Decimal("248"))
+        self.assertEqual(network["internal_deposits_trillion_yen"], Decimal("104"))
+        self.assertEqual(network["combined_assets_trillion_yen"], Decimal("144"))
+        self.assertTrue(network["reconciles"])
+
+        investments = fund_structure["investment_assets"]
+        self.assertEqual(
+            investments["combined_reference_trillion_yen"], Decimal("100.6")
+        )
 
 
 class JaFinancialStructureReportViewTests(SimpleTestCase):
@@ -80,12 +114,22 @@ class JaFinancialStructureReportViewTests(SimpleTestCase):
         self.assertContains(response, "部門別損益計算書（総括版）")
         self.assertContains(response, "000040431613")
         self.assertContains(response, "https://www.e-stat.go.jp/stat-search/files")
-        self.assertContains(response, "JAバンクとメガバンクの貯金・預金残高")
-        self.assertContains(response, "107.0兆円")
-        self.assertContains(response, "239.4兆円")
-        self.assertContains(response, "165.9兆円")
-        self.assertContains(response, "JAの2.24倍")
-        self.assertContains(response, "各社の連結預金残高")
+        self.assertContains(response, "国内個人預貯金シェア")
+        self.assertContains(response, "JAバンク")
+        self.assertContains(response, "9.4%")
+        self.assertContains(response, "9.3%")
+        self.assertContains(response, "106.4兆円")
+        self.assertContains(response, "144.0兆円")
+        self.assertContains(response, "425.7兆円")
+        self.assertContains(response, "248兆円")
+        self.assertContains(response, "104兆円")
+        self.assertContains(response, "100.6兆円")
+        self.assertContains(response, "利用者数や一人ひとりとの取引の深さ")
+        self.assertContains(response, "2015年9月末")
+        self.assertContains(response, "10.2%")
+        self.assertContains(response, "8.6%")
+        self.assertContains(response, "1.6ポイント上")
+        self.assertContains(response, "cap_results27_04_02.pdf")
 
     @patch("soil_analysis.views.PrefectureCommercialAreaService.build")
     def test_soil_analysis_home_links_to_the_report(self, build_dashboard):

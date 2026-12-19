@@ -80,6 +80,9 @@
             <button class="nav-link" id="ja-departments-tab" data-bs-toggle="tab" data-bs-target="#ja-departments" type="button" role="tab" aria-controls="ja-departments" aria-selected="false">
                 <i class="fas fa-table me-1"></i>部門別損益
             </button>
+            <button class="nav-link" id="ja-funding-tab" data-bs-toggle="tab" data-bs-target="#ja-funding" type="button" role="tab" aria-controls="ja-funding" aria-selected="false">
+                <i class="fas fa-landmark me-1"></i>資金構造と比較
+            </button>
             <button class="nav-link" id="ja-method-tab" data-bs-toggle="tab" data-bs-target="#ja-method" type="button" role="tab" aria-controls="ja-method" aria-selected="false">
                 <i class="fas fa-book me-1"></i>出典と計算方法
             </button>
@@ -122,44 +125,6 @@
                         <small>億円</small>
                     </article>
                 </div>
-
-                <article class="ja-panel ja-fund-panel mb-4" aria-labelledby="ja-fund-volume-heading">
-                    <div class="ja-panel-heading">
-                        <div>
-                            <p class="ja-section-kicker">FUNDING SCALE</p>
-                            <h3 id="ja-fund-volume-heading">JAバンクとメガバンクの貯金・預金残高</h3>
-                            <p>{{ report.fund_volume.metadata.period }}時点の残高を比較しています。</p>
-                        </div>
-                        <span class="ja-panel-icon ja-panel-icon-blue"><i class="fas fa-chart-bar"></i></span>
-                    </div>
-                    <ol class="ja-fund-chart" aria-label="貯金・預金残高の比較">
-                        {% for institution in report.fund_volume.comparison_rows %}
-                            <li class="ja-fund-chart-row{% if institution.is_ja %} ja-fund-chart-row-ja{% endif %}">
-                                <div class="ja-fund-chart-label">
-                                    <span>{{ institution.label }}</span>
-                                    {% if not institution.is_ja %}
-                                        <small>JAの{{ institution.multiple_of_ja|floatformat:2 }}倍</small>
-                                    {% endif %}
-                                </div>
-                                <div class="ja-fund-bar-track" aria-hidden="true">
-                                    <span class="ja-fund-bar-fill" style="width: {{ institution.bar_width_percent }}%"></span>
-                                </div>
-                                <strong class="ja-fund-chart-value">{{ institution.amount_trillion_yen|floatformat:1|intcomma }}兆円</strong>
-                            </li>
-                        {% endfor %}
-                    </ol>
-                    <p class="ja-table-unit">バーは最大値を100%として表示しています。金額は兆円、表示は小数第1位です。各グループ名の横にJA貯金残高に対する倍率を示しています。</p>
-                    <aside class="ja-insight-note ja-fund-insight">
-                        <strong>残高ベースでは、3メガバンクの各グループがJAバンクを上回ります。</strong>
-                        <span>最小のみずほフィナンシャルグループでも{{ report.fund_volume.smallest_megabank.amount_trillion_yen|floatformat:1|intcomma }}兆円で、JAバンクの約{{ report.fund_volume.smallest_megabank.multiple_of_ja|floatformat:2 }}倍です。</span>
-                    </aside>
-                    <p class="ja-fund-scope-note">指標は貯金・預金残高で、総資産や投資信託などの預かり資産ではありません。{{ report.fund_volume.metadata.scope_note }}</p>
-                    <div class="ja-source-links ja-fund-source-links" aria-label="比較データの出典">
-                        {% for institution in report.fund_volume.comparison_rows %}
-                            <a href="{{ institution.source_url }}" target="_blank" rel="noopener noreferrer">{{ institution.label }}の公表資料 <i class="fas fa-external-link-alt"></i></a>
-                        {% endfor %}
-                    </div>
-                </article>
 
                 <div class="row g-4 mb-4">
                     <div class="col-12 col-xl-7">
@@ -297,10 +262,168 @@
                 </aside>
             </section>
 
+            <section class="tab-pane fade" id="ja-funding" role="tabpanel" aria-labelledby="ja-funding-tab" tabindex="0">
+                <div class="ja-section-heading">
+                    <div>
+                        <p class="ja-section-kicker">03 / FUNDING STRUCTURE</p>
+                        <h2>JAの資金量は、指標ごとに見方が変わる</h2>
+                        <p class="ja-section-description">個人預貯金のシェア、系統内の資金移動、資産規模、市場運用を分けて見ます。</p>
+                    </div>
+                    <a class="ja-data-badge ja-data-badge-muted ja-data-badge-link" href="{{ report.fund_structure.ja_deposit_balance.source_url }}" target="_blank" rel="noopener noreferrer">JA貯金 {{ report.fund_structure.ja_deposit_balance.amount_trillion_yen|floatformat:1|intcomma }}兆円（{{ report.fund_structure.metadata.ja_deposit_period }}） <i class="fas fa-external-link-alt"></i></a>
+                </div>
+
+                <aside class="ja-scope-note mb-4" aria-label="資金規模の読み方">
+                    <i class="fas fa-info-circle"></i>
+                    <div>
+                        <strong>「資金量」は、何を比べるかで結論が変わります。</strong>
+                        <span>国内個人預貯金シェアはJAバンクがMUFGと近い一方、JAバンクの系統合算総資産とMUFGの連結総資産では差があります。農林中金・JA共済の運用資産は、預金残高や総資産とは別の指標です。</span>
+                    </div>
+                </aside>
+
+                <section class="row g-4 mb-4" aria-label="個人預貯金シェアと総資産の比較">
+                    <div class="col-12 col-xl-6">
+                        <article class="ja-panel h-100">
+                            <div class="ja-panel-heading">
+                                <div>
+                                    <h3>国内個人預貯金シェア</h3>
+                                    <p>{{ report.fund_structure.personal_deposit_share.period }} / 個人預貯金合計 {{ report.fund_structure.personal_deposit_share.total_trillion_yen|floatformat:0|intcomma }}兆円 / 棒の全幅＝10%</p>
+                                </div>
+                                <span class="ja-panel-icon ja-panel-icon-blue"><i class="fas fa-users"></i></span>
+                            </div>
+                            <ol class="ja-fund-chart" aria-label="国内個人預貯金シェアの比較">
+                                {% for institution in report.fund_structure.personal_deposit_share.comparison_rows %}
+                                    <li class="ja-fund-chart-row ja-fund-share-row{% if institution.key == 'ja_bank' %} ja-fund-chart-row-ja{% endif %}">
+                                        <span class="ja-fund-chart-label">{{ institution.label }}</span>
+                                        <div class="ja-fund-bar-track" aria-hidden="true">
+                                            <span class="ja-fund-bar-fill" style="width: {{ institution.bar_width_percent }}%"></span>
+                                        </div>
+                                        <strong class="ja-fund-chart-value">{{ institution.share_percent|floatformat:1 }}%</strong>
+                                    </li>
+                                {% endfor %}
+                            </ol>
+                            <p class="ja-table-unit">農林中央金庫が日銀資料・各金融機関の決算資料をもとに作成。JAバンク・銀行・信金は個人預貯金、ゆうちょ銀行は全貯金額が対象です。</p>
+                            <aside class="ja-insight-note ja-fund-insight">
+                                <strong>個人預貯金の残高シェアでは、JAバンクがMUFGを上回っています。</strong>
+                                <span>2015年9月末は
+                                    {% for institution in report.fund_structure.historical_personal_deposit_share.comparison_rows %}
+                                        {{ institution.label }} {{ institution.share_percent|floatformat:1 }}%{% if not forloop.last %}、{% endif %}
+                                    {% endfor %}
+                                    （JAが{{ report.fund_structure.historical_personal_deposit_share.ja_mufg_difference_percentage_points|floatformat:1 }}ポイント上）でした。2026年3月末もJAバンク {{ report.fund_structure.personal_deposit_share.ja_share_percent|floatformat:1 }}%、MUFG {{ report.fund_structure.personal_deposit_share.mufg_share_percent|floatformat:1 }}%で、差は{{ report.fund_structure.personal_deposit_share.ja_mufg_difference_percentage_points|floatformat:1 }}ポイントです。残高シェアの比較であり、利用者数や一人ひとりとの取引の深さを示す数字ではありません。</span>
+                            </aside>
+                            <p class="ja-fund-scope-note">この比較は、2016年3月末のJAバンク資金フローと同じ過去資料に掲載されています。「メガバンク並み」という表現は、総資産全体より、個人預金の獲得力や系統で集めた資金規模を指していた可能性があります。</p>
+                            <div class="ja-source-links ja-fund-source-links">
+                                <a href="{{ report.fund_structure.personal_deposit_share.source_url }}" target="_blank" rel="noopener noreferrer">農林中央金庫の比較資料 <i class="fas fa-external-link-alt"></i></a>
+                                <a href="{{ report.fund_structure.historical_personal_deposit_share.source_url }}" target="_blank" rel="noopener noreferrer">2015年9月末・2016年3月末の過去資料 <i class="fas fa-external-link-alt"></i></a>
+                            </div>
+                        </article>
+                    </div>
+                    <div class="col-12 col-xl-6">
+                        <article class="ja-panel h-100">
+                            <div class="ja-panel-heading">
+                                <div>
+                                    <h3>系統合算総資産とMUFG連結総資産</h3>
+                                    <p>{{ report.fund_structure.asset_scale_comparison.period }} / JAバンク系統合算 {{ report.fund_structure.asset_scale_comparison.ja_share_of_mufg_percent|floatformat:1 }}%</p>
+                                </div>
+                                <span class="ja-panel-icon"><i class="fas fa-chart-bar"></i></span>
+                            </div>
+                            <ol class="ja-fund-chart" aria-label="JAバンクとMUFGの総資産比較">
+                                {% for institution in report.fund_structure.asset_scale_comparison.comparison_rows %}
+                                    <li class="ja-fund-chart-row ja-asset-chart-row{% if institution.key == 'ja_bank' %} ja-fund-chart-row-ja{% endif %}">
+                                        <span class="ja-fund-chart-label">{{ institution.label }}</span>
+                                        <div class="ja-fund-bar-track" aria-hidden="true">
+                                            <span class="ja-fund-bar-fill" style="width: {{ institution.bar_width_percent }}%"></span>
+                                        </div>
+                                        <strong class="ja-fund-chart-value">{{ institution.amount_trillion_yen|floatformat:1|intcomma }}兆円</strong>
+                                    </li>
+                                {% endfor %}
+                            </ol>
+                            <p class="ja-table-unit">JAバンクの系統合算値は、JA・JA信農連・農林中金の運用資産から系統内の預け金等を除いた公表値です。MUFGは連結貸借対照表の総資産です。</p>
+                            <div class="ja-source-links ja-fund-source-links">
+                                {% for institution in report.fund_structure.asset_scale_comparison.comparison_rows %}
+                                    <a href="{{ institution.source_url }}" target="_blank" rel="noopener noreferrer">{{ institution.label }}の出典 <i class="fas fa-external-link-alt"></i></a>
+                                {% endfor %}
+                            </div>
+                        </article>
+                    </div>
+                </section>
+
+                <article class="ja-panel mb-4" aria-labelledby="ja-network-flow-heading">
+                    <div class="ja-panel-heading">
+                        <div>
+                            <h3 id="ja-network-flow-heading">JAバンクの資金フローと二重計上の除外</h3>
+                            <p>{{ report.fund_structure.network_flow.period }}の預貯金等と各段階の運用資産です。</p>
+                        </div>
+                        <span class="ja-panel-icon ja-panel-icon-amber"><i class="fas fa-project-diagram"></i></span>
+                    </div>
+                    <div class="ja-network-source">
+                        <span>農業者等からJAへの預貯金等</span>
+                        <strong>{{ report.fund_structure.network_flow.member_deposits_trillion_yen|floatformat:0 }}兆円</strong>
+                    </div>
+                    <div class="ja-network-stages">
+                        {% for stage in report.fund_structure.network_flow.stages %}
+                            <article class="ja-network-stage{% if stage.key == 'ja' %} ja-network-stage-ja{% endif %}">
+                                <span>{{ stage.stage }}</span>
+                                <strong>{{ stage.label }}</strong>
+                                <small>運用資産</small>
+                                <b>{{ stage.operating_assets_trillion_yen|floatformat:0 }}兆円</b>
+                            </article>
+                        {% endfor %}
+                    </div>
+                    <div class="ja-network-transfers" aria-label="系統内の資金移動">
+                        {% for transfer in report.fund_structure.network_flow.transfers %}
+                            <div class="ja-network-transfer">
+                                <span>{{ transfer.from }} → {{ transfer.to }}</span>
+                                <strong>{{ transfer.amount_trillion_yen|floatformat:0 }}兆円</strong>
+                            </div>
+                        {% endfor %}
+                    </div>
+                    <div class="ja-network-reconciliation">
+                        <span>各段階の運用資産合計</span>
+                        <strong>{{ report.fund_structure.network_flow.gross_operating_assets_trillion_yen|floatformat:0 }}兆円</strong>
+                        <span>− 系統内の預け金等</span>
+                        <strong>{{ report.fund_structure.network_flow.internal_deposits_trillion_yen|floatformat:0 }}兆円</strong>
+                        <span>= JAバンク系統合算総資産</span>
+                        <strong>{{ report.fund_structure.network_flow.combined_assets_trillion_yen|floatformat:0 }}兆円</strong>
+                    </div>
+                    <p class="ja-table-unit">JAからJA信農連へ57兆円、JAから農林中金へ直接13兆円、JA信農連から農林中金へ34兆円が移動します。各段階の資産を単純合算すると、系統内の預け金を重複して数えます。</p>
+                    <div class="ja-source-links ja-fund-source-links">
+                        <a href="{{ report.fund_structure.network_flow.source_url }}" target="_blank" rel="noopener noreferrer">農林中央金庫 JAバンク事業基盤資料 <i class="fas fa-external-link-alt"></i></a>
+                    </div>
+                </article>
+
+                <section class="row g-4 mb-4" aria-label="JA系統の運用資産">
+                    <div class="col-12">
+                        <article class="ja-panel">
+                            <div class="ja-panel-heading">
+                                <div>
+                                    <h3>農林中金・JA共済連の運用資産</h3>
+                                    <p>{{ report.fund_structure.metadata.market_asset_period }}時点 / JAバンクの預金残高とは異なる運用側の指標です。</p>
+                                </div>
+                                <span class="ja-panel-icon ja-panel-icon-blue"><i class="fas fa-globe-asia"></i></span>
+                            </div>
+                            <div class="ja-investment-grid">
+                                {% for source in report.fund_structure.investment_assets.sources %}
+                                    <article class="ja-investment-card">
+                                        <span>{{ source.label }}・{{ source.metric }}</span>
+                                        <strong>{{ source.amount_trillion_yen|floatformat:1|intcomma }}<small>兆円</small></strong>
+                                        <small>総資産 {{ source.total_assets_trillion_yen|floatformat:1|intcomma }}兆円</small>
+                                        <a href="{{ source.source_url }}" target="_blank" rel="noopener noreferrer">公表資料 <i class="fas fa-external-link-alt"></i></a>
+                                    </article>
+                                {% endfor %}
+                            </div>
+                            <aside class="ja-insight-note ja-fund-insight">
+                                <strong>2つの公表運用額の単純合計は約{{ report.fund_structure.investment_assets.combined_reference_trillion_yen|floatformat:1|intcomma }}兆円です。</strong>
+                                <span>{{ report.fund_structure.investment_assets.aggregation_note }}</span>
+                            </aside>
+                        </article>
+                    </div>
+                </section>
+            </section>
+
             <section class="tab-pane fade" id="ja-method" role="tabpanel" aria-labelledby="ja-method-tab" tabindex="0">
                 <div class="ja-section-heading">
                     <div>
-                        <p class="ja-section-kicker">03 / SOURCES AND METHOD</p>
+                        <p class="ja-section-kicker">04 / SOURCES AND METHOD</p>
                         <h2>出典と計算方法</h2>
                     </div>
                     <span class="ja-data-badge ja-data-badge-muted">更新：スナップショット方式</span>
@@ -345,7 +468,10 @@
                                 <li><strong>金融部門</strong><span>信用事業と共済事業の合計です。</span></li>
                                 <li><strong>経済事業</strong><span>農業関連事業と生活その他事業の合計です。営農指導事業は別枠です。</span></li>
                                 <li><strong>金融部門の構成比</strong><span>金融部門の事業総利益を全体の事業総利益で割った値です。事業利益や最終利益に占める割合ではありません。</span></li>
-                                <li><strong>貯金・預金残高の比較</strong><span>2026年3月末のJA貯金残高と、三菱UFJ・三井住友・みずほ各グループの連結預金残高を比較します。各組織の集計範囲は完全には一致しないため、規模の目安として扱います。</span></li>
+                                <li><strong>個人預貯金のシェア</strong><span>2026年3月末の個人預貯金合計1,018兆円に対する各金融機関の残高シェアです。JAバンク・国内銀行・信用金庫は個人預貯金、ゆうちょ銀行は全貯金額で、利用者数や取引の深さを表す指標ではありません。</span></li>
+                                <li><strong>資産規模の比較</strong><span>2026年9月末のJAバンク系統合算総資産144兆円と、MUFG連結総資産425.7兆円を並べます。算出範囲・定義は異なるため、単純な同一基準比較ではありません。</span></li>
+                                <li><strong>系統内の資金移動</strong><span>JA・JA信農連・農林中金の運用資産を合算すると、系統内の預け金等を重複計上します。各段階の運用資産合計248兆円から系統内預け金等104兆円を差し引き、JAバンク合算総資産144兆円とします。</span></li>
+                                <li><strong>市場運用資産</strong><span>農林中金の市場運用資産43.5兆円とJA共済連の運用資産57.1兆円の単純合計は約100.6兆円です。対象範囲や指標の定義が異なり、JAグループ全体の連結値ではありません。</span></li>
                                 <li><strong>データ更新</strong><span>公表資料から作成した JSON スナップショットをアプリ内に保存しています。表示時に統計APIや金融機関のサイトへ自動接続せず、更新時は新しい公表資料を確認して該当するスナップショットを差し替えます。</span></li>
                                 <li><strong>比較範囲</strong><span>507組合の年度合計値です。単年度の全国集計から、個別組合の経営状況や年度をまたぐ傾向を判断することはできません。</span></li>
                             </ul>

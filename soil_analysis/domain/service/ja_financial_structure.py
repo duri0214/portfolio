@@ -3,13 +3,13 @@ from decimal import Decimal, ROUND_HALF_UP
 from typing import Any
 
 from soil_analysis.domain.dataprovider.ja_financial_statistics import (
-    load_ja_fund_volume_statistics,
+    load_ja_fund_structure_statistics,
     load_ja_financial_statistics,
 )
 
 
 class JaFinancialStructureService:
-    """Build the nationwide JA income structure summary from an e-Stat snapshot."""
+    """Build the nationwide JA income and funding structure report."""
 
     @classmethod
     def build_report(cls) -> dict[str, Any]:
@@ -32,9 +32,7 @@ class JaFinancialStructureService:
         )
         farm_guidance = departments_by_key["farm_guidance"]
         total = cls._summarize_values("総合農協全体", source_data["total"])
-        fund_volume = cls._build_fund_volume_comparison(
-            load_ja_fund_volume_statistics()
-        )
+        fund_structure = cls._build_fund_structure(load_ja_fund_structure_statistics())
         metadata = {
             **source_data["metadata"],
             "published_at": datetime.fromisoformat(
@@ -51,7 +49,7 @@ class JaFinancialStructureService:
         return {
             "metadata": metadata,
             "total": total,
-            "fund_volume": fund_volume,
+            "fund_structure": fund_structure,
             "financial": financial,
             "economic": economic,
             "farm_guidance": farm_guidance,
@@ -68,35 +66,140 @@ class JaFinancialStructureService:
         }
 
     @classmethod
-    def _build_fund_volume_comparison(
-        cls, source_data: dict[str, Any]
-    ) -> dict[str, Any]:
-        source_rows = source_data["institutions"]
-        ja_row = next(row for row in source_rows if row["key"] == "ja_bank")
-        ja_amount = Decimal(ja_row["amount_million_yen"])
-        maximum_amount = max(Decimal(row["amount_million_yen"]) for row in source_rows)
+    def _build_fund_structure(cls, source_data: dict[str, Any]) -> dict[str, Any]:
+        ja_deposit_balance = {
+            **source_data["ja_deposit_balance"],
+            "amount_trillion_yen": cls._to_trillion_yen(
+                Decimal(source_data["ja_deposit_balance"]["amount_million_yen"])
+            ),
+        }
 
-        comparison_rows = []
-        for row in source_rows:
-            amount = Decimal(row["amount_million_yen"])
-            comparison_rows.append(
-                {
-                    **row,
-                    "is_ja": row["key"] == "ja_bank",
-                    "amount_trillion_yen": cls._to_trillion_yen(amount),
-                    "bar_width_percent": cls._percentage(amount, maximum_amount),
-                    "multiple_of_ja": (amount / ja_amount).quantize(
-                        Decimal("0.01"), rounding=ROUND_HALF_UP
-                    ),
-                }
+        share_data = source_data["personal_deposit_share"]
+        personal_share_rows = [
+            {
+                **row,
+                "share_percent": Decimal(row["share_percent"]),
+                "bar_width_percent": cls._percentage(
+                    Decimal(row["share_percent"]), Decimal("10.0")
+                ),
+            }
+            for row in share_data["institutions"]
+        ]
+        personal_share_by_key = {row["key"]: row for row in personal_share_rows}
+
+        historical_share_data = source_data["historical_personal_deposit_share"]
+        historical_share_rows = [
+            {**row, "share_percent": Decimal(row["share_percent"])}
+            for row in historical_share_data["institutions"]
+        ]
+        historical_share_by_key = {row["key"]: row for row in historical_share_rows}
+
+        asset_data = source_data["asset_scale_comparison"]
+        asset_rows = [
+            {
+                **row,
+                "amount_trillion_yen": Decimal(row["amount_trillion_yen"]),
+            }
+            for row in asset_data["institutions"]
+        ]
+        asset_rows_by_key = {row["key"]: row for row in asset_rows}
+        maximum_asset_amount = max(row["amount_trillion_yen"] for row in asset_rows)
+        for row in asset_rows:
+            row["bar_width_percent"] = cls._percentage(
+                row["amount_trillion_yen"], maximum_asset_amount
             )
 
-        megabanks = [row for row in comparison_rows if not row["is_ja"]]
-        smallest_megabank = min(megabanks, key=lambda row: row["amount_trillion_yen"])
+        investment_data = source_data["investment_assets"]
+        investment_rows = [
+            {
+                **row,
+                "amount_trillion_yen": Decimal(row["amount_trillion_yen"]),
+                "total_assets_trillion_yen": Decimal(row["total_assets_trillion_yen"]),
+            }
+            for row in investment_data["sources"]
+        ]
+        investment_total = sum(
+            (row["amount_trillion_yen"] for row in investment_rows), Decimal("0")
+        )
+
+        network_data = source_data["network_flow"]
+        network_stages = [
+            {
+                **row,
+                "operating_assets_trillion_yen": Decimal(
+                    row["operating_assets_trillion_yen"]
+                ),
+            }
+            for row in network_data["stages"]
+        ]
+        network_transfers = [
+            {**row, "amount_trillion_yen": Decimal(row["amount_trillion_yen"])}
+            for row in network_data["transfers"]
+        ]
+        gross_operating_assets = sum(
+            (row["operating_assets_trillion_yen"] for row in network_stages),
+            Decimal("0"),
+        )
+        internal_deposits = sum(
+            (row["amount_trillion_yen"] for row in network_transfers), Decimal("0")
+        )
+        combined_assets = Decimal(network_data["combined_assets_trillion_yen"])
+
         return {
             "metadata": source_data["metadata"],
-            "comparison_rows": comparison_rows,
-            "smallest_megabank": smallest_megabank,
+            "ja_deposit_balance": ja_deposit_balance,
+            "personal_deposit_share": {
+                **share_data,
+                "total_trillion_yen": Decimal(share_data["total_trillion_yen"]),
+                "comparison_rows": personal_share_rows,
+                "ja_share_percent": personal_share_by_key["ja_bank"]["share_percent"],
+                "mufg_share_percent": personal_share_by_key["mufg"]["share_percent"],
+                "ja_mufg_difference_percentage_points": (
+                    personal_share_by_key["ja_bank"]["share_percent"]
+                    - personal_share_by_key["mufg"]["share_percent"]
+                ),
+            },
+            "historical_personal_deposit_share": {
+                **historical_share_data,
+                "total_trillion_yen": Decimal(
+                    historical_share_data["total_trillion_yen"]
+                ),
+                "comparison_rows": historical_share_rows,
+                "ja_share_percent": historical_share_by_key["ja_bank"]["share_percent"],
+                "mufg_share_percent": historical_share_by_key["mufg"]["share_percent"],
+                "ja_mufg_difference_percentage_points": (
+                    historical_share_by_key["ja_bank"]["share_percent"]
+                    - historical_share_by_key["mufg"]["share_percent"]
+                ),
+            },
+            "asset_scale_comparison": {
+                **asset_data,
+                "comparison_rows": asset_rows,
+                "ja_share_of_mufg_percent": cls._percentage(
+                    asset_rows_by_key["ja_bank"]["amount_trillion_yen"],
+                    asset_rows_by_key["mufg"]["amount_trillion_yen"],
+                ),
+            },
+            "network_flow": {
+                **network_data,
+                "member_deposits_trillion_yen": Decimal(
+                    network_data["member_deposits_trillion_yen"]
+                ),
+                "stages": network_stages,
+                "transfers": network_transfers,
+                "gross_operating_assets_trillion_yen": gross_operating_assets,
+                "internal_deposits_trillion_yen": internal_deposits,
+                "combined_assets_trillion_yen": combined_assets,
+                "reconciles": gross_operating_assets - internal_deposits
+                == combined_assets,
+            },
+            "investment_assets": {
+                **investment_data,
+                "sources": investment_rows,
+                "combined_reference_trillion_yen": cls._to_tenth_trillion_yen(
+                    investment_total
+                ),
+            },
         }
 
     @classmethod
@@ -160,6 +263,10 @@ class JaFinancialStructureService:
         return (million_yen / Decimal(1_000_000)).quantize(
             Decimal("0.1"), rounding=ROUND_HALF_UP
         )
+
+    @staticmethod
+    def _to_tenth_trillion_yen(trillion_yen: Decimal) -> Decimal:
+        return trillion_yen.quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
 
     @staticmethod
     def _percentage(numerator: int | Decimal, denominator: int | Decimal) -> Decimal:

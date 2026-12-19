@@ -8,9 +8,9 @@ def load_ja_financial_statistics() -> dict[str, Any]:
     return _load_snapshot("ja_financial_structure_2024.json")
 
 
-def load_ja_fund_volume_statistics() -> dict[str, Any]:
-    """Load the checked-in deposit balance comparison snapshot."""
-    return _load_snapshot("ja_fund_volume_comparison_2026.json")
+def load_ja_fund_structure_statistics() -> dict[str, Any]:
+    """Load the checked-in JA network funding structure snapshot."""
+    return _load_snapshot("ja_fund_structure_2026.json")
 
 
 def _load_snapshot(file_name: str) -> dict[str, Any]:
