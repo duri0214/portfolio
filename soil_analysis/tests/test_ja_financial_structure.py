@@ -80,16 +80,12 @@ class JaFinancialStructureServiceTests(SimpleTestCase):
         """
         シナリオ:
         - 入力: 2026年9月末を中心とするJAバンク・金融機関の公表値スナップショット。
-        - 処理: 個人預貯金シェア、系統内預け金控除後の資産規模、運用資産を集計する。
-        - 期待値: 定義の異なる指標を分けて確認でき、JAバンクの重複控除額が照合できること。
+        - 処理: 個人預貯金シェア、系統内預け金控除後の資産規模、運用資産の範囲を整理する。
+        - 期待値: 定義の異なる運用資産を合算せず、JAバンク系統の重複控除額が照合できること。
         """
         report = JaFinancialStructureService.build_report()
         fund_structure = report["fund_structure"]
 
-        self.assertEqual(
-            fund_structure["ja_deposit_balance"]["amount_trillion_yen"],
-            Decimal("106.4"),
-        )
         shares = {
             row["key"]: row
             for row in fund_structure["personal_deposit_share"]["comparison_rows"]
@@ -123,10 +119,26 @@ class JaFinancialStructureServiceTests(SimpleTestCase):
         self.assertEqual(network["internal_deposits_trillion_yen"], Decimal("104"))
         self.assertEqual(network["combined_assets_trillion_yen"], Decimal("144"))
         self.assertTrue(network["reconciles"])
+        stage_rows = {row["key"]: row for row in network["stages"]}
+        self.assertEqual(
+            [
+                transfer["amount_trillion_yen"]
+                for transfer in stage_rows["ja"]["outgoing_transfers"]
+            ],
+            [Decimal("57"), Decimal("13")],
+        )
+        self.assertEqual(
+            stage_rows["shinren"]["outgoing_transfers"][0]["amount_trillion_yen"],
+            Decimal("34"),
+        )
 
         investments = fund_structure["investment_assets"]
+        investment_rows = {row["key"]: row for row in investments["sources"]}
         self.assertEqual(
-            investments["combined_reference_trillion_yen"], Decimal("100.6")
+            investment_rows["norinchukin"]["amount_trillion_yen"], Decimal("43.5")
+        )
+        self.assertEqual(
+            investment_rows["ja_kyosai"]["amount_trillion_yen"], Decimal("57.0798")
         )
 
 
@@ -153,12 +165,21 @@ class JaFinancialStructureReportViewTests(SimpleTestCase):
         self.assertContains(response, "JAバンク")
         self.assertContains(response, "9.4%")
         self.assertContains(response, "9.3%")
-        self.assertContains(response, "106.4兆円")
         self.assertContains(response, "144.0兆円")
         self.assertContains(response, "425.7兆円")
         self.assertContains(response, "248兆円")
         self.assertContains(response, "104兆円")
-        self.assertContains(response, "100.6兆円")
+        self.assertContains(response, "JAバンク系統とMUFGを2つの指標で比較")
+        self.assertContains(
+            response, "JAグループ全体の連結資産を示す比較ではありません"
+        )
+        self.assertContains(response, "JA側では「預け金」")
+        self.assertContains(
+            response, "この144兆円を、上のMUFG連結総資産425.7兆円と比べています"
+        )
+        self.assertContains(response, "農林中金の総資産84.3兆円の一部")
+        self.assertContains(response, "JA共済連はJAバンク系統の比較範囲外")
+        self.assertNotContains(response, "100.6兆円")
         self.assertContains(response, "利用者数や一人ひとりとの取引の深さ")
         self.assertContains(response, "2015年9月末")
         self.assertContains(response, "10.2%")

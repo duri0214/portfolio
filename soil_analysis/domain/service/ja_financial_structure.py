@@ -104,13 +104,6 @@ class JaFinancialStructureService:
 
     @classmethod
     def _build_fund_structure(cls, source_data: dict[str, Any]) -> dict[str, Any]:
-        ja_deposit_balance = {
-            **source_data["ja_deposit_balance"],
-            "amount_trillion_yen": cls._to_trillion_yen(
-                Decimal(source_data["ja_deposit_balance"]["amount_million_yen"])
-            ),
-        }
-
         share_data = source_data["personal_deposit_share"]
         personal_share_rows = [
             {
@@ -155,9 +148,6 @@ class JaFinancialStructureService:
             }
             for row in investment_data["sources"]
         ]
-        investment_total = sum(
-            (row["amount_trillion_yen"] for row in investment_rows), Decimal("0")
-        )
 
         network_data = source_data["network_flow"]
         network_stages = [
@@ -173,6 +163,12 @@ class JaFinancialStructureService:
             {**row, "amount_trillion_yen": Decimal(row["amount_trillion_yen"])}
             for row in network_data["transfers"]
         ]
+        for stage in network_stages:
+            stage["outgoing_transfers"] = [
+                transfer
+                for transfer in network_transfers
+                if transfer["from"] == stage["label"]
+            ]
         gross_operating_assets = sum(
             (row["operating_assets_trillion_yen"] for row in network_stages),
             Decimal("0"),
@@ -184,7 +180,6 @@ class JaFinancialStructureService:
 
         return {
             "metadata": source_data["metadata"],
-            "ja_deposit_balance": ja_deposit_balance,
             "personal_deposit_share": {
                 **share_data,
                 "total_trillion_yen": Decimal(share_data["total_trillion_yen"]),
@@ -233,9 +228,6 @@ class JaFinancialStructureService:
             "investment_assets": {
                 **investment_data,
                 "sources": investment_rows,
-                "combined_reference_trillion_yen": cls._to_tenth_trillion_yen(
-                    investment_total
-                ),
             },
         }
 
@@ -294,16 +286,6 @@ class JaFinancialStructureService:
         return (Decimal(thousand_yen) / Decimal(100_000)).quantize(
             Decimal("0.1"), rounding=ROUND_HALF_UP
         )
-
-    @staticmethod
-    def _to_trillion_yen(million_yen: Decimal) -> Decimal:
-        return (million_yen / Decimal(1_000_000)).quantize(
-            Decimal("0.1"), rounding=ROUND_HALF_UP
-        )
-
-    @staticmethod
-    def _to_tenth_trillion_yen(trillion_yen: Decimal) -> Decimal:
-        return trillion_yen.quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
 
     @staticmethod
     def _percentage(numerator: int | Decimal, denominator: int | Decimal) -> Decimal:
