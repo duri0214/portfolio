@@ -21,8 +21,8 @@
                     <p class="ja-report-eyebrow"><i class="fas fa-chart-pie me-2"></i>JA収支構造分析 / 統計レポート</p>
                     <h1 class="display-6 mb-2">総合農協の事業利益はどの部門から生まれるか</h1>
                     <p class="ja-report-lead mb-0">
-                        e-Stat の部門別損益をもとに、信用・共済と農業関連・生活その他の収支を整理しました。
-                        全国の総合農協で、部門ごとの利益がどのように積み上がるかを確認できます。
+                        e-Stat の部門別損益をもとに、金融部門（信用事業＋共済事業）、経済事業（農業関連事業＋生活その他事業）、営農指導事業の収支を整理しました。
+                        全国の総合農協で、収益から費用を差し引いて事業利益に至る流れを確認できます。
                     </p>
                 </div>
                 <div class="ja-report-actions">
@@ -45,31 +45,31 @@
         <aside class="ja-scope-note mb-4" aria-label="レポートの読み方">
             <i class="fas fa-info-circle"></i>
             <div>
-                <strong>全国507組合の合計値です。個別JAの利益や全組合の平均ではありません。</strong>
-                <span>金融部門は信用事業と共済事業、経済事業は農業関連事業と生活その他事業を合算しています。営農指導事業は別に表示します。</span>
+                <strong>全国{{ report.metadata.cooperative_count|intcomma }}組合の合計値です。個別JAの利益や全組合の平均ではありません。</strong>
+                <span>本レポートでは、統計表で別区分の信用事業と共済事業を「金融部門（信用事業＋共済事業）」、農業関連事業と生活その他事業を「経済事業（農業関連事業＋生活その他事業）」としてまとめ、営農指導事業は別に表示します。</span>
             </div>
         </aside>
 
         <section class="ja-kpi-grid mb-4" aria-label="収支構造の要点">
             <article class="ja-kpi-card">
-                <span class="ja-kpi-label">全体の事業利益（統計表記載値）</span>
+                <span class="ja-kpi-label">総合農協全体の事業利益（統計表記載値）</span>
                 <strong>{{ report.total.reported_business_profit_oku|floatformat:1|intcomma }}<small>億円</small></strong>
-                <span class="ja-kpi-caption">事業総利益 − 事業管理費の検算値と照合</span>
+                <span class="ja-kpi-caption">事業総利益 − 事業管理費の検算値を、統計表記載値と照合</span>
             </article>
             <article class="ja-kpi-card ja-kpi-card-primary">
-                <span class="ja-kpi-label">金融部門の事業利益</span>
+                <span class="ja-kpi-label">金融部門（信用事業＋共済事業）の事業利益</span>
                 <strong>{{ report.financial.business_profit_oku|floatformat:1|intcomma }}<small>億円</small></strong>
-                <span class="ja-kpi-caption">信用事業 + 共済事業</span>
+                <span class="ja-kpi-caption">信用事業と共済事業の事業利益を合算</span>
             </article>
             <article class="ja-kpi-card ja-kpi-card-gold">
-                <span class="ja-kpi-label">経済事業の事業利益</span>
+                <span class="ja-kpi-label">経済事業（農業関連事業＋生活その他事業）の事業利益</span>
                 <strong>{{ report.economic.business_profit_oku|floatformat:1|intcomma }}<small>億円</small></strong>
-                <span class="ja-kpi-caption">農業関連 + 生活その他</span>
+                <span class="ja-kpi-caption">農業関連事業と生活その他事業の利益を合算</span>
             </article>
             <article class="ja-kpi-card ja-kpi-card-secondary">
-                <span class="ja-kpi-label">総利益に占める金融部門</span>
+                <span class="ja-kpi-label">事業総利益に占める金融部門（信用事業＋共済事業）の割合</span>
                 <strong>{{ report.financial_gross_profit_share_percent|floatformat:1 }}<small>%</small></strong>
-                <span class="ja-kpi-caption">金融部門の事業総利益 ÷ 全体の事業総利益</span>
+                <span class="ja-kpi-caption">金融部門の事業総利益 ÷ 総合農協全体の事業総利益</span>
             </article>
         </section>
 
@@ -93,46 +93,20 @@
                 <div class="ja-section-heading">
                     <div>
                         <p class="ja-section-kicker">01 / TOTAL INCOME STRUCTURE</p>
-                        <h2>事業収益から事業利益まで</h2>
+                        <h2>総合農協全体の事業収益から事業利益まで</h2>
                     </div>
                     <span class="ja-data-badge">単位：億円</span>
                 </div>
 
-                <div class="ja-flow-grid mb-4" aria-label="全国総合農協の収支">
-                    <article class="ja-flow-item">
-                        <span>事業収益</span>
-                        <strong>{{ report.total.business_revenue_oku|floatformat:1|intcomma }}</strong>
-                        <small>億円</small>
-                    </article>
-                    <article class="ja-flow-item">
-                        <span>事業費用</span>
-                        <strong>{{ report.total.business_expense_oku|floatformat:1|intcomma }}</strong>
-                        <small>億円</small>
-                    </article>
-                    <article class="ja-flow-item">
-                        <span>事業総利益</span>
-                        <strong>{{ report.total.business_gross_profit_oku|floatformat:1|intcomma }}</strong>
-                        <small>億円</small>
-                    </article>
-                    <article class="ja-flow-item">
-                        <span>事業管理費</span>
-                        <strong>{{ report.total.business_management_expense_oku|floatformat:1|intcomma }}</strong>
-                        <small>億円</small>
-                    </article>
-                    <article class="ja-flow-item ja-flow-item-result">
-                        <span>事業利益（統計表記載値）</span>
-                        <strong>{{ report.total.reported_business_profit_oku|floatformat:1|intcomma }}</strong>
-                        <small>億円</small>
-                    </article>
-                </div>
+                {% include "soil_analysis/ja_financial_structure/_profit_equations.html" with flow=report.total flow_id="ja-total" %}
 
                 <div class="row g-4 mb-4">
                     <div class="col-12 col-xl-7">
                         <article class="ja-panel h-100">
                             <div class="ja-panel-heading">
                                 <div>
-                                    <h3>金融部門と経済事業の比較</h3>
-                                    <p>公表された部門別の事業総利益から、部門別の事業管理費を差し引いています。</p>
+                                    <h3>事業利益を集約区分ごとに比較</h3>
+                                    <p>信用事業と共済事業は統計表では別区分ですが、JAの金融関連収支を把握するため本レポートでは「金融部門」として合算します。経済事業も農業関連事業と生活その他事業をまとめた区分です。</p>
                                 </div>
                                 <span class="ja-panel-icon"><i class="fas fa-balance-scale"></i></span>
                             </div>
@@ -160,32 +134,32 @@
                                     </tbody>
                                 </table>
                             </div>
-                            <p class="ja-table-unit mb-0">金額は億円。金融部門と経済事業の区分は本レポート上の集約です。</p>
+                            <p class="ja-table-unit mb-0">金額は億円。金融部門（信用事業＋共済事業）と経済事業（農業関連事業＋生活その他事業）は本レポート上の集約区分です。</p>
                         </article>
                     </div>
                     <div class="col-12 col-xl-5">
                         <article class="ja-panel h-100">
                             <div class="ja-panel-heading">
                                 <div>
-                                    <h3>事業総利益の構成</h3>
-                                    <p>金融部門が全体の事業総利益に占める割合です。</p>
+                                    <h3>事業総利益に占める金融部門（信用事業＋共済事業）の割合</h3>
+                                    <p>信用事業（貯金・貸出）と共済事業（保障）は統計表では別区分です。JAの金融関連収支をまとめて見るため本レポートでは合算し、総合農協全体の事業総利益に占める割合を示します。</p>
                                 </div>
                                 <span class="ja-panel-icon ja-panel-icon-secondary"><i class="fas fa-chart-pie"></i></span>
                             </div>
                             <div class="ja-share-heading">
-                                <span>信用事業 + 共済事業</span>
+                                <span>金融部門（信用事業＋共済事業）</span>
                                 <strong>{{ report.financial_gross_profit_share_percent|floatformat:1 }}%</strong>
                             </div>
-                            <div class="ja-share-track" role="img" aria-label="事業総利益に占める金融部門の割合 {{ report.financial_gross_profit_share_percent|floatformat:1 }}パーセント">
+                            <div class="ja-share-track" role="img" aria-label="総合農協全体の事業総利益に占める金融部門（信用事業＋共済事業）の割合 {{ report.financial_gross_profit_share_percent|floatformat:1 }}パーセント">
                                 <span class="ja-share-fill" style="width: {{ report.financial_gross_profit_share_percent }}%;"></span>
                             </div>
                             <div class="ja-share-legend">
-                                <span>金融部門 {{ report.financial.business_gross_profit_oku|floatformat:1|intcomma }}億円</span>
-                                <span>全体 {{ report.total.business_gross_profit_oku|floatformat:1|intcomma }}億円</span>
+                                <span>金融部門（信用事業＋共済事業） {{ report.financial.business_gross_profit_oku|floatformat:1|intcomma }}億円</span>
+                                <span>総合農協全体 {{ report.total.business_gross_profit_oku|floatformat:1|intcomma }}億円</span>
                             </div>
                             <aside class="ja-insight-note mt-4">
                                 <strong>利益額と構成比は別の指標です。</strong>
-                                <span>金融部門の利益が全体利益の何割を占めるかではなく、事業費用を差し引く前の事業総利益を比較した構成比です。</span>
+                                <span>分子は金融部門（信用事業＋共済事業）の事業総利益、分母は総合農協全体の事業総利益です。事業利益や最終利益の構成比とは異なります。</span>
                             </aside>
                         </article>
                     </div>
@@ -194,7 +168,7 @@
                 <aside class="ja-result-note">
                     <i class="fas fa-lightbulb"></i>
                     <div>
-                        <strong>信用・共済の黒字と、経済事業・営農指導の損益を分けて確認できます。</strong>
+                        <strong>金融部門（信用事業＋共済事業）の黒字と、経済事業・営農指導事業の損益を分けて確認できます。</strong>
                         <span>2024年度の全国集計では、金融部門は {{ report.financial.business_profit_oku|floatformat:1|intcomma }}億円、経済事業は {{ report.economic.business_profit_oku|floatformat:1|intcomma }}億円、営農指導事業は {{ report.farm_guidance.business_profit_oku|floatformat:1|intcomma }}億円です。単年度の全国値から、個々のJAや将来の採算を断定することはできません。</span>
                     </div>
                 </aside>
@@ -208,38 +182,11 @@
                         <span class="ja-panel-icon ja-panel-icon-gold"><i class="fas fa-seedling"></i></span>
                     </div>
 
-                    <div class="ja-flow-grid ja-agriculture-flow mb-3" aria-label="農業関連事業の損益計算">
-                        <article class="ja-flow-item">
-                            <span>事業収益</span>
-                            <strong>{{ report.agriculture_related_analysis.department.business_revenue_oku|floatformat:1|intcomma }}</strong>
-                            <small>億円</small>
-                        </article>
-                        <article class="ja-flow-item">
-                            <span>事業費用</span>
-                            <strong>{{ report.agriculture_related_analysis.department.business_expense_oku|floatformat:1|intcomma }}</strong>
-                            <small>億円</small>
-                        </article>
-                        <article class="ja-flow-item">
-                            <span>事業総利益</span>
-                            <strong>{{ report.agriculture_related_analysis.department.business_gross_profit_oku|floatformat:1|intcomma }}</strong>
-                            <small>億円</small>
-                        </article>
-                        <article class="ja-flow-item">
-                            <span>事業管理費</span>
-                            <strong>{{ report.agriculture_related_analysis.department.business_management_expense_oku|floatformat:1|intcomma }}</strong>
-                            <small>億円</small>
-                        </article>
-                        <article class="ja-flow-item ja-flow-item-loss">
-                            <span>事業利益（検算値）</span>
-                            <strong>{{ report.agriculture_related_analysis.department.business_profit_oku|floatformat:1|intcomma }}</strong>
-                            <small>億円</small>
-                        </article>
-                    </div>
-                    <p class="ja-agriculture-formula">事業収益 − 事業費用 ＝ 事業総利益 ／ 事業総利益 − 事業管理費 ＝ 事業利益</p>
+                    {% include "soil_analysis/ja_financial_structure/_profit_equations.html" with flow=report.agriculture_related_analysis.department flow_id="ja-agriculture-related" %}
 
                     <div class="ja-agriculture-highlights" aria-label="農業関連事業の採算指標">
                         <div>
-                            <span>JA全体の事業収益に占める割合</span>
+                            <span>農業関連事業の事業収益 ÷ 総合農協全体の事業収益</span>
                             <strong>{{ report.agriculture_related_analysis.business_revenue_share_percent|floatformat:1 }}%</strong>
                         </div>
                         <div>
@@ -276,7 +223,7 @@
                             </tbody>
                         </table>
                     </div>
-                    <p class="ja-table-unit">金融部門は信用事業と共済事業の合算です。部門ごとに事業収益の計上構造が異なるため、事業総利益率は各部門内の採算を見る参考値です。</p>
+                    <p class="ja-table-unit">金融部門（信用事業＋共済事業）はJAの金融関連収支をまとめるための集約区分です。部門ごとに事業収益の計上構造が異なるため、事業総利益率は各部門内の採算を見る参考値です。</p>
 
                     <aside class="ja-insight-note ja-agriculture-explanation">
                         <strong>農協会計では、購買品供給高・販売品販売高と、受託販売の受入販売手数料などが事業収益に含まれます。</strong>
@@ -296,7 +243,7 @@
                     <div>
                         <p class="ja-section-kicker">02 / DEPARTMENT ACCOUNTS</p>
                         <h2>統計表にある部門ごとの損益</h2>
-                        <p class="ja-section-description">信用・共済・農業関連・生活その他・営農指導を、統計表の区分のまま並べています。</p>
+                        <p class="ja-section-description">信用事業・共済事業・農業関連事業・生活その他事業・営農指導事業を、統計表の区分のまま並べています。</p>
                     </div>
                     <span class="ja-data-badge">単位：億円</span>
                 </div>
@@ -330,7 +277,7 @@
                             {% endfor %}
                         </svg>
                     </figure>
-                    <p id="ja-waterfall-caption" class="ja-table-unit mb-0">単位：億円。横軸の0を基準に、総利益を加え、管理費を差し引いています。正確な金額は下表で確認できます。</p>
+                    <p id="ja-waterfall-caption" class="ja-table-unit mb-0">単位：億円。横軸の0を基準に、事業総利益を加え、事業管理費を差し引いています。正確な金額は下表で確認できます。</p>
                 </article>
 
                 <article class="ja-panel mb-4">
@@ -343,7 +290,7 @@
                                     <th scope="col" class="text-end">事業費用</th>
                                     <th scope="col" class="text-end">事業総利益</th>
                                     <th scope="col" class="text-end">事業管理費</th>
-                                    <th scope="col" class="text-end">検算<br>総利益 − 管理費</th>
+                                    <th scope="col" class="text-end">検算値<br>事業総利益 − 事業管理費</th>
                                     <th scope="col" class="text-center ja-reconcile-header">照合</th>
                                     <th scope="col" class="text-end">統計表記載の<br>事業利益</th>
                                 </tr>
@@ -380,7 +327,7 @@
                             </tbody>
                         </table>
                     </div>
-                    <p class="ja-table-unit mb-0">金額は億円。検算は「事業総利益 − 事業管理費」です。＝は億円の小数1桁で検算値と統計表記載値が一致する印です。千円単位の端数処理により、小数1桁より細かい桁では差が残る場合があります。</p>
+                    <p class="ja-table-unit mb-0">金額は億円。「事業総利益 − 事業管理費」で事業利益を検算しています。＝は検算値と統計表記載値が億円小数1桁で一致する印です。千円単位の端数処理により、小数1桁より細かい桁では差が残る場合があります。</p>
                 </article>
 
                 <article class="ja-panel ja-history-panel mb-4">
@@ -393,12 +340,12 @@
                     </div>
                     <div class="ja-history-summary">
                         <div>
-                            <span>全国合計</span>
+                            <span>総合農協全体の事業利益</span>
                             <strong>{{ report.total.reported_business_profit_oku|floatformat:1|intcomma }}億円</strong>
                             <small>前年比 {{ report.profit_history.annual_change_percent|floatformat:1 }}% ／ 2014年度比 {{ report.profit_history.decade_change_percent|floatformat:1 }}%</small>
                         </div>
                         <div>
-                            <span>1組合あたりの単純平均（2014 → 2023 → 2024年度）</span>
+                            <span>1組合あたり事業利益の単純平均（2014年度 → 2023年度 → 2024年度）</span>
                             <strong>{{ report.profit_history.average_2014_oku|floatformat:2 }} → {{ report.profit_history.average_2023_oku|floatformat:2 }} → {{ report.profit_history.average_2024_oku|floatformat:2 }}億円</strong>
                             <small>2014年度比 {{ report.profit_history.average_decade_change_percent|floatformat:1 }}%（2023年度比 {{ report.profit_history.average_annual_change_percent|floatformat:1 }}%）</small>
                         </div>
@@ -680,15 +627,15 @@
                             <div class="ja-panel-heading">
                                 <div>
                                     <h3>集計方法と注意点</h3>
-                                    <p>画面の数値が何を表すかを明示しています。</p>
+                                    <p>各数値の計算方法と比較範囲を説明します。</p>
                                 </div>
                                 <span class="ja-panel-icon ja-panel-icon-gold"><i class="fas fa-calculator"></i></span>
                             </div>
                             <ul class="ja-method-list">
-                                <li><strong>部門別事業利益</strong><span>事業総利益 − 事業管理費を「検算」として統計表記載値と照合します。表の＝は億円小数1桁での一致、赤字の金額は検算値・統計表記載値とも赤字色で表示します。</span></li>
-                                <li><strong>金融部門</strong><span>信用事業と共済事業の合計です。</span></li>
-                                <li><strong>経済事業</strong><span>農業関連事業と生活その他事業の合計です。営農指導事業は別枠です。</span></li>
-                                <li><strong>金融部門の構成比</strong><span>金融部門の事業総利益を全体の事業総利益で割った値です。事業利益や最終利益に占める割合ではありません。</span></li>
+                                <li><strong>事業利益の検算</strong><span>事業総利益 − 事業管理費で検算し、統計表記載値と照合します。表の＝は億円小数1桁での一致を示し、赤字の値は検算値・統計表記載値とも赤字色で表示します。</span></li>
+                                <li><strong>金融部門（信用事業＋共済事業）</strong><span>JAの金融関連収支を比較するための集約区分です。統計表で別区分の信用事業と共済事業を合算しています。</span></li>
+                                <li><strong>経済事業（農業関連事業＋生活その他事業）</strong><span>統計表で別区分の農業関連事業と生活その他事業を合算します。営農指導事業は独立して表示します。</span></li>
+                                <li><strong>事業総利益に占める金融部門（信用事業＋共済事業）の割合</strong><span>金融部門の事業総利益が総合農協全体の事業総利益に占める割合です。事業利益や最終利益の構成比とは異なります。</span></li>
                                 <li><strong>個人預貯金のシェア</strong><span>2026年3月末の個人預貯金合計1,018兆円に対する各金融機関の残高シェアです。JAバンク・国内銀行・信用金庫は個人預貯金、ゆうちょ銀行は全貯金額で、利用者数や取引の深さを表す指標ではありません。</span></li>
                                 <li><strong>資産規模の比較</strong><span>JA側はJA・JA信農連・農林中金の系統内預け金等を除いたJAバンク系統総資産144兆円、MUFG側は連結総資産425.7兆円です。JAグループ全体の資産比較ではありません。</span></li>
                                 <li><strong>系統内の資金移動</strong><span>預けた側では預け金、受け取った側では運用に使う資産として同じ資金が現れます。各段階の資産合計248兆円から系統内預け金104兆円を除き、比較に使う144兆円を算出します。</span></li>

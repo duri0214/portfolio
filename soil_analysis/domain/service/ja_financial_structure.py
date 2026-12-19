@@ -21,11 +21,11 @@ class JaFinancialStructureService:
         departments_by_key = {row["key"]: row for row in source_departments}
 
         financial = cls._aggregate(
-            "金融部門（信用事業 + 共済事業）",
+            "金融部門（信用事業＋共済事業）",
             [departments_by_key["credit"], departments_by_key["mutual_aid"]],
         )
         economic = cls._aggregate(
-            "経済事業（農業関連事業 + 生活その他事業）",
+            "経済事業（農業関連事業＋生活その他事業）",
             [
                 departments_by_key["agriculture_related"],
                 departments_by_key["life_other"],
@@ -50,7 +50,9 @@ class JaFinancialStructureService:
             ),
             "profitability_comparison_rows": [
                 cls._summarize_profitability("農業関連事業", agriculture_related),
-                cls._summarize_profitability("金融部門（信用＋共済）", financial),
+                cls._summarize_profitability(
+                    "金融部門（信用事業＋共済事業）", financial
+                ),
             ],
         }
         fund_structure = cls._build_fund_structure(load_ja_fund_structure_statistics())

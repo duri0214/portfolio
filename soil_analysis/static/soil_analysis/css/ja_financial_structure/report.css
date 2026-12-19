@@ -82,16 +82,27 @@
 .ja-data-badge-link { text-decoration: none; }
 .ja-data-badge-link:hover { color: #704738; text-decoration: underline; }
 
-.ja-flow-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
-.ja-flow-item { display: grid; min-height: 116px; align-content: center; gap: 5px; padding: 15px; border: 1px solid var(--ja-border); border-radius: 12px; background: #fff; }
-.ja-flow-item span { color: var(--ja-muted); font-size: .82rem; }
-.ja-flow-item strong { color: var(--ja-ink); font-size: clamp(1.05rem, 1.8vw, 1.35rem); font-variant-numeric: tabular-nums; }
-.ja-flow-item small { color: var(--ja-muted); font-size: .76rem; }
-.ja-flow-item-result { border-color: #d7b9a5; background: #fbf5f0; }
-.ja-flow-item-loss { border-color: #dfb2ae; background: #fff5f4; }
-.ja-flow-item-loss strong { color: #a6443d; }
-
-.ja-agriculture-formula { margin: -4px 0 16px; color: var(--ja-muted); font-size: .82rem; text-align: center; }
+.ja-profit-equations { display: grid; gap: 8px; }
+.ja-profit-equation-step { padding: 15px; border: 1px solid var(--ja-border); border-radius: 13px; background: #fff; }
+.ja-profit-step-heading { display: flex; align-items: center; gap: 9px; margin-bottom: 11px; }
+.ja-profit-step-heading > span { display: grid; width: 27px; height: 27px; flex: 0 0 auto; place-items: center; border-radius: 50%; background: #f3e6db; color: #7e503e; font-size: .7rem; font-weight: 800; }
+.ja-profit-step-heading h3 { margin: 0; color: var(--ja-ink); font-size: .92rem; font-weight: 750; }
+.ja-profit-equation { display: grid; grid-template-columns: minmax(0, 1fr) 34px minmax(0, 1fr) 34px minmax(0, 1.08fr); align-items: stretch; gap: 8px; }
+.ja-profit-term { display: grid; min-height: 92px; align-content: center; gap: 4px; padding: 11px 13px; border-left: 4px solid #c4a988; border-radius: 9px; background: #fbf6f1; }
+.ja-profit-term > small { color: var(--ja-muted); font-size: .73rem; line-height: 1.35; }
+.ja-profit-term > strong { color: var(--ja-ink); font-size: .91rem; }
+.ja-profit-term > span { color: var(--ja-ink); font-size: clamp(1.05rem, 1.8vw, 1.32rem); font-weight: 750; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ja-profit-term > span > small { margin-left: 3px; color: var(--ja-muted); font-size: .72rem; font-weight: 600; }
+.ja-profit-income { border-left-color: #a86a45; background: #fbf6f1; }
+.ja-profit-cost { border-left-color: #b75a4e; background: #fff5f4; }
+.ja-profit-subtotal { border-left-color: #b9956f; background: #f9f5ef; }
+.ja-profit-result { border-left-color: #875344; background: #f5e9e3; }
+.ja-profit-result-loss { border-left-color: #b74740; background: #fff1ef; }
+.ja-profit-result-loss > span { color: #a6443d; }
+.ja-profit-operator { display: grid; align-self: center; min-height: 40px; place-items: center; color: var(--ja-primary); font-size: 1.5rem; font-weight: 800; }
+.ja-profit-connector { display: flex; align-items: center; justify-content: center; gap: 8px; color: #8a6049; font-size: .78rem; font-weight: 700; }
+.ja-profit-connector > span:first-child { font-size: 1.35rem; line-height: 1; }
+.ja-profit-rounding-note { color: var(--ja-muted); font-size: .76rem; line-height: 1.45; }
 .ja-agriculture-highlights { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .ja-agriculture-highlights > div { display: grid; align-content: center; gap: 4px; min-height: 86px; padding: 12px 15px; border: 1px solid var(--ja-border); border-radius: 11px; background: #fbf7f2; }
 .ja-agriculture-highlights span { color: var(--ja-muted); font-size: .79rem; }
@@ -247,7 +258,6 @@
 
 @media (max-width: 991px) {
     .ja-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .ja-flow-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .ja-report-hero-top { display: grid; }
     .ja-report-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .ja-report-tabs .nav-link { border: 1px solid var(--ja-border); border-radius: 9px; text-align: left; }
@@ -256,7 +266,6 @@
 
 @media (max-width: 575px) {
     .ja-kpi-grid,
-    .ja-flow-grid,
     .ja-source-panel { grid-template-columns: 1fr; }
     .ja-kpi-card { min-height: 112px; }
     .ja-report-tabs { grid-template-columns: 1fr; }
@@ -276,5 +285,11 @@
     .ja-network-reconciliation { grid-template-columns: minmax(0, 1fr); }
     .ja-network-operator { text-align: left; }
     .ja-investment-scope-item { grid-template-columns: minmax(0, 1fr); gap: 5px; }
-    .ja-agriculture-formula { text-align: left; }
+}
+
+@media (max-width: 767px) {
+    .ja-profit-equation { grid-template-columns: minmax(0, 1fr); gap: 3px; }
+    .ja-profit-equation-step { padding: 12px; }
+    .ja-profit-term { min-height: 76px; }
+    .ja-profit-operator { min-height: 25px; font-size: 1.25rem; }
 }

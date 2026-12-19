@@ -16,7 +16,7 @@ class JaFinancialStructureServiceTests(SimpleTestCase):
         シナリオ:
         - 入力: e-Statの2024年度部門別損益スナップショット。
         - 処理: 部門別に事業総利益から事業管理費を差し引き、金融・経済事業を集約する。
-        - 期待値: 金融部門、経済事業、営農指導、全体の計算値と金融構成比が返ること。
+        - 期待値: 金融部門、経済事業、営農指導事業、総合農協全体の検算値と金融構成比が返ること。
         """
         report = JaFinancialStructureService.build_report()
 
@@ -64,15 +64,17 @@ class JaFinancialStructureServiceTests(SimpleTestCase):
         )
         self.assertEqual(rows["農業関連事業"]["business_profit_oku"], Decimal("-305.7"))
         self.assertEqual(
-            rows["金融部門（信用＋共済）"]["business_revenue_oku"],
+            rows["金融部門（信用事業＋共済事業）"]["business_revenue_oku"],
             Decimal("12404.7"),
         )
         self.assertEqual(
-            rows["金融部門（信用＋共済）"]["business_gross_profit_margin_percent"],
+            rows["金融部門（信用事業＋共済事業）"][
+                "business_gross_profit_margin_percent"
+            ],
             Decimal("81.6"),
         )
         self.assertEqual(
-            rows["金融部門（信用＋共済）"]["business_profit_oku"],
+            rows["金融部門（信用事業＋共済事業）"]["business_profit_oku"],
             Decimal("2701.5"),
         )
 

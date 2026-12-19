@@ -1,0 +1,60 @@
+<div class="ja-profit-equations mb-4" role="group" aria-label="{{ flow.label }}の損益計算">
+    <section class="ja-profit-equation-step" aria-labelledby="{{ flow_id }}-gross-heading">
+        <div class="ja-profit-step-heading">
+            <span>01</span>
+            <h3 id="{{ flow_id }}-gross-heading">事業収益から事業総利益を計算</h3>
+        </div>
+        <div class="ja-profit-equation">
+            <div class="ja-profit-term ja-profit-income">
+                <small>プラス要因・収入</small>
+                <strong>事業収益</strong>
+                <span>{{ flow.business_revenue_oku|floatformat:1|intcomma }}<small>億円</small></span>
+            </div>
+            <span class="ja-profit-operator" aria-label="差し引く">−</span>
+            <div class="ja-profit-term ja-profit-cost">
+                <small>マイナス要因・費用</small>
+                <strong>事業費用</strong>
+                <span>{{ flow.business_expense_oku|floatformat:1|intcomma }}<small>億円</small></span>
+            </div>
+            <span class="ja-profit-operator" aria-label="概ね等しい">≒</span>
+            <div class="ja-profit-term ja-profit-subtotal">
+                <small>差し引き後</small>
+                <strong>事業総利益</strong>
+                <span>{{ flow.business_gross_profit_oku|floatformat:1|intcomma }}<small>億円</small></span>
+            </div>
+        </div>
+    </section>
+
+    <div class="ja-profit-connector">
+        <span aria-hidden="true">↓</span>
+        <span>事業総利益を次の計算へ</span>
+    </div>
+
+    <section class="ja-profit-equation-step" aria-labelledby="{{ flow_id }}-profit-heading">
+        <div class="ja-profit-step-heading">
+            <span>02</span>
+            <h3 id="{{ flow_id }}-profit-heading">事業総利益から事業利益を計算</h3>
+        </div>
+        <div class="ja-profit-equation">
+            <div class="ja-profit-term ja-profit-subtotal">
+                <small>01の計算結果</small>
+                <strong>事業総利益</strong>
+                <span>{{ flow.business_gross_profit_oku|floatformat:1|intcomma }}<small>億円</small></span>
+            </div>
+            <span class="ja-profit-operator" aria-label="差し引く">−</span>
+            <div class="ja-profit-term ja-profit-cost">
+                <small>マイナス要因・管理費</small>
+                <strong>事業管理費</strong>
+                <span>{{ flow.business_management_expense_oku|floatformat:1|intcomma }}<small>億円</small></span>
+            </div>
+            <span class="ja-profit-operator" aria-label="概ね等しい">≒</span>
+            <div class="ja-profit-term ja-profit-result{% if flow.is_loss %} ja-profit-result-loss{% endif %}">
+                <small>検算値</small>
+                <strong>事業利益</strong>
+                <span>{{ flow.business_profit_oku|floatformat:1|intcomma }}<small>億円</small></span>
+            </div>
+        </div>
+    </section>
+
+    <p class="ja-profit-rounding-note mb-0">公表値は千円単位で端数処理されているため、億円小数1桁に丸めた数値同士では差が残ることがあります。</p>
+</div>
