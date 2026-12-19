@@ -342,7 +342,7 @@
                 </article>
 
                 <article class="ja-panel mb-4">
-                    <div class="table-responsive">
+                    <div class="table-responsive ja-department-table-responsive">
                         <table class="table table-hover align-middle ja-department-table mb-0">
                             <thead class="table-light">
                                 <tr>
@@ -360,30 +360,30 @@
                                 {% for department in report.department_rows %}
                                     <tr>
                                         <th scope="row"><span class="ja-department-label">{{ department.label }}{% if department.key == 'credit' %}<span class="ja-department-term-badge" title="貯金・融資など銀行に相当する金融サービス">銀行</span>{% elif department.key == 'mutual_aid' %}<span class="ja-department-term-badge" title="共済の仕組みに基づく、保険に相当する保障">保険</span>{% endif %}</span></th>
-                                        <td class="text-end">{{ department.business_revenue_oku|floatformat:1|intcomma }}</td>
-                                        <td class="text-end">{{ department.business_expense_oku|floatformat:1|intcomma }}</td>
-                                        <td class="text-end">{{ department.business_gross_profit_oku|floatformat:1|intcomma }}</td>
-                                        <td class="text-end">{{ department.business_management_expense_oku|floatformat:1|intcomma }}</td>
-                                        <td class="text-end {% if department.is_loss %}ja-amount-negative{% else %}ja-amount-positive{% endif %}">
+                                        <td class="text-end" data-label="事業収益">{{ department.business_revenue_oku|floatformat:1|intcomma }}</td>
+                                        <td class="text-end" data-label="事業費用">{{ department.business_expense_oku|floatformat:1|intcomma }}</td>
+                                        <td class="text-end" data-label="事業総利益">{{ department.business_gross_profit_oku|floatformat:1|intcomma }}</td>
+                                        <td class="text-end" data-label="事業管理費">{{ department.business_management_expense_oku|floatformat:1|intcomma }}</td>
+                                        <td class="text-end {% if department.is_loss %}ja-amount-negative{% else %}ja-amount-positive{% endif %}" data-label="検算値（事業総利益 − 事業管理費）">
                                             <strong>{{ department.business_profit_oku|floatformat:1|intcomma }}</strong>
                                         </td>
-                                        <td class="text-center ja-reconcile-sign">
+                                        <td class="text-center ja-reconcile-sign" data-label="照合">
                                             {% if department.display_values_match %}<span aria-label="表示桁で一致">＝</span>{% else %}<span aria-label="表示桁で不一致">≠</span>{% endif %}
                                         </td>
-                                        <td class="text-end {% if department.is_reported_loss %}ja-amount-negative{% else %}ja-amount-positive{% endif %}"><strong>{{ department.reported_business_profit_oku|floatformat:1|intcomma }}</strong></td>
+                                        <td class="text-end {% if department.is_reported_loss %}ja-amount-negative{% else %}ja-amount-positive{% endif %}" data-label="統計表記載の事業利益"><strong>{{ department.reported_business_profit_oku|floatformat:1|intcomma }}</strong></td>
                                     </tr>
                                 {% endfor %}
                                 <tr class="ja-total-row">
                                     <th scope="row">総合農協全体</th>
-                                    <td class="text-end">{{ report.total.business_revenue_oku|floatformat:1|intcomma }}</td>
-                                    <td class="text-end">{{ report.total.business_expense_oku|floatformat:1|intcomma }}</td>
-                                    <td class="text-end">{{ report.total.business_gross_profit_oku|floatformat:1|intcomma }}</td>
-                                    <td class="text-end">{{ report.total.business_management_expense_oku|floatformat:1|intcomma }}</td>
-                                    <td class="text-end {% if report.total.is_loss %}ja-amount-negative{% else %}ja-amount-positive{% endif %}"><strong>{{ report.total.business_profit_oku|floatformat:1|intcomma }}</strong></td>
-                                    <td class="text-center ja-reconcile-sign">
+                                    <td class="text-end" data-label="事業収益">{{ report.total.business_revenue_oku|floatformat:1|intcomma }}</td>
+                                    <td class="text-end" data-label="事業費用">{{ report.total.business_expense_oku|floatformat:1|intcomma }}</td>
+                                    <td class="text-end" data-label="事業総利益">{{ report.total.business_gross_profit_oku|floatformat:1|intcomma }}</td>
+                                    <td class="text-end" data-label="事業管理費">{{ report.total.business_management_expense_oku|floatformat:1|intcomma }}</td>
+                                    <td class="text-end {% if report.total.is_loss %}ja-amount-negative{% else %}ja-amount-positive{% endif %}" data-label="検算値（事業総利益 − 事業管理費）"><strong>{{ report.total.business_profit_oku|floatformat:1|intcomma }}</strong></td>
+                                    <td class="text-center ja-reconcile-sign" data-label="照合">
                                         {% if report.total.display_values_match %}<span aria-label="表示桁で一致">＝</span>{% else %}<span aria-label="表示桁で不一致">≠</span>{% endif %}
                                     </td>
-                                    <td class="text-end {% if report.total.is_reported_loss %}ja-amount-negative{% else %}ja-amount-positive{% endif %}"><strong>{{ report.total.reported_business_profit_oku|floatformat:1|intcomma }}</strong></td>
+                                    <td class="text-end {% if report.total.is_reported_loss %}ja-amount-negative{% else %}ja-amount-positive{% endif %}" data-label="統計表記載の事業利益"><strong>{{ report.total.reported_business_profit_oku|floatformat:1|intcomma }}</strong></td>
                                 </tr>
                             </tbody>
                         </table>
@@ -399,7 +399,7 @@
                         </div>
                         <span class="ja-panel-icon ja-panel-icon-secondary"><i class="fas fa-calculator"></i></span>
                     </div>
-                    <div class="table-responsive">
+                    <div class="table-responsive ja-ordinary-table-responsive">
                         <table class="table table-hover align-middle ja-ordinary-table mb-0">
                             <thead class="table-light">
                                 <tr>
@@ -416,26 +416,26 @@
                                 {% for department in report.department_rows %}
                                     <tr>
                                         <th scope="row"><span class="ja-department-label">{{ department.label }}{% if department.key == 'credit' %}<span class="ja-department-term-badge" title="貯金・融資など銀行に相当する金融サービス">銀行</span>{% elif department.key == 'mutual_aid' %}<span class="ja-department-term-badge" title="共済の仕組みに基づく、保険に相当する保障">保険</span>{% endif %}</span></th>
-                                        <td class="text-end {% if department.is_reported_loss %}ja-amount-negative{% else %}ja-amount-positive{% endif %}">{{ department.reported_business_profit_oku|floatformat:1|intcomma }}</td>
-                                        <td class="text-end">{{ department.business_outside_income_oku|floatformat:1|intcomma }}</td>
-                                        <td class="text-end">{{ department.business_outside_expense_oku|floatformat:1|intcomma }}</td>
-                                        <td class="text-end {% if department.is_calculated_ordinary_loss %}ja-amount-negative{% else %}ja-amount-positive{% endif %}"><strong>{{ department.calculated_ordinary_profit_oku|floatformat:1|intcomma }}</strong></td>
-                                        <td class="text-center ja-reconcile-sign">
+                                        <td class="text-end {% if department.is_reported_loss %}ja-amount-negative{% else %}ja-amount-positive{% endif %}" data-label="事業利益⑧">{{ department.reported_business_profit_oku|floatformat:1|intcomma }}</td>
+                                        <td class="text-end" data-label="事業外収益⑨">{{ department.business_outside_income_oku|floatformat:1|intcomma }}</td>
+                                        <td class="text-end" data-label="事業外費用⑪">{{ department.business_outside_expense_oku|floatformat:1|intcomma }}</td>
+                                        <td class="text-end {% if department.is_calculated_ordinary_loss %}ja-amount-negative{% else %}ja-amount-positive{% endif %}" data-label="検算値（⑧＋⑨−⑪）"><strong>{{ department.calculated_ordinary_profit_oku|floatformat:1|intcomma }}</strong></td>
+                                        <td class="text-center ja-reconcile-sign" data-label="照合">
                                             {% if department.ordinary_profit_display_values_match %}<span aria-label="表示桁で一致">＝</span>{% else %}<span aria-label="表示桁で不一致">≠</span>{% endif %}
                                         </td>
-                                        <td class="text-end {% if department.is_reported_ordinary_loss %}ja-amount-negative{% else %}ja-amount-positive{% endif %}"><strong>{{ department.reported_ordinary_profit_oku|floatformat:1|intcomma }}</strong></td>
+                                        <td class="text-end {% if department.is_reported_ordinary_loss %}ja-amount-negative{% else %}ja-amount-positive{% endif %}" data-label="経常利益⑬（統計表記載値）"><strong>{{ department.reported_ordinary_profit_oku|floatformat:1|intcomma }}</strong></td>
                                     </tr>
                                 {% endfor %}
                                 <tr class="ja-total-row">
                                     <th scope="row">総合農協全体</th>
-                                    <td class="text-end {% if report.total.is_reported_loss %}ja-amount-negative{% else %}ja-amount-positive{% endif %}">{{ report.total.reported_business_profit_oku|floatformat:1|intcomma }}</td>
-                                    <td class="text-end">{{ report.total.business_outside_income_oku|floatformat:1|intcomma }}</td>
-                                    <td class="text-end">{{ report.total.business_outside_expense_oku|floatformat:1|intcomma }}</td>
-                                    <td class="text-end {% if report.total.is_calculated_ordinary_loss %}ja-amount-negative{% else %}ja-amount-positive{% endif %}"><strong>{{ report.total.calculated_ordinary_profit_oku|floatformat:1|intcomma }}</strong></td>
-                                    <td class="text-center ja-reconcile-sign">
+                                    <td class="text-end {% if report.total.is_reported_loss %}ja-amount-negative{% else %}ja-amount-positive{% endif %}" data-label="事業利益⑧">{{ report.total.reported_business_profit_oku|floatformat:1|intcomma }}</td>
+                                    <td class="text-end" data-label="事業外収益⑨">{{ report.total.business_outside_income_oku|floatformat:1|intcomma }}</td>
+                                    <td class="text-end" data-label="事業外費用⑪">{{ report.total.business_outside_expense_oku|floatformat:1|intcomma }}</td>
+                                    <td class="text-end {% if report.total.is_calculated_ordinary_loss %}ja-amount-negative{% else %}ja-amount-positive{% endif %}" data-label="検算値（⑧＋⑨−⑪）"><strong>{{ report.total.calculated_ordinary_profit_oku|floatformat:1|intcomma }}</strong></td>
+                                    <td class="text-center ja-reconcile-sign" data-label="照合">
                                         {% if report.total.ordinary_profit_display_values_match %}<span aria-label="表示桁で一致">＝</span>{% else %}<span aria-label="表示桁で不一致">≠</span>{% endif %}
                                     </td>
-                                    <td class="text-end {% if report.total.is_reported_ordinary_loss %}ja-amount-negative{% else %}ja-amount-positive{% endif %}"><strong>{{ report.total.reported_ordinary_profit_oku|floatformat:1|intcomma }}</strong></td>
+                                    <td class="text-end {% if report.total.is_reported_ordinary_loss %}ja-amount-negative{% else %}ja-amount-positive{% endif %}" data-label="経常利益⑬（統計表記載値）"><strong>{{ report.total.reported_ordinary_profit_oku|floatformat:1|intcomma }}</strong></td>
                                 </tr>
                             </tbody>
                         </table>
@@ -635,6 +635,14 @@
                         <span>JAの貯金残高 {{ report.fund_structure.network_flow.ja_deposit_balance_trillion_yen|floatformat:0 }}兆円</span>
                     </div>
                     <p class="ja-network-origin-explanation">JAは個人ではなく農業協同組合です。106兆円は組合員・地域利用者などから預かった貯金残高で、JAが新しく生み出した資金ではありません。会計上はJAが預金者に返す義務を負う貯金ですが、貸出や系統内への預け入れを支える原資になります。</p>
+                    <div class="ja-network-hierarchy" aria-label="組織の階層と集計単位">
+                        <div><small>地域単位</small><strong>各JA</strong><span>農業協同組合を合算</span></div>
+                        <span class="ja-network-hierarchy-arrow" aria-hidden="true">→</span>
+                        <div><small>都道府県単位</small><strong>JA信連</strong><span>31組織を合算</span></div>
+                        <span class="ja-network-hierarchy-arrow" aria-hidden="true">→</span>
+                        <div><small>全国単位</small><strong>農林中央金庫</strong><span>JA・信連などの全国機関</span></div>
+                    </div>
+                    <p class="ja-network-hierarchy-caption">この並びは組織の階層を示します。預け入れは全額が順番に移るわけではなく、JAから農林中央金庫への直接預け入れもあります。</p>
                     <ol class="ja-network-flowchart" aria-label="JA、都道府県段階のJA信連、農林中央金庫の資金の流れ">
                         {% for stage in report.fund_structure.network_flow.stages %}
                             <li class="ja-network-flow-step">
@@ -652,14 +660,18 @@
                                         <small>各段階の運用資産</small>
                                         <b>{{ stage.operating_assets_trillion_yen|floatformat:0 }}兆円</b>
                                     </div>
-                                    {% if stage.outgoing_transfers %}
-                                        <div class="ja-network-outgoing" aria-label="{{ stage.label }}からの系統内預け金">
-                                            {% for transfer in stage.outgoing_transfers %}
-                                                <span>{{ transfer.to }}へ預け入れ <strong>{{ transfer.amount_trillion_yen|floatformat:0 }}兆円</strong></span>
-                                            {% endfor %}
-                                        </div>
-                                    {% endif %}
                                 </article>
+                                {% if stage.outgoing_transfers %}
+                                    <div class="ja-network-transfer-list" aria-label="{{ stage.label }}からの系統内預け入れ">
+                                        {% for transfer in stage.outgoing_transfers %}
+                                            <div class="ja-network-transfer{% if transfer.to == '農林中央金庫（直接）' %} ja-network-transfer-direct{% endif %}">
+                                                <span aria-hidden="true">{% if transfer.to == '農林中央金庫（直接）' %}↘{% else %}↓{% endif %}</span>
+                                                <strong>{{ transfer.amount_trillion_yen|floatformat:0 }}兆円</strong>
+                                                <span>{% if transfer.to == '農林中央金庫（直接）' %}農林中央金庫へ直接預け入れ{% else %}{{ transfer.to }}へ預け入れ{% endif %}</span>
+                                            </div>
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
                             </li>
                         {% endfor %}
                     </ol>

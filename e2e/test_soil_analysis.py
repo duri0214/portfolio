@@ -231,6 +231,19 @@ def check_ja_financial_method_references(page, live_server):
         "table => ({table: table.scrollWidth - table.clientWidth, panel: table.closest('[data-ja-department-l-panel]').scrollWidth - table.closest('[data-ja-department-l-panel]').clientWidth})"
     )
     assert narrow_widths == {"table": 0, "panel": 0}
+    detail_table_overflows = page.locator(
+        ".ja-department-table-responsive, .ja-ordinary-table-responsive"
+    ).evaluate_all(
+        "wrappers => wrappers.map(wrapper => wrapper.scrollWidth - wrapper.clientWidth)"
+    )
+    assert detail_table_overflows == [0, 0]
+    assert (
+        page.evaluate("document.documentElement.scrollWidth - window.innerWidth") == 0
+    )
+    revenue_label = page.locator(".ja-department-table tbody td").first.evaluate(
+        "cell => getComputedStyle(cell, '::before').content"
+    )
+    assert revenue_label == '"事業収益"'
 
     expect(page.locator(".ja-history-chart .ja-chart-term-badge-label")).to_have_text(
         ["銀行", "保険"]
@@ -307,6 +320,29 @@ def check_ja_financial_method_references(page, live_server):
     expect(page.locator(".ja-network-stage-amount b")).to_have_text(
         ["106兆円", "62兆円", "80兆円"]
     )
+    hierarchy = page.locator(".ja-network-hierarchy")
+    expect(hierarchy.locator("small")).to_have_text(
+        ["地域単位", "都道府県単位", "全国単位"]
+    )
+    expect(hierarchy.locator("strong")).to_have_text(["各JA", "JA信連", "農林中央金庫"])
+    expect(hierarchy.locator("div > span")).to_have_text(
+        [
+            "農業協同組合を合算",
+            "31組織を合算",
+            "JA・信連などの全国機関",
+        ]
+    )
+    expect(page.locator(".ja-network-transfer")).to_have_count(3)
+    expect(page.locator(".ja-network-transfer").nth(0)).to_contain_text("57兆円")
+    expect(page.locator(".ja-network-transfer").nth(1)).to_contain_text("13兆円")
+    expect(page.locator(".ja-network-transfer").nth(1)).to_contain_text("直接")
+    expect(page.locator(".ja-network-transfer").nth(2)).to_contain_text("34兆円")
+    network_panel = page.locator('[aria-labelledby="ja-network-flow-heading"]')
+    assert network_panel.evaluate("panel => panel.scrollWidth - panel.clientWidth") == 0
+    hierarchy_arrow = page.locator(".ja-network-hierarchy-arrow").first.evaluate(
+        "arrow => getComputedStyle(arrow, '::after').content"
+    )
+    assert hierarchy_arrow == '"↓"'
     expect(page.locator(".ja-network-stage-identity strong")).to_have_text(
         ["JA", "JA信連", "農林中央金庫"]
     )
