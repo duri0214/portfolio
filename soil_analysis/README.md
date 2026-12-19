@@ -170,6 +170,16 @@ python manage.py daily_fetch_farmland_statistics --dry-run
 `ESTAT_APP_ID` が未設定の場合、コマンドは `CommandError: ESTAT_APP_ID is not set.` で停止します。
 実データ取得には、管理画面などから `EstatDataset.stats_data_id` と `filters` を対象統計表に合わせて設定してからバッチを実行します。
 
+### JA収支構造レポート
+
+JA収支構造レポートは、e-Stat「農業協同組合及び同連合会一斉調査」の令和6事業年度、表18「部門別損益計算書（総括版）」から作成したスナップショットを使います。正規化した値と取得元・公表日・アプリ内保存日時は `soil_analysis/data/ja_financial_structure_2024.json` に保存し、画面表示時にe-Stat APIへ接続しません。
+
+- 取得元: [e-Stat 部門別損益計算書（総括版）](https://www.e-stat.go.jp/stat-search/files?layout=datalist&stat_infid=000040431613&toukei=00500602&tstat=000001018065)
+- 集計単位: 全国507組合の合計。単組の値や組合平均ではありません。
+- 金融部門: 信用事業 + 共済事業。経済事業: 農業関連事業 + 生活その他事業。営農指導事業は別枠です。
+- 計算式: 事業総利益 − 事業管理費。千円単位の公表値から再計算するため、統計表記載の事業利益と端数処理等による差が生じる場合があります。
+- 更新時は農林水産省の調査結果一覧で新しい年度の公表状況を確認し、対象表の値・表ID・公表日時をJSONへ反映します。表示上の年度と保存日時も同じ更新で変更します。
+
 ### テストデータ生成
 
 - `hardness_generate_dummy_csv`: 土壌硬度計測のダミーデータを生成します。
