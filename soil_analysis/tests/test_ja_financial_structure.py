@@ -200,6 +200,9 @@ class JaFinancialStructureServiceTests(SimpleTestCase):
         self.assertEqual(network["gross_operating_assets_trillion_yen"], Decimal("248"))
         self.assertEqual(network["internal_deposits_trillion_yen"], Decimal("104"))
         self.assertEqual(network["combined_assets_trillion_yen"], Decimal("144"))
+        self.assertEqual(
+            network["assets_after_internal_deposits_trillion_yen"], Decimal("144")
+        )
         self.assertTrue(network["reconciles"])
         self.assertEqual(network["ja_deposit_balance_trillion_yen"], Decimal("106"))
         stage_rows = {row["key"]: row for row in network["stages"]}
@@ -213,6 +216,20 @@ class JaFinancialStructureServiceTests(SimpleTestCase):
         self.assertEqual(
             stage_rows["shinren"]["outgoing_transfers"][0]["amount_trillion_yen"],
             Decimal("34"),
+        )
+        self.assertEqual(
+            [
+                stage_rows[key]["internal_deposits_trillion_yen"]
+                for key in ("ja", "shinren", "norinchukin")
+            ],
+            [Decimal("70"), Decimal("34"), Decimal("0")],
+        )
+        self.assertEqual(
+            [
+                stage_rows[key]["assets_after_internal_deposits_trillion_yen"]
+                for key in ("ja", "shinren", "norinchukin")
+            ],
+            [Decimal("36"), Decimal("28"), Decimal("80")],
         )
         self.assertEqual(stage_rows["ja"]["full_name"], "農業協同組合")
         self.assertEqual(stage_rows["shinren"]["label"], "JA信連")
@@ -316,7 +333,9 @@ class JaFinancialStructureReportViewTests(SimpleTestCase):
         self.assertContains(response, "信用農業協同組合連合会（31組織を合算）")
         self.assertContains(response, "JA（組織間取引が中心）")
         self.assertContains(response, "JA・信連などの会員組織")
-        self.assertContains(response, "各段階の運用資産")
+        self.assertContains(response, "運用資産")
+        self.assertContains(response, "13兆円（JAから直接）")
+        self.assertContains(response, "資産側の総額なので、47兆円を80兆円に足しません")
         self.assertContains(response, "https://www.nochubank.or.jp/about/features/")
         self.assertContains(
             response,
@@ -326,10 +345,9 @@ class JaFinancialStructureReportViewTests(SimpleTestCase):
         self.assertContains(
             response, "JAグループ全体の連結資産を示す比較ではありません"
         )
-        self.assertContains(response, "預けた側では「預け金」")
-        self.assertContains(
-            response, "144兆円を、MUFG連結総資産425.7兆円と比較しています"
-        )
+        self.assertContains(response, "農林中金では預け金が負債側に計上されます")
+        self.assertContains(response, "JA 106−57−13＝36兆円")
+        self.assertContains(response, "合計144兆円です")
         self.assertContains(response, "農林中金の総資産84.3兆円の一部")
         self.assertContains(response, "JA共済連はJAバンク系統の比較範囲外")
         self.assertNotContains(response, "100.6兆円")

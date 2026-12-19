@@ -407,8 +407,26 @@ class JaFinancialStructureService:
                 for transfer in network_transfers
                 if transfer["from"] == stage["label"]
             ]
+            stage["internal_deposits_trillion_yen"] = sum(
+                (
+                    transfer["amount_trillion_yen"]
+                    for transfer in stage["outgoing_transfers"]
+                ),
+                Decimal("0"),
+            )
+            stage["assets_after_internal_deposits_trillion_yen"] = (
+                stage["operating_assets_trillion_yen"]
+                - stage["internal_deposits_trillion_yen"]
+            )
         gross_operating_assets = sum(
             (row["operating_assets_trillion_yen"] for row in network_stages),
+            Decimal("0"),
+        )
+        assets_after_internal_deposits = sum(
+            (
+                row["assets_after_internal_deposits_trillion_yen"]
+                for row in network_stages
+            ),
             Decimal("0"),
         )
         internal_deposits = sum(
@@ -459,9 +477,12 @@ class JaFinancialStructureService:
                 "transfers": network_transfers,
                 "gross_operating_assets_trillion_yen": gross_operating_assets,
                 "internal_deposits_trillion_yen": internal_deposits,
+                "assets_after_internal_deposits_trillion_yen": assets_after_internal_deposits,
                 "combined_assets_trillion_yen": combined_assets,
-                "reconciles": gross_operating_assets - internal_deposits
-                == combined_assets,
+                "reconciles": (
+                    gross_operating_assets - internal_deposits == combined_assets
+                    and assets_after_internal_deposits == combined_assets
+                ),
             },
             "investment_assets": {
                 **investment_data,

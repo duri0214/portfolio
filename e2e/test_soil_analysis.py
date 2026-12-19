@@ -315,52 +315,40 @@ def check_ja_financial_method_references(page, live_server):
     expect(page.locator(".ja-network-origin-explanation")).to_contain_text(
         "JAは個人ではなく農業協同組合"
     )
-    expect(page.locator(".ja-network-stage-amount small")).to_have_text(
-        ["各段階の運用資産"] * 3
+    network_panel = page.locator('[aria-labelledby="ja-network-flow-heading"]')
+    assert network_panel.evaluate("panel => panel.scrollWidth - panel.clientWidth") == 0
+    stage_calculations = page.locator(".ja-network-stage-calculation").all_inner_texts()
+    assert ["".join(calculation.split()) for calculation in stage_calculations] == [
+        "運用資産106兆円−57兆円JA信連への預け金−13兆円農林中央金庫（直接）への預け金＝預け金等控除後36兆円",
+        "運用資産62兆円−34兆円農林中央金庫への預け金＝預け金等控除後28兆円",
+        "運用資産80兆円−0兆円次の系統段階への預け金＝預け金等控除後80兆円",
+    ]
+    recipient_note = page.locator(".ja-network-recipient-note")
+    expect(recipient_note).to_contain_text("13兆円（JAから直接）")
+    expect(recipient_note).to_contain_text("34兆円（JA信連から）")
+    expect(recipient_note).to_contain_text("47兆円")
+    expect(recipient_note).to_contain_text("資産側の総額")
+    expect(recipient_note).to_contain_text("足しません")
+    total_equation = page.locator(".ja-network-total-equation")
+    assert "".join(total_equation.inner_text().split()) == (
+        "JA36兆円+JA信連28兆円+農林中央金庫80兆円=144兆円"
     )
-    expect(page.locator(".ja-network-stage-amount b")).to_have_text(
-        ["106兆円", "62兆円", "80兆円"]
+    expect(page.locator(".ja-network-total > p")).to_contain_text(
+        "検算：運用資産 248兆円 − 系統内預け金 104兆円 ＝ 144兆円"
     )
+    page.set_viewport_size({"width": 390, "height": 844})
+    assert network_panel.evaluate("panel => panel.scrollWidth - panel.clientWidth") == 0
+    expect(page.locator(".ja-network-stage-grid")).to_be_visible()
+    expect(page.locator(".ja-network-total-equation")).to_contain_text("144兆円")
+    page.set_viewport_size({"width": 360, "height": 800})
+    assert network_panel.evaluate("panel => panel.scrollWidth - panel.clientWidth") == 0
+    expect(page.locator(".ja-network-recipient-note")).to_be_visible()
+    expect(page.locator(".ja-network-total-equation")).to_contain_text("144兆円")
     expect(
         page.locator(
             ".ja-network-stage-identity > span:not(.ja-network-stage-counterparty)"
         )
     ).to_have_text(["市町村段階", "都道府県段階", "全国段階"])
-    expect(page.locator(".ja-network-transfer")).to_have_count(3)
-    expect(page.locator(".ja-network-transfer > strong")).to_have_text(
-        ["57兆円", "13兆円", "34兆円"]
-    )
-    expect(page.locator(".ja-network-transfer > span")).to_have_text(
-        [
-            "JA → JA信連",
-            "JA → 農林中央金庫（直接）",
-            "JA信連 → 農林中央金庫",
-        ]
-    )
-    network_panel = page.locator('[aria-labelledby="ja-network-flow-heading"]')
-    assert network_panel.evaluate("panel => panel.scrollWidth - panel.clientWidth") == 0
-    expect(page.locator(".ja-network-arrow")).to_have_count(3)
-    equations = page.locator(".ja-network-equation-values").all_inner_texts()
-    assert ["".join(equation.split()) for equation in equations] == [
-        "106兆円+62兆円+80兆円=248兆円",
-        "57兆円+13兆円+34兆円=104兆円",
-        "248兆円−104兆円=144兆円",
-    ]
-    page.set_viewport_size({"width": 390, "height": 844})
-    assert network_panel.evaluate("panel => panel.scrollWidth - panel.clientWidth") == 0
-    mobile_diagram = page.locator(".ja-network-diagram")
-    diagram_bounds = mobile_diagram.bounding_box()
-    transfer_bounds = page.locator(".ja-network-transfer").evaluate_all(
-        "els => els.map(element => { const rect = element.getBoundingClientRect(); return {left: rect.left, right: rect.right}; })"
-    )
-    assert diagram_bounds is not None
-    assert all(
-        item["left"] >= diagram_bounds["x"] - 1
-        and item["right"] <= diagram_bounds["x"] + diagram_bounds["width"] + 1
-        for item in transfer_bounds
-    )
-    expect(page.locator(".ja-network-transfer").nth(0)).to_be_visible()
-    expect(page.locator(".ja-network-equation-values").last).to_contain_text("144兆円")
     expect(page.locator(".ja-network-stage-identity strong")).to_have_text(
         ["JA", "JA信連", "農林中央金庫"]
     )
