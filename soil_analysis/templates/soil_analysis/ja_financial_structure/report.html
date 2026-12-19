@@ -56,17 +56,17 @@
                 <strong>{{ report.total.business_profit_oku|floatformat:1|intcomma }}<small>億円</small></strong>
                 <span class="ja-kpi-caption">事業総利益 − 事業管理費</span>
             </article>
-            <article class="ja-kpi-card ja-kpi-card-green">
+            <article class="ja-kpi-card ja-kpi-card-primary">
                 <span class="ja-kpi-label">金融部門の事業利益</span>
                 <strong>{{ report.financial.business_profit_oku|floatformat:1|intcomma }}<small>億円</small></strong>
                 <span class="ja-kpi-caption">信用事業 + 共済事業</span>
             </article>
-            <article class="ja-kpi-card ja-kpi-card-amber">
+            <article class="ja-kpi-card ja-kpi-card-gold">
                 <span class="ja-kpi-label">経済事業の事業利益</span>
                 <strong>{{ report.economic.business_profit_oku|floatformat:1|intcomma }}<small>億円</small></strong>
                 <span class="ja-kpi-caption">農業関連 + 生活その他</span>
             </article>
-            <article class="ja-kpi-card ja-kpi-card-blue">
+            <article class="ja-kpi-card ja-kpi-card-secondary">
                 <span class="ja-kpi-label">総利益に占める金融部門</span>
                 <strong>{{ report.financial_gross_profit_share_percent|floatformat:1 }}<small>%</small></strong>
                 <span class="ja-kpi-caption">金融部門の事業総利益 ÷ 全体の事業総利益</span>
@@ -170,7 +170,7 @@
                                     <h3>事業総利益の構成</h3>
                                     <p>金融部門が全体の事業総利益に占める割合です。</p>
                                 </div>
-                                <span class="ja-panel-icon ja-panel-icon-blue"><i class="fas fa-chart-pie"></i></span>
+                                <span class="ja-panel-icon ja-panel-icon-secondary"><i class="fas fa-chart-pie"></i></span>
                             </div>
                             <div class="ja-share-heading">
                                 <span>信用事業 + 共済事業</span>
@@ -205,7 +205,7 @@
                             <h3 id="ja-agriculture-revenue-heading">農業関連事業の収益額には「モノの取扱高」も含まれる</h3>
                             <p>会計上の収益計上額と、JAに残る利益を分けて見ると、規模の見え方が変わります。</p>
                         </div>
-                        <span class="ja-panel-icon ja-panel-icon-amber"><i class="fas fa-seedling"></i></span>
+                        <span class="ja-panel-icon ja-panel-icon-gold"><i class="fas fa-seedling"></i></span>
                     </div>
 
                     <div class="ja-flow-grid ja-agriculture-flow mb-3" aria-label="農業関連事業の損益計算">
@@ -379,7 +379,7 @@
                                     <h3>国内個人預貯金シェア</h3>
                                     <p>{{ report.fund_structure.personal_deposit_share.period }} / 個人預貯金合計 {{ report.fund_structure.personal_deposit_share.total_trillion_yen|floatformat:0|intcomma }}兆円 / 棒の全幅＝10%</p>
                                 </div>
-                                <span class="ja-panel-icon ja-panel-icon-blue"><i class="fas fa-users"></i></span>
+                                <span class="ja-panel-icon ja-panel-icon-secondary"><i class="fas fa-users"></i></span>
                             </div>
                             <ol class="ja-fund-chart" aria-label="国内個人預貯金シェアの比較">
                                 {% for institution in report.fund_structure.personal_deposit_share.comparison_rows %}
@@ -444,7 +444,7 @@
                             <h3 id="ja-network-flow-heading">JAバンクの資金フローと二重計上の除外</h3>
                             <p>{{ report.fund_structure.network_flow.period }}の預貯金等と各段階の運用資産です。</p>
                         </div>
-                        <span class="ja-panel-icon ja-panel-icon-amber"><i class="fas fa-project-diagram"></i></span>
+                        <span class="ja-panel-icon ja-panel-icon-gold"><i class="fas fa-project-diagram"></i></span>
                     </div>
                     <div class="ja-network-source">
                         <span>農業者等からJAへの預貯金等</span>
@@ -490,7 +490,7 @@
                                     <h3>農林中金・JA共済連の運用資産</h3>
                                     <p>{{ report.fund_structure.metadata.market_asset_period }}時点 / JAバンクの預金残高とは異なる運用側の指標です。</p>
                                 </div>
-                                <span class="ja-panel-icon ja-panel-icon-blue"><i class="fas fa-globe-asia"></i></span>
+                                <span class="ja-panel-icon ja-panel-icon-secondary"><i class="fas fa-globe-asia"></i></span>
                             </div>
                             <div class="ja-investment-grid">
                                 {% for source in report.fund_structure.investment_assets.sources %}
@@ -552,7 +552,7 @@
                                     <h3>集計方法と注意点</h3>
                                     <p>画面の数値が何を表すかを明示しています。</p>
                                 </div>
-                                <span class="ja-panel-icon ja-panel-icon-amber"><i class="fas fa-calculator"></i></span>
+                                <span class="ja-panel-icon ja-panel-icon-gold"><i class="fas fa-calculator"></i></span>
                             </div>
                             <ul class="ja-method-list">
                                 <li><strong>部門別事業利益</strong><span>事業総利益 − 事業管理費。公表値は千円単位のため、統計表記載の事業利益と計算値に差が出る場合があります。</span></li>
