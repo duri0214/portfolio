@@ -624,7 +624,7 @@
                     <div class="ja-panel-heading">
                         <div>
                             <h3 id="ja-network-flow-heading">144兆円は、どう数えているのか<a class="ja-method-ref" href="#ja-method-network" data-ja-method-ref aria-label="系統内の資金移動の集計方法へ">*8</a></h3>
-                            <p>上の総資産比較に使ったJAバンク系統の金額を、JAから全国段階へ移る資金の流れで説明します。</p>
+                            <p>上の総資産比較に使ったJAバンク系統の金額を、各組織の資産額と組織間の預け入れ額に分けて示します。</p>
                         </div>
                         <span class="ja-panel-icon ja-panel-icon-gold"><i class="fas fa-project-diagram"></i></span>
                     </div>
@@ -635,63 +635,89 @@
                         <span>JAの貯金残高 {{ report.fund_structure.network_flow.ja_deposit_balance_trillion_yen|floatformat:0 }}兆円</span>
                     </div>
                     <p class="ja-network-origin-explanation">JAは個人ではなく農業協同組合です。106兆円は組合員・地域利用者などから預かった貯金残高で、JAが新しく生み出した資金ではありません。会計上はJAが預金者に返す義務を負う貯金ですが、貸出や系統内への預け入れを支える原資になります。</p>
-                    <div class="ja-network-hierarchy" aria-label="組織の階層と集計単位">
-                        <div><small>地域単位</small><strong>各JA</strong><span>農業協同組合を合算</span></div>
-                        <span class="ja-network-hierarchy-arrow" aria-hidden="true">→</span>
-                        <div><small>都道府県単位</small><strong>JA信連</strong><span>31組織を合算</span></div>
-                        <span class="ja-network-hierarchy-arrow" aria-hidden="true">→</span>
-                        <div><small>全国単位</small><strong>農林中央金庫</strong><span>JA・信連などの全国機関</span></div>
-                    </div>
-                    <p class="ja-network-hierarchy-caption">この並びは組織の階層を示します。預け入れは全額が順番に移るわけではなく、JAから農林中央金庫への直接預け入れもあります。</p>
-                    <ol class="ja-network-flowchart" aria-label="JA、都道府県段階のJA信連、農林中央金庫の資金の流れ">
+                    <p class="ja-network-diagram-intro">各組織の運用資産を箱に、組織間の預け入れを矢印に示します。矢印は資金の移動額、箱の金額は各段階の資産額です。</p>
+                    <figure class="ja-network-diagram" aria-label="JA、JA信連、農林中央金庫の資産額と組織間の預け入れ">
+                        <svg class="ja-network-arrows" viewBox="0 0 1000 500" preserveAspectRatio="none" aria-hidden="true">
+                            <defs>
+                                <marker id="ja-network-arrowhead" markerWidth="10" markerHeight="8" refX="8" refY="4" orient="auto" markerUnits="strokeWidth">
+                                    <path d="M0,0 L10,4 L0,8 z" fill="#a66342"></path>
+                                </marker>
+                            </defs>
+                            <path class="ja-network-arrow ja-network-arrow-ja-shinren" d="M 325 220 C 430 205, 535 130, 660 112" marker-end="url(#ja-network-arrowhead)"></path>
+                            <path class="ja-network-arrow ja-network-arrow-ja-norinchukin" d="M 325 280 C 430 295, 535 370, 660 388" marker-end="url(#ja-network-arrowhead)"></path>
+                            <path class="ja-network-arrow ja-network-arrow-shinren-norinchukin" d="M 825 200 L 825 320" marker-end="url(#ja-network-arrowhead)"></path>
+                        </svg>
                         {% for stage in report.fund_structure.network_flow.stages %}
-                            <li class="ja-network-flow-step">
-                                <article class="ja-network-stage{% if stage.key == 'ja' %} ja-network-stage-ja{% endif %}">
-                                    <div class="ja-network-stage-identity">
-                                        <span>{{ stage.stage }} / STEP {{ forloop.counter }}</span>
-                                        <strong>{{ stage.label }}</strong>
-                                        {% if stage.full_name %}
-                                            <small class="ja-network-stage-full-name">{{ stage.full_name }}{% if stage.organization_count_label %}（{{ stage.organization_count_label }}）{% endif %}</small>
-                                        {% endif %}
-                                        <span class="ja-network-stage-counterparty">主な相手：{{ stage.main_counterparty }}</span>
-                                        <p class="ja-network-stage-role">{{ stage.role_summary }}</p>
-                                    </div>
-                                    <div class="ja-network-stage-amount">
-                                        <small>各段階の運用資産</small>
-                                        <b>{{ stage.operating_assets_trillion_yen|floatformat:0 }}兆円</b>
-                                    </div>
-                                </article>
-                                {% if stage.outgoing_transfers %}
-                                    <div class="ja-network-transfer-list" aria-label="{{ stage.label }}からの系統内預け入れ">
-                                        {% for transfer in stage.outgoing_transfers %}
-                                            <div class="ja-network-transfer{% if transfer.to == '農林中央金庫（直接）' %} ja-network-transfer-direct{% endif %}">
-                                                <span aria-hidden="true">{% if transfer.to == '農林中央金庫（直接）' %}↘{% else %}↓{% endif %}</span>
-                                                <strong>{{ transfer.amount_trillion_yen|floatformat:0 }}兆円</strong>
-                                                <span>{% if transfer.to == '農林中央金庫（直接）' %}農林中央金庫へ直接預け入れ{% else %}{{ transfer.to }}へ預け入れ{% endif %}</span>
-                                            </div>
-                                        {% endfor %}
-                                    </div>
-                                {% endif %}
-                            </li>
+                            <article class="ja-network-stage ja-network-stage-{{ stage.key }}">
+                                <div class="ja-network-stage-identity">
+                                    <span>{{ stage.stage }}</span>
+                                    <strong>{{ stage.label }}</strong>
+                                    {% if stage.full_name %}
+                                        <small class="ja-network-stage-full-name">{{ stage.full_name }}{% if stage.organization_count_label %}（{{ stage.organization_count_label }}）{% endif %}</small>
+                                    {% endif %}
+                                    {% if stage.key == 'ja' %}
+                                        <small class="ja-network-stage-scope">各JAの合算</small>
+                                    {% endif %}
+                                    <span class="ja-network-stage-counterparty">主な相手：{{ stage.main_counterparty }}</span>
+                                    <p class="ja-network-stage-role">{{ stage.role_summary }}</p>
+                                </div>
+                                <div class="ja-network-stage-amount">
+                                    <small>各段階の運用資産</small>
+                                    <b>{{ stage.operating_assets_trillion_yen|floatformat:0 }}兆円</b>
+                                </div>
+                            </article>
+                            {% if stage.outgoing_transfers %}
+                                <ol class="ja-network-transfer-list ja-network-transfers-from-{{ stage.key }}" aria-label="{{ stage.label }}からの預け入れ">
+                                    {% for transfer in stage.outgoing_transfers %}
+                                        <li class="ja-network-transfer">
+                                            <strong>{{ transfer.amount_trillion_yen|floatformat:0 }}兆円</strong>
+                                            <span>{{ transfer.from }} → {% if transfer.to == '農林中央金庫（直接）' %}農林中央金庫（直接）{% else %}{{ transfer.to }}{% endif %}</span>
+                                        </li>
+                                    {% endfor %}
+                                </ol>
+                            {% endif %}
                         {% endfor %}
-                    </ol>
-                    <div class="ja-network-reconciliation">
-                        <div class="ja-network-formula-part">
-                            <span>3段階の運用資産を合計</span>
-                            <strong>{{ report.fund_structure.network_flow.gross_operating_assets_trillion_yen|floatformat:0 }}兆円</strong>
-                        </div>
-                        <span class="ja-network-operator" aria-hidden="true">−</span>
-                        <div class="ja-network-formula-part">
-                            <span>系統内で預けた資金</span>
-                            <strong>{{ report.fund_structure.network_flow.internal_deposits_trillion_yen|floatformat:0 }}兆円</strong>
-                        </div>
-                        <span class="ja-network-operator" aria-hidden="true">=</span>
-                        <div class="ja-network-formula-part ja-network-formula-result">
-                            <span>比較に使うJAバンク系統の総資産</span>
-                            <strong>{{ report.fund_structure.network_flow.combined_assets_trillion_yen|floatformat:0 }}兆円</strong>
-                        </div>
+                    </figure>
+                    <div class="ja-network-reconciliation" aria-label="資産合計と系統内預け入れの計算">
+                        <section class="ja-network-equation">
+                            <h4>1. 3段階の運用資産を合計</h4>
+                            <div class="ja-network-equation-values">
+                                <span>{{ report.fund_structure.network_flow.stages.0.operating_assets_trillion_yen|floatformat:0 }}兆円</span>
+                                <b aria-hidden="true">+</b>
+                                <span>{{ report.fund_structure.network_flow.stages.1.operating_assets_trillion_yen|floatformat:0 }}兆円</span>
+                                <b aria-hidden="true">+</b>
+                                <span>{{ report.fund_structure.network_flow.stages.2.operating_assets_trillion_yen|floatformat:0 }}兆円</span>
+                                <b aria-hidden="true">=</b>
+                                <strong>{{ report.fund_structure.network_flow.gross_operating_assets_trillion_yen|floatformat:0 }}兆円</strong>
+                            </div>
+                            <p>JA + JA信連 + 農林中央金庫</p>
+                        </section>
+                        <section class="ja-network-equation">
+                            <h4>2. 矢印の金額を合計</h4>
+                            <div class="ja-network-equation-values">
+                                <span>{{ report.fund_structure.network_flow.transfers.0.amount_trillion_yen|floatformat:0 }}兆円</span>
+                                <b aria-hidden="true">+</b>
+                                <span>{{ report.fund_structure.network_flow.transfers.1.amount_trillion_yen|floatformat:0 }}兆円</span>
+                                <b aria-hidden="true">+</b>
+                                <span>{{ report.fund_structure.network_flow.transfers.2.amount_trillion_yen|floatformat:0 }}兆円</span>
+                                <b aria-hidden="true">=</b>
+                                <strong>{{ report.fund_structure.network_flow.internal_deposits_trillion_yen|floatformat:0 }}兆円</strong>
+                            </div>
+                            <p>組織間で預け渡された資金</p>
+                        </section>
+                        <section class="ja-network-equation ja-network-equation-result">
+                            <h4>3. 重複分を差し引く</h4>
+                            <div class="ja-network-equation-values">
+                                <span>{{ report.fund_structure.network_flow.gross_operating_assets_trillion_yen|floatformat:0 }}兆円</span>
+                                <b aria-hidden="true">−</b>
+                                <span>{{ report.fund_structure.network_flow.internal_deposits_trillion_yen|floatformat:0 }}兆円</span>
+                                <b aria-hidden="true">=</b>
+                                <strong>{{ report.fund_structure.network_flow.combined_assets_trillion_yen|floatformat:0 }}兆円</strong>
+                            </div>
+                            <p>MUFGと比較するJAバンク系統の総資産</p>
+                        </section>
                     </div>
-                    <p class="ja-network-explanation">上のJA貯金残高106兆円と下の段階別運用資産は別の指標です。3段階の運用資産を合計すると248兆円です。JAが系統内に預けた資金は、預けた側で「預け金」、受け取った側で運用資産として現れます。重複を除くため、248兆円から系統内預け金104兆円を差し引いた144兆円を、MUFG連結総資産425.7兆円と比較しています。</p>
+                    <p class="ja-network-explanation">預けた側では「預け金」、受け取った側では「運用資産」として同じ資金が現れます。その重複分104兆円を、3段階の資産合計248兆円から差し引いた144兆円を、MUFG連結総資産425.7兆円と比較しています。</p>
                     <div class="ja-source-links ja-fund-source-links">
                         <a href="{{ report.fund_structure.network_flow.source_url }}" target="_blank" rel="noopener noreferrer">農林中央金庫 JAバンク事業基盤資料 <i class="fas fa-external-link-alt"></i></a>
                         <a href="{{ report.fund_structure.network_flow.organization_source_url }}" target="_blank" rel="noopener noreferrer">JA信連の役割・組織数（農林中央金庫） <i class="fas fa-external-link-alt"></i></a>

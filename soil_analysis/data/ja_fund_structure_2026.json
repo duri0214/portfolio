@@ -48,7 +48,7 @@
     "ja_deposit_balance_trillion_yen": "106",
     "stages": [
       {"key": "ja", "label": "JA", "full_name": "農業協同組合", "main_counterparty": "組合員・地域利用者", "role_summary": "地域の窓口として貯金を受け入れ、農業・生活資金などを貸出", "stage": "市町村段階", "operating_assets_trillion_yen": "106"},
-      {"key": "shinren", "label": "JA信連", "full_name": "信用農業協同組合連合会", "organization_count_label": "31組織を合算", "main_counterparty": "JA（B2B寄り）", "role_summary": "県域でJAを支援。地域利用者への金融サービスもJAと連携して提供", "stage": "都道府県段階", "operating_assets_trillion_yen": "62"},
+      {"key": "shinren", "label": "JA信連", "full_name": "信用農業協同組合連合会", "organization_count_label": "31組織を合算", "main_counterparty": "JA（組織間取引が中心）", "role_summary": "県域でJAを支援。地域利用者への金融サービスもJAと連携して提供", "stage": "都道府県段階", "operating_assets_trillion_yen": "62"},
       {"key": "norinchukin", "label": "農林中央金庫", "main_counterparty": "JA・信連などの会員組織", "role_summary": "全国規模の貸出・市場運用とJAバンク全体の運営を支援", "stage": "全国段階", "operating_assets_trillion_yen": "80"}
     ],
     "transfers": [

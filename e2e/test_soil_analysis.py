@@ -274,6 +274,7 @@ def check_ja_financial_method_references(page, live_server):
     expect(ordinary_reference).to_be_focused()
     expect(ordinary_reference).to_be_in_viewport()
 
+    page.set_viewport_size({"width": 1280, "height": 900})
     page.locator("#ja-funding-tab").click()
     page.locator('[data-ja-method-ref][href="#ja-method-network"]').click()
 
@@ -320,39 +321,57 @@ def check_ja_financial_method_references(page, live_server):
     expect(page.locator(".ja-network-stage-amount b")).to_have_text(
         ["106兆円", "62兆円", "80兆円"]
     )
-    hierarchy = page.locator(".ja-network-hierarchy")
-    expect(hierarchy.locator("small")).to_have_text(
-        ["地域単位", "都道府県単位", "全国単位"]
+    expect(
+        page.locator(
+            ".ja-network-stage-identity > span:not(.ja-network-stage-counterparty)"
+        )
+    ).to_have_text(["市町村段階", "都道府県段階", "全国段階"])
+    expect(page.locator(".ja-network-transfer")).to_have_count(3)
+    expect(page.locator(".ja-network-transfer > strong")).to_have_text(
+        ["57兆円", "13兆円", "34兆円"]
     )
-    expect(hierarchy.locator("strong")).to_have_text(["各JA", "JA信連", "農林中央金庫"])
-    expect(hierarchy.locator("div > span")).to_have_text(
+    expect(page.locator(".ja-network-transfer > span")).to_have_text(
         [
-            "農業協同組合を合算",
-            "31組織を合算",
-            "JA・信連などの全国機関",
+            "JA → JA信連",
+            "JA → 農林中央金庫（直接）",
+            "JA信連 → 農林中央金庫",
         ]
     )
-    expect(page.locator(".ja-network-transfer")).to_have_count(3)
-    expect(page.locator(".ja-network-transfer").nth(0)).to_contain_text("57兆円")
-    expect(page.locator(".ja-network-transfer").nth(1)).to_contain_text("13兆円")
-    expect(page.locator(".ja-network-transfer").nth(1)).to_contain_text("直接")
-    expect(page.locator(".ja-network-transfer").nth(2)).to_contain_text("34兆円")
     network_panel = page.locator('[aria-labelledby="ja-network-flow-heading"]')
     assert network_panel.evaluate("panel => panel.scrollWidth - panel.clientWidth") == 0
-    hierarchy_arrow = page.locator(".ja-network-hierarchy-arrow").first.evaluate(
-        "arrow => getComputedStyle(arrow, '::after').content"
+    expect(page.locator(".ja-network-arrow")).to_have_count(3)
+    equations = page.locator(".ja-network-equation-values").all_inner_texts()
+    assert ["".join(equation.split()) for equation in equations] == [
+        "106兆円+62兆円+80兆円=248兆円",
+        "57兆円+13兆円+34兆円=104兆円",
+        "248兆円−104兆円=144兆円",
+    ]
+    page.set_viewport_size({"width": 390, "height": 844})
+    assert network_panel.evaluate("panel => panel.scrollWidth - panel.clientWidth") == 0
+    mobile_diagram = page.locator(".ja-network-diagram")
+    diagram_bounds = mobile_diagram.bounding_box()
+    transfer_bounds = page.locator(".ja-network-transfer").evaluate_all(
+        "els => els.map(element => { const rect = element.getBoundingClientRect(); return {left: rect.left, right: rect.right}; })"
     )
-    assert hierarchy_arrow == '"↓"'
+    assert diagram_bounds is not None
+    assert all(
+        item["left"] >= diagram_bounds["x"] - 1
+        and item["right"] <= diagram_bounds["x"] + diagram_bounds["width"] + 1
+        for item in transfer_bounds
+    )
+    expect(page.locator(".ja-network-transfer").nth(0)).to_be_visible()
+    expect(page.locator(".ja-network-equation-values").last).to_contain_text("144兆円")
     expect(page.locator(".ja-network-stage-identity strong")).to_have_text(
         ["JA", "JA信連", "農林中央金庫"]
     )
     expect(page.locator(".ja-network-stage-full-name")).to_have_text(
         ["農業協同組合", "信用農業協同組合連合会（31組織を合算）"]
     )
+    expect(page.locator(".ja-network-stage-scope")).to_have_text(["各JAの合算"])
     expect(page.locator(".ja-network-stage-counterparty")).to_have_text(
         [
             "主な相手：組合員・地域利用者",
-            "主な相手：JA（B2B寄り）",
+            "主な相手：JA（組織間取引が中心）",
             "主な相手：JA・信連などの会員組織",
         ]
     )

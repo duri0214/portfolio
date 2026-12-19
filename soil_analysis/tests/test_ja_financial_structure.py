@@ -220,7 +220,9 @@ class JaFinancialStructureServiceTests(SimpleTestCase):
         self.assertEqual(
             stage_rows["shinren"]["organization_count_label"], "31組織を合算"
         )
-        self.assertEqual(stage_rows["shinren"]["main_counterparty"], "JA（B2B寄り）")
+        self.assertEqual(
+            stage_rows["shinren"]["main_counterparty"], "JA（組織間取引が中心）"
+        )
         self.assertEqual(
             network["organization_source_url"],
             "https://www.nochubank.or.jp/about/features/",
@@ -312,7 +314,7 @@ class JaFinancialStructureReportViewTests(SimpleTestCase):
         self.assertContains(response, "JAは個人ではなく農業協同組合です")
         self.assertContains(response, "JAが新しく生み出した資金ではありません")
         self.assertContains(response, "信用農業協同組合連合会（31組織を合算）")
-        self.assertContains(response, "JA（B2B寄り）")
+        self.assertContains(response, "JA（組織間取引が中心）")
         self.assertContains(response, "JA・信連などの会員組織")
         self.assertContains(response, "各段階の運用資産")
         self.assertContains(response, "https://www.nochubank.or.jp/about/features/")
@@ -324,7 +326,7 @@ class JaFinancialStructureReportViewTests(SimpleTestCase):
         self.assertContains(
             response, "JAグループ全体の連結資産を示す比較ではありません"
         )
-        self.assertContains(response, "預けた側で「預け金」")
+        self.assertContains(response, "預けた側では「預け金」")
         self.assertContains(
             response, "144兆円を、MUFG連結総資産425.7兆円と比較しています"
         )
