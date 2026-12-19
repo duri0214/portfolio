@@ -34,6 +34,9 @@ class JaFinancialStructureService:
         farm_guidance = departments_by_key["farm_guidance"]
         agriculture_related = departments_by_key["agriculture_related"]
         total = cls._summarize_values("総合農協全体", source_data["total"])
+        department_l_table_rows = cls._build_department_l_table_rows(
+            departments_by_key, financial, economic, farm_guidance, total
+        )
         agriculture_related_analysis = {
             "department": agriculture_related,
             "business_revenue_share_percent": cls._percentage(
@@ -84,6 +87,7 @@ class JaFinancialStructureService:
             "farm_guidance": farm_guidance,
             "agriculture_related_analysis": agriculture_related_analysis,
             "department_rows": source_departments,
+            "department_l_table_rows": department_l_table_rows,
             "comparison_rows": [financial, economic, farm_guidance],
             "profit_waterfall": cls._build_profit_waterfall(source_departments),
             "profit_history": profit_history,
@@ -471,6 +475,63 @@ class JaFinancialStructureService:
             "key": row["key"],
             **cls._summarize_values(row["label"], row),
         }
+
+    @classmethod
+    def _build_department_l_table_rows(
+        cls,
+        departments_by_key: dict[str, dict[str, Any]],
+        financial: dict[str, Any],
+        economic: dict[str, Any],
+        farm_guidance: dict[str, Any],
+        total: dict[str, Any],
+    ) -> list[dict[str, Any]]:
+        rows = [
+            ("credit", "信用事業", "detail", departments_by_key["credit"]),
+            ("mutual_aid", "共済事業", "detail", departments_by_key["mutual_aid"]),
+            ("financial", "金融部門 小計", "subtotal", financial),
+            (
+                "agriculture_related",
+                "農業関連事業",
+                "detail",
+                departments_by_key["agriculture_related"],
+            ),
+            (
+                "life_other",
+                "生活その他事業",
+                "detail",
+                departments_by_key["life_other"],
+            ),
+            ("economic", "経済事業 小計", "subtotal", economic),
+            ("farm_guidance", "営農指導事業", "separate", farm_guidance),
+            ("total", "総合農協全体", "total", total),
+        ]
+        scope_labels = {
+            "financial": "信用事業＋共済事業",
+            "economic": "農業関連事業＋生活その他事業",
+        }
+        return [
+            {
+                "key": key,
+                "label": label,
+                "kind": kind,
+                "scope_label": scope_labels.get(key),
+                "metrics": {
+                    "business_profit": {
+                        "value": summary["reported_business_profit_oku"],
+                        "is_loss": summary["is_reported_loss"],
+                    },
+                    "business_revenue": {
+                        "value": summary["business_revenue_oku"],
+                        "is_loss": False,
+                    },
+                    "business_gross_profit": {
+                        "value": summary["business_gross_profit_oku"],
+                        "is_loss": summary["business_gross_profit_thousand_yen"] < 0,
+                    },
+                },
+            }
+            for key, label, kind, summary in rows
+        ]
 
     @classmethod
     def _summarize_values(cls, label: str, values: dict[str, Any]) -> dict[str, Any]:

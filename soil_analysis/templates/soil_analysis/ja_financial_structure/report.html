@@ -250,7 +250,7 @@
                     <div>
                         <p class="ja-section-kicker">02 / DEPARTMENT ACCOUNTS</p>
                         <h2>統計表にある部門ごとの損益</h2>
-                        <p class="ja-section-description">信用事業・共済事業・農業関連事業・生活その他事業・営農指導事業を、統計表の区分のまま並べています。</p>
+                        <p class="ja-section-description">金融部門と経済事業の小計を部門明細から積み上げ、営農指導事業を別枠にして全体合計へつなげます。</p>
                     </div>
                     <span class="ja-data-badge">単位：億円</span>
                 </div>
@@ -292,6 +292,53 @@
                         </svg>
                     </figure>
                     <p id="ja-waterfall-caption" class="ja-table-unit mb-0">単位：億円。横軸の0を基準に、事業総利益を加え、事業管理費を差し引いています。正確な金額は下表で確認できます。</p>
+                </article>
+
+                <article class="ja-panel ja-department-l-panel mb-4" data-ja-department-l-panel>
+                    <div class="ja-panel-heading">
+                        <div>
+                            <h3>部門の内訳から全体合計へ</h3>
+                            <p>信用事業＋共済事業を金融部門、農業関連事業＋生活その他事業を経済事業として小計します。営農指導事業は別枠です。</p>
+                        </div>
+                        <span class="ja-panel-icon ja-panel-icon-secondary"><i class="fas fa-stream"></i></span>
+                    </div>
+                    <p class="ja-department-l-explanation">指標を切り替えて、各部門と小計・全体合計を比べられます。事業収益は取扱高を含む規模で、儲けを示しません。事業利益は本業の部門利益で、最終利益ではありません。経常利益への計算は<a class="ja-method-ref" href="#ja-method-ordinary" data-ja-method-ref aria-label="経常利益の集計方法へ">*1</a>を参照してください。</p>
+                    <div class="ja-department-metric-controls" role="group" aria-label="表示する指標">
+                        <button class="btn btn-sm btn-outline-secondary active" type="button" aria-pressed="true" data-ja-metric-button data-ja-metric="business_profit" data-ja-metric-label="事業利益">事業利益</button>
+                        <button class="btn btn-sm btn-outline-secondary" type="button" aria-pressed="false" data-ja-metric-button data-ja-metric="business_revenue" data-ja-metric-label="事業収益">事業収益</button>
+                        <button class="btn btn-sm btn-outline-secondary" type="button" aria-pressed="false" data-ja-metric-button data-ja-metric="business_gross_profit" data-ja-metric-label="事業総利益">事業総利益</button>
+                    </div>
+                    <div class="ja-department-l-table-wrap">
+                        <table class="table align-middle ja-department-l-table mb-0" data-ja-department-l-table>
+                            <caption class="visually-hidden">部門明細、金融部門小計、経済事業小計、営農指導事業、総合農協全体の指標別集計</caption>
+                            <thead>
+                                <tr>
+                                    <th scope="col">部門・集計区分</th>
+                                    <th scope="col" class="text-end"><span data-ja-selected-metric>事業利益</span>（億円）</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for row in report.department_l_table_rows %}
+                                    <tr class="ja-department-l-row ja-department-l-row-{{ row.kind }}" data-ja-row-key="{{ row.key }}">
+                                        <th scope="row">
+                                            {% if row.kind == 'detail' %}<span class="ja-department-l-tree" aria-hidden="true">└</span>{% endif %}
+                                            <span class="ja-department-l-label">
+                                                {{ row.label }}
+                                                {% if row.key == 'credit' %}<span class="ja-department-term-badge" title="貯金・融資など銀行に相当する金融サービス">銀行</span>{% elif row.key == 'mutual_aid' %}<span class="ja-department-term-badge" title="共済の仕組みに基づく、保険に相当する保障">保険</span>{% endif %}
+                                            </span>
+                                            {% if row.scope_label %}<small class="ja-department-l-scope">{{ row.scope_label }}</small>{% endif %}
+                                        </th>
+                                        <td class="text-end">
+                                            <span class="ja-department-l-metric{% if row.metrics.business_profit.is_loss %} ja-amount-negative{% endif %}" data-ja-metric-value="business_profit">{{ row.metrics.business_profit.value|floatformat:1|intcomma }}</span>
+                                            <span class="ja-department-l-metric{% if row.metrics.business_revenue.is_loss %} ja-amount-negative{% endif %}" data-ja-metric-value="business_revenue" hidden>{{ row.metrics.business_revenue.value|floatformat:1|intcomma }}</span>
+                                            <span class="ja-department-l-metric{% if row.metrics.business_gross_profit.is_loss %} ja-amount-negative{% endif %}" data-ja-metric-value="business_gross_profit" hidden>{{ row.metrics.business_gross_profit.value|floatformat:1|intcomma }}</span>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="ja-table-unit mb-0">金額は億円です。事業利益は統計表記載値を表示しています。千円単位から億円小数1桁に丸めるため、表示行を足した値と公表された全体合計に0.1億円程度の差が出る場合があります。</p>
                 </article>
 
                 <article class="ja-panel mb-4">
@@ -756,5 +803,6 @@
 {% endblock %}
 
 {% block extra_js %}
+    <script src="{% static 'soil_analysis/js/ja_financial_structure/department_metrics.js' %}"></script>
     <script src="{% static 'soil_analysis/js/ja_financial_structure/method_references.js' %}"></script>
 {% endblock %}

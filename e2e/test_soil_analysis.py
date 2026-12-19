@@ -176,6 +176,62 @@ def check_ja_financial_method_references(page, live_server):
     expect(page.locator(".ja-department-table .ja-department-term-badge")).to_have_text(
         ["銀行", "保険"]
     )
+    l_table = page.locator("[data-ja-department-l-table]")
+    expect(l_table).to_be_visible()
+    expect(l_table.locator("tbody tr")).to_have_count(8)
+    financial_row = l_table.locator('[data-ja-row-key="financial"]')
+    economic_row = l_table.locator('[data-ja-row-key="economic"]')
+    guidance_row = l_table.locator('[data-ja-row-key="farm_guidance"]')
+    total_row = l_table.locator('[data-ja-row-key="total"]')
+    expect(
+        financial_row.locator('[data-ja-metric-value="business_profit"]')
+    ).to_have_text("2,701.5")
+    expect(
+        economic_row.locator('[data-ja-metric-value="business_profit"]')
+    ).to_have_text("-525.9")
+    expect(
+        guidance_row.locator('[data-ja-metric-value="business_profit"]')
+    ).to_have_text("-982.3")
+    expect(total_row.locator('[data-ja-metric-value="business_profit"]')).to_have_text(
+        "1,193.2"
+    )
+    revenue_button = page.get_by_role("button", name="事業収益", exact=True)
+    revenue_button.click()
+    expect(page.locator("[data-ja-selected-metric]")).to_have_text("事業収益")
+    expect(revenue_button).to_have_attribute("aria-pressed", "true")
+    expect(page.get_by_role("button", name="事業利益", exact=True)).to_have_attribute(
+        "aria-pressed", "false"
+    )
+    expect(
+        financial_row.locator('[data-ja-metric-value="business_revenue"]')
+    ).to_be_visible()
+    expect(
+        financial_row.locator('[data-ja-metric-value="business_revenue"]')
+    ).to_have_text("12,404.7")
+    expect(total_row.locator('[data-ja-metric-value="business_revenue"]')).to_have_text(
+        "40,827.4"
+    )
+    gross_profit_button = page.get_by_role("button", name="事業総利益", exact=True)
+    gross_profit_button.click()
+    expect(page.locator("[data-ja-selected-metric]")).to_have_text("事業総利益")
+    expect(gross_profit_button).to_have_attribute("aria-pressed", "true")
+    expect(
+        financial_row.locator('[data-ja-metric-value="business_gross_profit"]')
+    ).to_have_text("10,121.4")
+    expect(
+        guidance_row.locator('[data-ja-metric-value="business_gross_profit"]')
+    ).to_have_text("-119.5")
+    guidance_gross_profit = guidance_row.locator(
+        '[data-ja-metric-value="business_gross_profit"]'
+    )
+    assert "ja-amount-negative" in guidance_gross_profit.get_attribute("class")
+    page.get_by_role("button", name="事業利益", exact=True).click()
+    page.set_viewport_size({"width": 360, "height": 900})
+    narrow_widths = l_table.evaluate(
+        "table => ({table: table.scrollWidth - table.clientWidth, panel: table.closest('[data-ja-department-l-panel]').scrollWidth - table.closest('[data-ja-department-l-panel]').clientWidth})"
+    )
+    assert narrow_widths == {"table": 0, "panel": 0}
+
     expect(page.locator(".ja-history-chart .ja-chart-term-badge-label")).to_have_text(
         ["銀行", "保険"]
     )

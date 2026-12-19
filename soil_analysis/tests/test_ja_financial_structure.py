@@ -41,6 +41,60 @@ class JaFinancialStructureServiceTests(SimpleTestCase):
         )
         self.assertEqual(report["total_rounding_difference_thousand_yen"], 142)
 
+    def test_department_l_table_breaks_down_subtotals_and_selected_metrics(self):
+        """
+        シナリオ:
+        - 入力: e-Statの2024年度部門別損益スナップショット。
+        - 処理: 金融・経済の小計、営農指導、全体合計をL字表の順に整える。
+        - 期待値: 事業利益・事業収益・事業総利益が元データから正しく表示用に集計されること。
+        """
+        report = JaFinancialStructureService.build_report()
+
+        rows = {row["key"]: row for row in report["department_l_table_rows"]}
+
+        self.assertEqual(
+            [row["key"] for row in report["department_l_table_rows"]],
+            [
+                "credit",
+                "mutual_aid",
+                "financial",
+                "agriculture_related",
+                "life_other",
+                "economic",
+                "farm_guidance",
+                "total",
+            ],
+        )
+        self.assertEqual(
+            rows["financial"]["metrics"]["business_profit"]["value"],
+            Decimal("2701.5"),
+        )
+        self.assertEqual(
+            rows["financial"]["metrics"]["business_revenue"]["value"],
+            Decimal("12404.7"),
+        )
+        self.assertEqual(
+            rows["financial"]["metrics"]["business_gross_profit"]["value"],
+            Decimal("10121.4"),
+        )
+        self.assertTrue(rows["economic"]["metrics"]["business_profit"]["is_loss"])
+        self.assertEqual(
+            rows["economic"]["metrics"]["business_profit"]["value"],
+            Decimal("-525.9"),
+        )
+        self.assertEqual(
+            rows["farm_guidance"]["metrics"]["business_gross_profit"]["value"],
+            Decimal("-119.5"),
+        )
+        self.assertEqual(
+            rows["total"]["metrics"]["business_profit"]["value"],
+            report["total"]["reported_business_profit_oku"],
+        )
+        self.assertEqual(
+            rows["total"]["metrics"]["business_revenue"]["value"],
+            Decimal("40827.4"),
+        )
+
     def test_agriculture_revenue_analysis_separates_turnover_from_profit(self):
         """
         シナリオ:
@@ -205,6 +259,18 @@ class JaFinancialStructureReportViewTests(SimpleTestCase):
         self.assertContains(response, "-525.9億円")
         self.assertContains(response, "部門別損益計算書（総括版）")
         self.assertContains(response, "事業利益から経常利益まで")
+        self.assertContains(response, "部門の内訳から全体合計へ")
+        self.assertContains(response, "事業収益は取扱高を含む規模で、儲けを示しません")
+        self.assertContains(
+            response, "事業利益は本業の部門利益で、最終利益ではありません"
+        )
+        self.assertContains(response, 'data-ja-metric="business_profit"')
+        self.assertContains(response, 'data-ja-metric="business_revenue"')
+        self.assertContains(response, 'data-ja-metric="business_gross_profit"')
+        self.assertContains(response, 'data-ja-row-key="financial"')
+        self.assertContains(response, 'data-ja-row-key="economic"')
+        self.assertContains(response, 'data-ja-row-key="farm_guidance"')
+        self.assertContains(response, 'data-ja-row-key="total"')
         self.assertContains(response, "JAの事業利益を支える柱は金融部門です")
         self.assertContains(response, "事業外収益⑨")
         self.assertContains(response, "事業外費用⑪")
