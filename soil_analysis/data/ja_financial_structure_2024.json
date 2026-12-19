@@ -12,6 +12,7 @@
     "app_saved_at": "2026-12-19T13:04:30+09:00",
     "cooperative_count": 507,
     "unit": "千円",
+    "statistics_url": "https://www.e-stat.go.jp/stat-search/files?layout=datalist&toukei=00500602",
     "source_url": "https://www.e-stat.go.jp/stat-search/files?layout=datalist&stat_infid=000040431613&toukei=00500602&tstat=000001018065",
     "maff_url": "https://www.maff.go.jp/j/tokei/kouhyou/noukyo_rengokai/"
   },

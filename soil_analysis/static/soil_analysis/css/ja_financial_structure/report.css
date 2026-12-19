@@ -186,9 +186,9 @@
 .ja-fund-share-row { grid-template-columns: minmax(120px, .8fr) minmax(0, 2fr) minmax(58px, .4fr); }
 .ja-asset-chart-row { grid-template-columns: minmax(210px, 1.2fr) minmax(0, 3fr) minmax(100px, .7fr); }
 
-.ja-network-source { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 17px; border-left: 4px solid var(--ja-primary); border-radius: 10px; background: #faf4ed; }
-.ja-network-source span { color: var(--ja-muted); font-size: .88rem; }
-.ja-network-source strong { color: var(--ja-ink); font-size: 1.3rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ja-network-origin-note { display: flex; align-items: baseline; flex-wrap: wrap; gap: 5px 9px; margin: 12px 0 0; color: var(--ja-muted); font-size: .84rem; line-height: 1.55; }
+.ja-network-origin-label { color: var(--ja-primary); font-weight: 700; }
+.ja-network-origin-note strong { color: var(--ja-ink); }
 .ja-network-flowchart { display: grid; gap: 12px; margin: 14px 0; padding: 0; list-style: none; }
 .ja-network-flow-step { position: relative; padding-left: 32px; }
 .ja-network-flow-step::before { position: absolute; top: 0; bottom: -13px; left: 10px; width: 2px; background: #dcc7b8; content: ""; }
@@ -302,7 +302,6 @@
     .ja-asset-chart-row { grid-template-columns: minmax(0, 1fr) auto; }
     .ja-fund-chart-label { justify-content: flex-start; flex-wrap: wrap; }
     .ja-fund-bar-track { grid-column: 1 / -1; grid-row: 2; }
-    .ja-network-source { align-items: flex-start; flex-direction: column; gap: 4px; }
     .ja-agriculture-highlights { grid-template-columns: 1fr; }
     .ja-network-stage { grid-template-columns: minmax(0, 1fr); }
     .ja-network-reconciliation { grid-template-columns: minmax(0, 1fr); }

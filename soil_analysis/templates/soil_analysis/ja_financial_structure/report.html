@@ -580,11 +580,13 @@
                         </div>
                         <span class="ja-panel-icon ja-panel-icon-gold"><i class="fas fa-project-diagram"></i></span>
                     </div>
-                    <div class="ja-network-source">
-                        <span>資金の入口：組合員等からJAへの預貯金</span>
-                        <strong>{{ report.fund_structure.network_flow.member_deposits_trillion_yen|floatformat:0 }}兆円</strong>
+                    <div class="ja-network-origin-note" aria-label="資金の出所からJAへの流れ">
+                        <span class="ja-network-origin-label">資金の出所</span>
+                        <strong>組合員等の預貯金 {{ report.fund_structure.network_flow.member_deposits_trillion_yen|floatformat:0 }}兆円</strong>
+                        <span aria-hidden="true">→</span>
+                        <span>JAに預け入れ</span>
                     </div>
-                    <ol class="ja-network-flowchart" aria-label="JAからJA信農連、農林中央金庫へ移る資金の階層">
+                    <ol class="ja-network-flowchart" aria-label="JA、JA信農連、農林中央金庫の各段階の総資産と預け入れ">
                         {% for stage in report.fund_structure.network_flow.stages %}
                             <li class="ja-network-flow-step">
                                 <article class="ja-network-stage{% if stage.key == 'ja' %} ja-network-stage-ja{% endif %}">
@@ -609,7 +611,7 @@
                     </ol>
                     <div class="ja-network-reconciliation">
                         <div class="ja-network-formula-part">
-                            <span>3段階の資産を単純合計</span>
+                            <span>3段階の運用資産を合計</span>
                             <strong>{{ report.fund_structure.network_flow.gross_operating_assets_trillion_yen|floatformat:0 }}兆円</strong>
                         </div>
                         <span class="ja-network-operator" aria-hidden="true">−</span>
@@ -623,7 +625,7 @@
                             <strong>{{ report.fund_structure.network_flow.combined_assets_trillion_yen|floatformat:0 }}兆円</strong>
                         </div>
                     </div>
-                    <p class="ja-network-explanation">入口にある106兆円は、上のJA段階の運用資産106兆円のもとになる資金で、式に別途足しません。JAが系統内に預けたお金は、JA側では「預け金」、受け取ったJA信農連や農林中金側では運用に使う資産として現れます。各段階の資産をそのまま足すと同じ資金を重ねて数えるため、系統内預け金104兆円を除きます。この144兆円を、上のMUFG連結総資産425.7兆円と比べています。</p>
+                    <p class="ja-network-explanation">入口の106兆円は組合員等からJAへ預けられた資金で、下の段階別運用資産とは別の指標です。3段階の運用資産を合計すると248兆円です。JAが系統内に預けた資金は、預けた側で「預け金」、受け取った側で運用資産として現れます。重複を除くため、248兆円から系統内預け金104兆円を差し引いた144兆円を、MUFG連結総資産425.7兆円と比較しています。</p>
                     <div class="ja-source-links ja-fund-source-links">
                         <a href="{{ report.fund_structure.network_flow.source_url }}" target="_blank" rel="noopener noreferrer">農林中央金庫 JAバンク事業基盤資料 <i class="fas fa-external-link-alt"></i></a>
                     </div>
@@ -682,7 +684,8 @@
                             <dl class="ja-source-details">
                                 <div><dt>政府統計</dt><dd>{{ report.metadata.statistics_name }}</dd></div>
                                 <div><dt>対象表</dt><dd>{{ report.metadata.survey_name }} / 表番号 {{ report.metadata.table_number }} {{ report.metadata.table_name }}</dd></div>
-                                <div><dt>統計コード・e-Stat掲載ID</dt><dd>{{ report.metadata.statistics_code }} / {{ report.metadata.estat_stat_inf_id }}</dd></div>
+                                <div><dt>統計コード</dt><dd><a href="{{ report.metadata.statistics_url }}" target="_blank" rel="noopener noreferrer">{{ report.metadata.statistics_code }}</a></dd></div>
+                                <div><dt>e-Stat掲載ID</dt><dd><a href="{{ report.metadata.source_url }}" target="_blank" rel="noopener noreferrer">{{ report.metadata.estat_stat_inf_id }}</a></dd></div>
                                 <div><dt>対象年度</dt><dd>{{ report.metadata.period }}</dd></div>
                                 <div><dt>集計組合数</dt><dd>{{ report.metadata.cooperative_count|intcomma }}組合</dd></div>
                                 <div><dt>e-Stat 公表日時</dt><dd>{{ report.metadata.published_at|date:"Y-m-d H:i" }}</dd></div>
@@ -711,7 +714,7 @@
                                 <li id="ja-method-history" tabindex="-1"><strong><span class="ja-method-number">*5</span>損益の年度比較</strong><span>全国合計の部門別事業利益を2014・2023・2024年度で比較します。2014・2024年度は千円単位、2023年度は公表資料の億円単位（整数）です。1組合あたりは各年度の組合数で全国合計を割った単純平均で、物価変動は調整していません。</span></li>
                                 <li id="ja-method-deposit-share" tabindex="-1"><strong><span class="ja-method-number">*6</span>個人預貯金のシェア</strong><span>2026年3月末の個人預貯金合計1,018兆円に対する各金融機関の残高シェアです。JAバンク・国内銀行・信用金庫は個人預貯金、ゆうちょ銀行は全貯金額で、利用者数や取引の深さを表す指標ではありません。</span></li>
                                 <li id="ja-method-assets" tabindex="-1"><strong><span class="ja-method-number">*7</span>資産規模の比較</strong><span>JA側はJA・JA信農連・農林中金の系統内預け金等を除いたJAバンク系統総資産144兆円、MUFG側は連結総資産425.7兆円です。JAグループ全体の資産比較ではありません。</span></li>
-                                <li id="ja-method-network" tabindex="-1"><strong><span class="ja-method-number">*8</span>系統内の資金移動</strong><span>預けた側では預け金、受け取った側では運用に使う資産として同じ資金が現れます。各段階の資産合計248兆円から系統内預け金104兆円を除き、比較に使う144兆円を算出します。</span></li>
+                                <li id="ja-method-network" tabindex="-1"><strong><span class="ja-method-number">*8</span>系統内の資金移動</strong><span>組合員等の預貯金106兆円は資金の出所で、3段階の運用資産に加算しません。預けた側では預け金、受け取った側では運用資産として同じ資金が現れます。運用資産の合計248兆円から系統内預け金104兆円を除いた144兆円を、MUFG連結総資産425.7兆円との比較に使います。</span></li>
                                 <li id="ja-method-investment-assets" tabindex="-1"><strong><span class="ja-method-number">*9</span>別の運用資産指標</strong><span>農林中金の市場運用資産43.5兆円はJAバンク系統総資産の内数です。JA共済連の運用資産57.1兆円はJAバンク系統外で、総資産とも定義が異なるため、どちらもMUFG総資産との比較や合算には使いません。</span></li>
                                 <li><strong>経済事業（農業関連事業＋生活その他事業）</strong><span>統計表で別区分の農業関連事業と生活その他事業を合算します。営農指導事業は独立して表示します。</span></li>
                                 <li><strong>データ更新</strong><span>公表資料から作成した JSON スナップショットをアプリ内に保存しています。表示時に統計APIや金融機関のサイトへ自動接続せず、更新時は新しい公表資料を確認して該当するスナップショットを差し替えます。</span></li>

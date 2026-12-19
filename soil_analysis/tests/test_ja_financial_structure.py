@@ -203,6 +203,14 @@ class JaFinancialStructureReportViewTests(SimpleTestCase):
             response, "https://www.ja-kyosai.or.jp/enjoy/find/about_kyosai/"
         )
         self.assertContains(response, "000040431613")
+        self.assertContains(
+            response,
+            'href="https://www.e-stat.go.jp/stat-search/files?layout=datalist&amp;toukei=00500602"',
+        )
+        self.assertContains(
+            response,
+            'href="https://www.e-stat.go.jp/stat-search/files?layout=datalist&amp;stat_infid=000040431613',
+        )
         self.assertContains(response, "https://www.e-stat.go.jp/stat-search/files")
         self.assertContains(response, "国内個人預貯金シェア")
         self.assertContains(response, "JAバンク")
@@ -212,13 +220,15 @@ class JaFinancialStructureReportViewTests(SimpleTestCase):
         self.assertContains(response, "425.7兆円")
         self.assertContains(response, "248兆円")
         self.assertContains(response, "104兆円")
+        self.assertContains(response, "資金の出所")
+        self.assertContains(response, "各段階の運用資産")
         self.assertContains(response, "JAバンク系統とMUFGを2つの指標で比較")
         self.assertContains(
             response, "JAグループ全体の連結資産を示す比較ではありません"
         )
-        self.assertContains(response, "JA側では「預け金」")
+        self.assertContains(response, "預けた側で「預け金」")
         self.assertContains(
-            response, "この144兆円を、上のMUFG連結総資産425.7兆円と比べています"
+            response, "144兆円を、MUFG連結総資産425.7兆円と比較しています"
         )
         self.assertContains(response, "農林中金の総資産84.3兆円の一部")
         self.assertContains(response, "JA共済連はJAバンク系統の比較範囲外")

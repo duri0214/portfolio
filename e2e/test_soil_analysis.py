@@ -166,7 +166,7 @@ def check_soil_workflows(page, context, live_server, data):
 
 
 def check_ja_financial_method_references(page, live_server):
-    """資金比較タブの注記番号から対応する集計方法へ移動する。"""
+    """JAレポートの注記遷移、統計出典リンク、資金フローの表示を確認する。"""
     page.goto(live_server.url + "/soil_analysis/ja-financial-structure")
     references = page.locator("[data-ja-method-ref]")
     assert references.count() > 0
@@ -187,6 +187,26 @@ def check_ja_financial_method_references(page, live_server):
     expect(page.locator("#ja-method-tab")).to_have_attribute("aria-selected", "true")
     expect(page.locator("#ja-method-network")).to_be_focused()
     expect(page.locator("#ja-method-network")).to_be_in_viewport()
+    expect(page.locator("#ja-method-network")).to_contain_text("資金の出所")
+    expect(page.locator("#ja-method-network")).to_contain_text("加算しません")
+    expect(page.get_by_role("link", name="00500602")).to_have_attribute(
+        "href",
+        "https://www.e-stat.go.jp/stat-search/files?layout=datalist&toukei=00500602",
+    )
+    expect(page.get_by_role("link", name="000040431613")).to_have_attribute(
+        "href",
+        "https://www.e-stat.go.jp/stat-search/files?layout=datalist&stat_infid=000040431613&toukei=00500602&tstat=000001018065",
+    )
+
+    page.locator("#ja-funding-tab").click()
+    expect(page.locator(".ja-network-origin-note")).to_contain_text("組合員等の預貯金")
+    expect(page.locator(".ja-network-origin-note")).to_contain_text("JAに預け入れ")
+    expect(page.locator(".ja-network-stage-amount small")).to_have_text(
+        ["各段階の運用資産"] * 3
+    )
+    expect(page.locator(".ja-network-stage-amount b")).to_have_text(
+        ["106兆円", "62兆円", "80兆円"]
+    )
 
 
 def check_land_create_and_update(page, live_server, data):
@@ -293,8 +313,8 @@ def check_picture_land_association(page, live_server, data):
 def test_soil_analysis_pages(live_server, e2e_data, settings):
     """シナリオ:
     - 入力: 対象アプリの URL と圃場・利用者のテストデータ。
-    - 処理: 地図管理、定型コメント、圃場登録、写真・圃場の紐づけ、JAレポートの注記リンクを操作する。
-    - 期待値: 各画面が動作し、未選択エラー、表示座標・ルート目的地の一致、JAレポート内の注記遷移を確認する。
+    - 処理: 地図管理、定型コメント、圃場登録、写真・圃場の紐づけ、JAレポートの注記・統計IDリンクを操作する。
+    - 期待値: 各画面が動作し、未選択エラー、座標・ルート目的地の一致、JAレポートの注記遷移と資金フローの区別を確認する。
     """
     settings.ROKUNOHE_BASIC_AUTH_USERNAME = "e2e-user"
     settings.ROKUNOHE_BASIC_AUTH_PASSWORD = "e2e-password"
