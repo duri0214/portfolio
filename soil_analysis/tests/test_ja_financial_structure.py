@@ -347,6 +347,7 @@ class JaFinancialStructureReportViewTests(SimpleTestCase):
         )
         self.assertContains(response, "農林中金では預け金が負債側に計上されます")
         self.assertContains(response, "JA 106−57−13＝36兆円")
+        self.assertContains(response, "農林中金は系統内預け金の控除なしで80兆円")
         self.assertContains(response, "合計144兆円です")
         self.assertContains(response, "農林中金の総資産84.3兆円の一部")
         self.assertContains(response, "JA共済連はJAバンク系統の比較範囲外")

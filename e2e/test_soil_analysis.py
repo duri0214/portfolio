@@ -319,19 +319,46 @@ def check_ja_financial_method_references(page, live_server):
     assert network_panel.evaluate("panel => panel.scrollWidth - panel.clientWidth") == 0
     stage_calculations = page.locator(".ja-network-stage-calculation").all_inner_texts()
     assert ["".join(calculation.split()) for calculation in stage_calculations] == [
-        "運用資産106兆円−57兆円JA信連への預け金−13兆円農林中央金庫（直接）への預け金＝預け金等控除後36兆円",
-        "運用資産62兆円−34兆円農林中央金庫への預け金＝預け金等控除後28兆円",
-        "運用資産80兆円−0兆円次の系統段階への預け金＝預け金等控除後80兆円",
+        "運用資産106兆円JA信連への預け金−57兆円農林中央金庫（直接）への預け金−13兆円＝預け金等控除後36兆円",
+        "運用資産62兆円農林中央金庫への預け金−34兆円＝預け金等控除後28兆円",
+        "運用資産80兆円系統内預け金の控除なし＝預け金等控除後80兆円",
     ]
+    calculation_tops = page.locator(".ja-network-stage-calculation").evaluate_all(
+        "calculations => calculations.map(calculation => calculation.getBoundingClientRect().top)"
+    )
+    assert max(calculation_tops) - min(calculation_tops) < 1
+    result_rows = page.locator(".ja-network-stage-result").evaluate_all(
+        "rows => rows.map(row => row.getBoundingClientRect().top)"
+    )
+    assert max(result_rows) - min(result_rows) < 1
+    amount_alignment = page.locator(
+        ".ja-network-stage-calculation-row:not(.ja-network-stage-deduction-empty)"
+    ).evaluate_all(
+        "rows => rows.map(row => { const label = row.querySelector('span'); const amount = row.querySelector('strong'); const rowRect = row.getBoundingClientRect(); return {labelLeft: label.getBoundingClientRect().left, rowLeft: rowRect.left, amountRight: amount.getBoundingClientRect().right, rowRight: rowRect.right}; })"
+    )
+    assert all(
+        abs(row["labelLeft"] - row["rowLeft"]) < 1
+        and abs(row["amountRight"] - row["rowRight"]) < 1
+        for row in amount_alignment
+    )
     recipient_note = page.locator(".ja-network-recipient-note")
     expect(recipient_note).to_contain_text("13兆円（JAから直接）")
     expect(recipient_note).to_contain_text("34兆円（JA信連から）")
     expect(recipient_note).to_contain_text("47兆円")
     expect(recipient_note).to_contain_text("資産側の総額")
     expect(recipient_note).to_contain_text("足しません")
-    total_equation = page.locator(".ja-network-total-equation")
-    assert "".join(total_equation.inner_text().split()) == (
-        "JA36兆円+JA信連28兆円+農林中央金庫80兆円=144兆円"
+    total_equations = page.locator(".ja-network-total-equation").all_inner_texts()
+    assert ["".join(equation.split()) for equation in total_equations] == [
+        "106兆円+62兆円+80兆円=248兆円",
+        "36兆円+28兆円+80兆円=144兆円",
+    ]
+    total_row_alignment = page.locator(".ja-network-total-row").evaluate_all(
+        "rows => rows.map(row => { const label = row.querySelector(':scope > strong'); const equation = row.querySelector(':scope > .ja-network-total-equation'); const rowRect = row.getBoundingClientRect(); return {labelLeft: label.getBoundingClientRect().left, rowLeft: rowRect.left, equationRight: equation.getBoundingClientRect().right, rowRight: rowRect.right}; })"
+    )
+    assert all(
+        abs(row["labelLeft"] - row["rowLeft"]) < 1
+        and abs(row["equationRight"] - row["rowRight"]) < 1
+        for row in total_row_alignment
     )
     expect(page.locator(".ja-network-total > p")).to_contain_text(
         "検算：運用資産 248兆円 − 系統内預け金 104兆円 ＝ 144兆円"
@@ -339,11 +366,11 @@ def check_ja_financial_method_references(page, live_server):
     page.set_viewport_size({"width": 390, "height": 844})
     assert network_panel.evaluate("panel => panel.scrollWidth - panel.clientWidth") == 0
     expect(page.locator(".ja-network-stage-grid")).to_be_visible()
-    expect(page.locator(".ja-network-total-equation")).to_contain_text("144兆円")
+    expect(page.locator(".ja-network-total-equation").last).to_contain_text("144兆円")
     page.set_viewport_size({"width": 360, "height": 800})
     assert network_panel.evaluate("panel => panel.scrollWidth - panel.clientWidth") == 0
     expect(page.locator(".ja-network-recipient-note")).to_be_visible()
-    expect(page.locator(".ja-network-total-equation")).to_contain_text("144兆円")
+    expect(page.locator(".ja-network-total-equation").last).to_contain_text("144兆円")
     expect(
         page.locator(
             ".ja-network-stage-identity > span:not(.ja-network-stage-counterparty)"

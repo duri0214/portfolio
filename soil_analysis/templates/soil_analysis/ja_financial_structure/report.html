@@ -658,24 +658,27 @@
                                         <span>運用資産</span>
                                         <strong>{{ stage.operating_assets_trillion_yen|floatformat:0 }}兆円</strong>
                                     </div>
-                                    {% if stage.outgoing_transfers %}
-                                        {% for transfer in stage.outgoing_transfers %}
+                                    <div class="ja-network-stage-deductions">
+                                        {% if stage.outgoing_transfers %}
+                                            {% for transfer in stage.outgoing_transfers %}
+                                                <div class="ja-network-stage-calculation-row ja-network-stage-deduction">
+                                                    <span>{{ transfer.to }}への預け金</span>
+                                                    <strong>−{{ transfer.amount_trillion_yen|floatformat:0 }}兆円</strong>
+                                                </div>
+                                            {% endfor %}
+                                            {% if stage.outgoing_transfers|length < 2 %}
+                                                <div class="ja-network-stage-calculation-row ja-network-stage-deduction ja-network-stage-deduction-empty" aria-hidden="true"></div>
+                                            {% endif %}
+                                        {% else %}
                                             <div class="ja-network-stage-calculation-row ja-network-stage-deduction">
-                                                <span aria-hidden="true">−</span>
-                                                <strong>{{ transfer.amount_trillion_yen|floatformat:0 }}兆円</strong>
-                                                <small>{{ transfer.to }}への預け金</small>
+                                                <span>系統内預け金の控除</span>
+                                                <strong>なし</strong>
                                             </div>
-                                        {% endfor %}
-                                    {% else %}
-                                        <div class="ja-network-stage-calculation-row ja-network-stage-deduction">
-                                            <span aria-hidden="true">−</span>
-                                            <strong>0兆円</strong>
-                                            <small>次の系統段階への預け金</small>
-                                        </div>
-                                    {% endif %}
+                                            <div class="ja-network-stage-calculation-row ja-network-stage-deduction ja-network-stage-deduction-empty" aria-hidden="true"></div>
+                                        {% endif %}
+                                    </div>
                                     <div class="ja-network-stage-calculation-row ja-network-stage-result">
-                                        <span aria-hidden="true">＝</span>
-                                        <span class="ja-network-result-label">預け金等控除後</span>
+                                        <span>＝ 預け金等控除後</span>
                                         <strong>{{ stage.assets_after_internal_deposits_trillion_yen|floatformat:0 }}兆円</strong>
                                     </div>
                                 </div>
@@ -693,16 +696,30 @@
                     </aside>
                     <div class="ja-network-total" aria-label="各組織の預け金等控除後の合計">
                         <div class="ja-network-total-heading">
-                            <span>重複を除いたJAバンク系統の総資産</span>
-                            <small>控除後の各組織を合算</small>
+                            <span>組織ごとの金額を横に合算して検算</span>
+                            <small>式は左から JA・JA信連・農林中央金庫の順</small>
                         </div>
-                        <div class="ja-network-total-equation">
-                            {% for stage in report.fund_structure.network_flow.stages %}
-                                <span>{{ stage.label }} {{ stage.assets_after_internal_deposits_trillion_yen|floatformat:0 }}兆円</span>
-                                {% if not forloop.last %}<b aria-hidden="true">+</b>{% endif %}
-                            {% endfor %}
-                            <b aria-hidden="true">=</b>
-                            <strong>{{ report.fund_structure.network_flow.assets_after_internal_deposits_trillion_yen|floatformat:0 }}兆円</strong>
+                        <div class="ja-network-total-row">
+                            <strong>運用資産の合計（預け金を含む）</strong>
+                            <div class="ja-network-total-equation">
+                                {% for stage in report.fund_structure.network_flow.stages %}
+                                    <span>{{ stage.operating_assets_trillion_yen|floatformat:0 }}兆円</span>
+                                    {% if not forloop.last %}<b aria-hidden="true">+</b>{% endif %}
+                                {% endfor %}
+                                <b aria-hidden="true">=</b>
+                                <strong>{{ report.fund_structure.network_flow.gross_operating_assets_trillion_yen|floatformat:0 }}兆円</strong>
+                            </div>
+                        </div>
+                        <div class="ja-network-total-row ja-network-total-row-result">
+                            <strong>預け金等控除後（比較に使用）</strong>
+                            <div class="ja-network-total-equation">
+                                {% for stage in report.fund_structure.network_flow.stages %}
+                                    <span>{{ stage.assets_after_internal_deposits_trillion_yen|floatformat:0 }}兆円</span>
+                                    {% if not forloop.last %}<b aria-hidden="true">+</b>{% endif %}
+                                {% endfor %}
+                                <b aria-hidden="true">=</b>
+                                <strong>{{ report.fund_structure.network_flow.assets_after_internal_deposits_trillion_yen|floatformat:0 }}兆円</strong>
+                            </div>
                         </div>
                         <p>検算：運用資産 {{ report.fund_structure.network_flow.gross_operating_assets_trillion_yen|floatformat:0 }}兆円 − 系統内預け金 {{ report.fund_structure.network_flow.internal_deposits_trillion_yen|floatformat:0 }}兆円 ＝ {{ report.fund_structure.network_flow.combined_assets_trillion_yen|floatformat:0 }}兆円</p>
                     </div>
@@ -804,7 +821,7 @@
                                 <li id="ja-method-history" tabindex="-1"><strong><span class="ja-method-number">*5</span>損益の年度比較</strong><span>全国合計の部門別事業利益を2014・2023・2024年度で比較します。2014・2024年度は千円単位、2023年度は公表資料の億円単位（整数）です。1組合あたりは各年度の組合数で全国合計を割った単純平均で、物価変動は調整していません。</span></li>
                                 <li id="ja-method-deposit-share" tabindex="-1"><strong><span class="ja-method-number">*6</span>個人預貯金のシェア</strong><span>2026年3月末の個人預貯金合計1,018兆円に対する各金融機関の残高シェアです。JAバンク・国内銀行・信用金庫は個人預貯金、ゆうちょ銀行は全貯金額で、利用者数や取引の深さを表す指標ではありません。</span></li>
                                 <li id="ja-method-assets" tabindex="-1"><strong><span class="ja-method-number">*7</span>資産規模の比較</strong><span>JA側はJA・JA信連・農林中金の系統内預け金等を除いたJAバンク系統総資産144兆円、MUFG側は連結総資産425.7兆円です。JAグループ全体の資産比較ではありません。</span></li>
-                                <li id="ja-method-network" tabindex="-1"><strong><span class="ja-method-number">*8</span>系統内預け金の控除</strong><span>JA貯金残高106兆円は組合員・地域利用者などから預かった貯金で、3段階の運用資産とは別指標のため加算しません。JA・JA信連の資産には次の段階への預け金が含まれ、受け取った農林中金では預け金が負債側に計上されます。13兆円（JAから直接）＋34兆円（JA信連から）の47兆円は農林中金の資産80兆円に加算しません。各組織で外向け預け金を控除すると、JA 106−57−13＝36兆円、JA信連 62−34＝28兆円、農林中金 80−0＝80兆円となり、合計144兆円です。検算は248兆円−104兆円＝144兆円です。</span></li>
+                                <li id="ja-method-network" tabindex="-1"><strong><span class="ja-method-number">*8</span>系統内預け金の控除</strong><span>JA貯金残高106兆円は組合員・地域利用者などから預かった貯金で、3段階の運用資産とは別指標のため加算しません。JA・JA信連の資産には次の段階への預け金が含まれ、受け取った農林中金では預け金が負債側に計上されます。13兆円（JAから直接）＋34兆円（JA信連から）の47兆円は農林中金の資産80兆円に加算しません。各組織で外向け預け金を控除すると、JA 106−57−13＝36兆円、JA信連 62−34＝28兆円、農林中金は系統内預け金の控除なしで80兆円となり、合計144兆円です。検算は248兆円−104兆円＝144兆円です。</span></li>
                                 <li id="ja-method-investment-assets" tabindex="-1"><strong><span class="ja-method-number">*9</span>別の運用資産指標</strong><span>農林中金の市場運用資産43.5兆円はJAバンク系統総資産の内数です。JA共済連の運用資産57.1兆円はJAバンク系統外で、総資産とも定義が異なるため、どちらもMUFG総資産との比較や合算には使いません。</span></li>
                                 <li><strong>経済事業（農業関連事業＋生活その他事業）</strong><span>統計表で別区分の農業関連事業と生活その他事業を合算します。営農指導事業は独立して表示します。</span></li>
                                 <li><strong>データ更新</strong><span>公表資料から作成した JSON スナップショットをアプリ内に保存しています。表示時に統計APIや金融機関のサイトへ自動接続せず、更新時は新しい公表資料を確認して該当するスナップショットを差し替えます。</span></li>
