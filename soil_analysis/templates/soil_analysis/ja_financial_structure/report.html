@@ -50,19 +50,6 @@
             </div>
         </aside>
 
-        <section class="ja-finance-terms mb-4" aria-label="信用事業と共済事業の説明">
-            <article class="ja-finance-term">
-                <h2><span>信用事業</span><strong>一般の銀行業務</strong></h2>
-                <p>JAが行う貯金・融資・為替などの金融サービスです。JAバンクはJA・信連・農林中金からなる系統金融ですが、このレポートの損益は統計表に載る総合農協（JA）の分を示します。</p>
-                <a href="https://www.jabank.org/about/sikumi/" target="_blank" rel="noopener noreferrer">JAバンクの仕組み <i class="fas fa-external-link-alt"></i></a>
-            </article>
-            <article class="ja-finance-term">
-                <h2><span>共済事業</span><strong>保険に相当する保障</strong></h2>
-                <p>JA共済の「ひと・いえ・くるま」などの保障です。生命保険・損害保険に相当する保障を提供しますが、加入者が掛金を出し合う相互扶助の仕組みに基づきます。</p>
-                <a href="https://www.ja-kyosai.or.jp/enjoy/find/about_kyosai/" target="_blank" rel="noopener noreferrer">「共済」って何ですか？ <i class="fas fa-external-link-alt"></i></a>
-            </article>
-        </section>
-
         <section class="ja-kpi-grid mb-4" aria-label="収支構造の要点">
             <article class="ja-kpi-card">
                 <span class="ja-kpi-label">総合農協全体の経常利益（統計表記載値）<a class="ja-method-ref" href="#ja-method-ordinary" data-ja-method-ref aria-label="経常利益の集計方法へ">*1</a></span>
@@ -291,6 +278,13 @@
                             {% endfor %}
                             {% for row in report.profit_waterfall.rows %}
                                 <text x="12" y="{{ row.bar_y|add:'13' }}" class="ja-chart-row-label">{{ row.label }}</text>
+                                {% if row.key == 'credit' or row.key == 'mutual_aid' %}
+                                    <g aria-label="{{ row.label }}：{% if row.key == 'credit' %}銀行に相当{% else %}保険に相当{% endif %}">
+                                        <title>{% if row.key == 'credit' %}貯金・融資など銀行に相当する金融サービス{% else %}共済の仕組みに基づく、保険に相当する保障{% endif %}</title>
+                                        <rect x="82" y="{{ row.bar_y|add:'-1' }}" width="46" height="18" rx="9" class="ja-chart-term-badge" />
+                                        <text x="105" y="{{ row.bar_y|add:'12' }}" text-anchor="middle" class="ja-chart-term-badge-label">{% if row.key == 'credit' %}銀行{% else %}保険{% endif %}</text>
+                                    </g>
+                                {% endif %}
                                 <rect x="{{ row.gross_x }}" y="{{ row.bar_y }}" width="{{ row.gross_width }}" height="16" class="{% if row.gross_is_loss %}ja-waterfall-gross-loss{% else %}ja-waterfall-gross{% endif %}" rx="3" />
                                 <rect x="{{ row.expense_x }}" y="{{ row.bar_y }}" width="{{ row.expense_width }}" height="16" class="ja-waterfall-expense" rx="3" />
                                 <circle cx="{{ row.profit_x }}" cy="{{ row.bar_y|add:'8' }}" r="6" class="{% if row.is_loss %}ja-waterfall-profit-loss{% else %}ja-waterfall-profit{% endif %}" />
@@ -318,7 +312,7 @@
                             <tbody>
                                 {% for department in report.department_rows %}
                                     <tr>
-                                        <th scope="row">{{ department.label }}</th>
+                                        <th scope="row"><span class="ja-department-label">{{ department.label }}{% if department.key == 'credit' %}<span class="ja-department-term-badge" title="貯金・融資など銀行に相当する金融サービス">銀行</span>{% elif department.key == 'mutual_aid' %}<span class="ja-department-term-badge" title="共済の仕組みに基づく、保険に相当する保障">保険</span>{% endif %}</span></th>
                                         <td class="text-end">{{ department.business_revenue_oku|floatformat:1|intcomma }}</td>
                                         <td class="text-end">{{ department.business_expense_oku|floatformat:1|intcomma }}</td>
                                         <td class="text-end">{{ department.business_gross_profit_oku|floatformat:1|intcomma }}</td>
@@ -374,7 +368,7 @@
                             <tbody>
                                 {% for department in report.department_rows %}
                                     <tr>
-                                        <th scope="row">{{ department.label }}</th>
+                                        <th scope="row"><span class="ja-department-label">{{ department.label }}{% if department.key == 'credit' %}<span class="ja-department-term-badge" title="貯金・融資など銀行に相当する金融サービス">銀行</span>{% elif department.key == 'mutual_aid' %}<span class="ja-department-term-badge" title="共済の仕組みに基づく、保険に相当する保障">保険</span>{% endif %}</span></th>
                                         <td class="text-end {% if department.is_reported_loss %}ja-amount-negative{% else %}ja-amount-positive{% endif %}">{{ department.reported_business_profit_oku|floatformat:1|intcomma }}</td>
                                         <td class="text-end">{{ department.business_outside_income_oku|floatformat:1|intcomma }}</td>
                                         <td class="text-end">{{ department.business_outside_expense_oku|floatformat:1|intcomma }}</td>
@@ -437,6 +431,13 @@
                             {% endfor %}
                             {% for row in report.profit_history.chart_rows %}
                                 <text x="12" y="{{ row.label_y }}" class="ja-chart-row-label{% if row.is_total %} ja-chart-row-label-total{% endif %}">{{ row.label }}</text>
+                                {% if row.key == 'credit' or row.key == 'mutual_aid' %}
+                                    <g aria-label="{{ row.label }}：{% if row.key == 'credit' %}銀行に相当{% else %}保険に相当{% endif %}">
+                                        <title>{% if row.key == 'credit' %}貯金・融資など銀行に相当する金融サービス{% else %}共済の仕組みに基づく、保険に相当する保障{% endif %}</title>
+                                        <rect x="82" y="{{ row.label_y|add:'-13' }}" width="46" height="18" rx="9" class="ja-chart-term-badge" />
+                                        <text x="105" y="{{ row.label_y }}" text-anchor="middle" class="ja-chart-term-badge-label">{% if row.key == 'credit' %}銀行{% else %}保険{% endif %}</text>
+                                    </g>
+                                {% endif %}
                                 {% for value in row.values %}
                                     <rect x="{{ value.bar_x }}" y="{{ value.bar_y }}" width="{{ value.bar_width }}" height="9" class="ja-history-bar ja-history-bar-{{ value.year }}{% if value.is_loss %} ja-history-bar-loss{% endif %}" rx="2" />
                                     <text x="{{ value.label_x }}" y="{{ value.bar_y|add:'8' }}" text-anchor="{{ value.label_anchor }}" class="ja-history-value{% if value.is_loss %} ja-history-value-loss{% endif %}">
@@ -457,7 +458,7 @@
                             <tbody>
                                 {% for row in report.profit_history.table_rows %}
                                     <tr{% if row.is_total %} class="ja-total-row"{% endif %}>
-                                        <th scope="row">{{ row.label }}</th>
+                                        <th scope="row"><span class="ja-department-label">{{ row.label }}{% if row.key == 'credit' %}<span class="ja-department-term-badge" title="貯金・融資など銀行に相当する金融サービス">銀行</span>{% elif row.key == 'mutual_aid' %}<span class="ja-department-term-badge" title="共済の仕組みに基づく、保険に相当する保障">保険</span>{% endif %}</span></th>
                                         {% for value in row.values %}
                                             <td class="text-end {% if value.is_loss %}ja-amount-negative{% else %}ja-amount-positive{% endif %}">
                                                 {% if value.display_precision == 0 %}{{ value.value_oku|floatformat:0|intcomma }}{% else %}{{ value.value_oku|floatformat:1|intcomma }}{% endif %}
@@ -498,7 +499,7 @@
                     <i class="fas fa-info-circle"></i>
                     <div>
                         <strong>ここで比べるのは、JAバンク系統とMUFGです。</strong>
-                        <span>JA側はJA・JA信農連・農林中金からなるJAバンク系統で、JA共済連などは含みません。個人預貯金シェアではSMBC・みずほも参考表示し、総資産はメガバンクの代表例としてMUFGと比べます。JAグループ全体の連結資産を示す比較ではありません。</span>
+                        <span>JA側はJA・JA信連・農林中金からなるJAバンク系統で、JA共済連などは含みません。個人預貯金シェアではSMBC・みずほも参考表示し、総資産はメガバンクの代表例としてMUFGと比べます。JAグループ全体の連結資産を示す比較ではありません。</span>
                     </div>
                 </aside>
 
@@ -561,7 +562,7 @@
                             </ol>
                             <aside class="ja-insight-note ja-fund-insight">
                                 <strong>JAバンク系統の総資産はMUFG連結総資産の約{{ report.fund_structure.asset_scale_comparison.ja_share_of_mufg_percent|floatformat:1 }}%です。</strong>
-                                <span>JA側はJA・JA信農連・農林中金の間で移した資金を調整した系統合算値、MUFG側は連結総資産です。どちらも組織全体の総資産規模を比べています。</span>
+                                <span>JA側はJA・JA信連・農林中金の間で移した資金を調整した系統合算値、MUFG側は連結総資産です。どちらも組織全体の総資産規模を比べています。</span>
                             </aside>
                             <div class="ja-source-links ja-fund-source-links">
                                 {% for institution in report.fund_structure.asset_scale_comparison.comparison_rows %}
@@ -586,13 +587,13 @@
                         <span aria-hidden="true">→</span>
                         <span>JAに預け入れ</span>
                     </div>
-                    <ol class="ja-network-flowchart" aria-label="JA、JA信農連、農林中央金庫の各段階の総資産と預け入れ">
+                    <ol class="ja-network-flowchart" aria-label="JA、都道府県段階のJA信連、農林中央金庫の資金の流れ">
                         {% for stage in report.fund_structure.network_flow.stages %}
                             <li class="ja-network-flow-step">
                                 <article class="ja-network-stage{% if stage.key == 'ja' %} ja-network-stage-ja{% endif %}">
                                     <div class="ja-network-stage-identity">
                                         <span>{{ stage.stage }} / STEP {{ forloop.counter }}</span>
-                                        <strong>{{ stage.label }}</strong>
+                                        <strong>{{ stage.display_label|default:stage.label }}</strong>
                                     </div>
                                     <div class="ja-network-stage-amount">
                                         <small>各段階の運用資産</small>
@@ -628,6 +629,7 @@
                     <p class="ja-network-explanation">入口の106兆円は組合員等からJAへ預けられた資金で、下の段階別運用資産とは別の指標です。3段階の運用資産を合計すると248兆円です。JAが系統内に預けた資金は、預けた側で「預け金」、受け取った側で運用資産として現れます。重複を除くため、248兆円から系統内預け金104兆円を差し引いた144兆円を、MUFG連結総資産425.7兆円と比較しています。</p>
                     <div class="ja-source-links ja-fund-source-links">
                         <a href="{{ report.fund_structure.network_flow.source_url }}" target="_blank" rel="noopener noreferrer">農林中央金庫 JAバンク事業基盤資料 <i class="fas fa-external-link-alt"></i></a>
+                        <a href="{{ report.fund_structure.network_flow.organization_source_url }}" target="_blank" rel="noopener noreferrer">JA信連の役割・組織数（農林中央金庫） <i class="fas fa-external-link-alt"></i></a>
                     </div>
                 </article>
 
@@ -708,12 +710,19 @@
                             </div>
                             <ul class="ja-method-list">
                                 <li id="ja-method-ordinary" tabindex="-1"><strong><span class="ja-method-number">*1</span>経常利益の検算</strong><span>事業利益⑧＋事業外収益⑨−事業外費用⑪で検算し、統計表記載の経常利益⑬と照合します。経常利益はEBITDAではありません。</span></li>
-                                <li id="ja-method-financial" tabindex="-1"><strong><span class="ja-method-number">*2</span>金融部門（信用事業＋共済事業）</strong><span>信用事業はJAの貯金・融資・為替などの銀行業務、共済事業は保険に相当する保障を扱う相互扶助の事業です。本レポートでは統計表のJA分を集計します。JAバンク系統比較では信連・農林中金も含むため、範囲を区別します。</span></li>
+                                <li id="ja-method-financial" tabindex="-1">
+                                    <strong><span class="ja-method-number">*2</span>金融部門（信用事業＋共済事業）</strong>
+                                    <span>
+                                        信用事業はJAの貯金・融資・為替などの銀行業務、共済事業は保険に相当する保障を扱う相互扶助の事業です。本レポートでは統計表のJA分を集計します。JAバンク系統比較では信連・農林中金も含むため、範囲を区別します。
+                                        <a href="https://www.jabank.org/about/sikumi/" target="_blank" rel="noopener noreferrer">JAバンクの仕組み</a> /
+                                        <a href="https://www.ja-kyosai.or.jp/enjoy/find/about_kyosai/" target="_blank" rel="noopener noreferrer">JA共済の仕組み</a>
+                                    </span>
+                                </li>
                                 <li id="ja-method-financial-share" tabindex="-1"><strong><span class="ja-method-number">*3</span>事業総利益に占める金融部門（信用事業＋共済事業）の割合</strong><span>金融部門の事業総利益が総合農協全体の事業総利益に占める割合です。事業利益や最終利益の構成比とは異なります。</span></li>
                                 <li id="ja-method-business" tabindex="-1"><strong><span class="ja-method-number">*4</span>事業利益の検算</strong><span>事業総利益 − 事業管理費で検算し、統計表記載値と照合します。表の＝は億円小数1桁での一致を示し、赤字の値は検算値・統計表記載値とも赤字色で表示します。</span></li>
                                 <li id="ja-method-history" tabindex="-1"><strong><span class="ja-method-number">*5</span>損益の年度比較</strong><span>全国合計の部門別事業利益を2014・2023・2024年度で比較します。2014・2024年度は千円単位、2023年度は公表資料の億円単位（整数）です。1組合あたりは各年度の組合数で全国合計を割った単純平均で、物価変動は調整していません。</span></li>
                                 <li id="ja-method-deposit-share" tabindex="-1"><strong><span class="ja-method-number">*6</span>個人預貯金のシェア</strong><span>2026年3月末の個人預貯金合計1,018兆円に対する各金融機関の残高シェアです。JAバンク・国内銀行・信用金庫は個人預貯金、ゆうちょ銀行は全貯金額で、利用者数や取引の深さを表す指標ではありません。</span></li>
-                                <li id="ja-method-assets" tabindex="-1"><strong><span class="ja-method-number">*7</span>資産規模の比較</strong><span>JA側はJA・JA信農連・農林中金の系統内預け金等を除いたJAバンク系統総資産144兆円、MUFG側は連結総資産425.7兆円です。JAグループ全体の資産比較ではありません。</span></li>
+                                <li id="ja-method-assets" tabindex="-1"><strong><span class="ja-method-number">*7</span>資産規模の比較</strong><span>JA側はJA・JA信連・農林中金の系統内預け金等を除いたJAバンク系統総資産144兆円、MUFG側は連結総資産425.7兆円です。JAグループ全体の資産比較ではありません。</span></li>
                                 <li id="ja-method-network" tabindex="-1"><strong><span class="ja-method-number">*8</span>系統内の資金移動</strong><span>組合員等の預貯金106兆円は資金の出所で、3段階の運用資産に加算しません。預けた側では預け金、受け取った側では運用資産として同じ資金が現れます。運用資産の合計248兆円から系統内預け金104兆円を除いた144兆円を、MUFG連結総資産425.7兆円との比較に使います。</span></li>
                                 <li id="ja-method-investment-assets" tabindex="-1"><strong><span class="ja-method-number">*9</span>別の運用資産指標</strong><span>農林中金の市場運用資産43.5兆円はJAバンク系統総資産の内数です。JA共済連の運用資産57.1兆円はJAバンク系統外で、総資産とも定義が異なるため、どちらもMUFG総資産との比較や合算には使いません。</span></li>
                                 <li><strong>経済事業（農業関連事業＋生活その他事業）</strong><span>統計表で別区分の農業関連事業と生活その他事業を合算します。営農指導事業は独立して表示します。</span></li>

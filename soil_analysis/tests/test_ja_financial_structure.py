@@ -159,6 +159,14 @@ class JaFinancialStructureServiceTests(SimpleTestCase):
             stage_rows["shinren"]["outgoing_transfers"][0]["amount_trillion_yen"],
             Decimal("34"),
         )
+        self.assertEqual(
+            stage_rows["shinren"]["display_label"],
+            "JA信連（31組織の合算）",
+        )
+        self.assertEqual(
+            network["organization_source_url"],
+            "https://www.nochubank.or.jp/about/features/",
+        )
 
         investments = fund_structure["investment_assets"]
         investment_rows = {row["key"]: row for row in investments["sources"]}
@@ -194,9 +202,15 @@ class JaFinancialStructureReportViewTests(SimpleTestCase):
         self.assertContains(response, "事業外費用⑪")
         self.assertContains(response, "経常利益⑬")
         self.assertContains(response, "EBITDAではありません")
-        self.assertContains(response, "一般の銀行業務")
-        self.assertContains(response, "保険に相当する保障")
-        self.assertContains(response, "加入者が掛金を出し合う相互扶助")
+        self.assertNotContains(response, "ja-finance-terms")
+        self.assertContains(response, 'aria-label="信用事業：銀行に相当"')
+        self.assertContains(response, 'aria-label="共済事業：保険に相当"')
+        self.assertContains(
+            response, 'title="貯金・融資など銀行に相当する金融サービス"'
+        )
+        self.assertContains(
+            response, 'title="共済の仕組みに基づく、保険に相当する保障"'
+        )
         self.assertContains(response, "信連・農林中金")
         self.assertContains(response, "https://www.jabank.org/about/sikumi/")
         self.assertContains(
@@ -222,6 +236,7 @@ class JaFinancialStructureReportViewTests(SimpleTestCase):
         self.assertContains(response, "104兆円")
         self.assertContains(response, "資金の出所")
         self.assertContains(response, "各段階の運用資産")
+        self.assertContains(response, "https://www.nochubank.or.jp/about/features/")
         self.assertContains(response, "JAバンク系統とMUFGを2つの指標で比較")
         self.assertContains(
             response, "JAグループ全体の連結資産を示す比較ではありません"

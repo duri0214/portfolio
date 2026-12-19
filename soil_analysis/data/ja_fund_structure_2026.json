@@ -27,7 +27,7 @@
   },
   "asset_scale_comparison": {
     "period": "2026年9月末",
-    "source_note": "JA側はJA・JA信農連・農林中金の系統内預け金等を除いた系統合算総資産、MUFG側は連結総資産です。比較範囲はJAグループ全体ではなくJAバンク系統です。",
+    "source_note": "JA側はJA・JA信連・農林中金の系統内預け金等を除いた系統合算総資産、MUFG側は連結総資産です。比較範囲はJAグループ全体ではなくJAバンク系統です。",
     "institutions": [
       {
         "key": "ja_bank",
@@ -48,15 +48,16 @@
     "member_deposits_trillion_yen": "106",
     "stages": [
       {"key": "ja", "label": "JA", "stage": "市町村段階", "operating_assets_trillion_yen": "106"},
-      {"key": "shinren", "label": "JA信農連", "stage": "都道府県段階", "operating_assets_trillion_yen": "62"},
+      {"key": "shinren", "label": "JA信連", "display_label": "JA信連（31組織の合算）", "stage": "都道府県段階", "operating_assets_trillion_yen": "62"},
       {"key": "norinchukin", "label": "農林中央金庫", "stage": "全国段階", "operating_assets_trillion_yen": "80"}
     ],
     "transfers": [
-      {"from": "JA", "to": "JA信農連", "amount_trillion_yen": "57"},
+      {"from": "JA", "to": "JA信連", "amount_trillion_yen": "57"},
       {"from": "JA", "to": "農林中央金庫（直接）", "amount_trillion_yen": "13"},
-      {"from": "JA信農連", "to": "農林中央金庫", "amount_trillion_yen": "34"}
+      {"from": "JA信連", "to": "農林中央金庫", "amount_trillion_yen": "34"}
     ],
     "combined_assets_trillion_yen": "144",
+    "organization_source_url": "https://www.nochubank.or.jp/about/features/",
     "source_url": "https://www.nochubank.or.jp/news/news-release/uploads/2026/20261119_2026%E5%B9%B4%E5%BA%A6%E5%8D%8A%E6%9C%9F%E6%B1%BA%E7%AE%97%E6%A6%82%E8%A6%81%E8%AA%AC%E6%98%8E%E8%B3%87%E6%96%99.pdf#page=27"
   },
   "investment_assets": {

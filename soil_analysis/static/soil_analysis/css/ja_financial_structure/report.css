@@ -58,14 +58,8 @@
 .ja-scope-note span,
 .ja-result-note span { color: #705d36; font-size: .9rem; line-height: 1.55; }
 
-.ja-finance-terms { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.ja-finance-term { display: grid; align-content: start; gap: 7px; padding: 15px 17px; border: 1px solid var(--ja-border); border-top: 3px solid #9e5b43; border-radius: 12px; background: #fff; }
-.ja-finance-term h2 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; margin: 0; color: var(--ja-ink); font-size: .9rem; }
-.ja-finance-term h2 span { color: #8b5a42; font-weight: 800; }
-.ja-finance-term h2 strong { font-size: .95rem; }
-.ja-finance-term p { margin: 0; color: var(--ja-muted); font-size: .8rem; line-height: 1.55; }
-.ja-finance-term a { width: fit-content; color: #80513d; font-size: .76rem; font-weight: 700; text-decoration: none; }
-.ja-finance-term a:hover { text-decoration: underline; }
+.ja-department-label { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+.ja-department-term-badge { display: inline-flex; align-items: center; justify-content: center; padding: 2px 8px; border: 1px solid #dfc4ae; border-radius: 999px; background: #fbf1e8; color: #80513d; font-size: .7rem; font-weight: 750; line-height: 1.3; }
 
 .ja-kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
 .ja-kpi-card { display: grid; min-height: 138px; align-content: start; gap: 6px; padding: 18px 20px; border: 1px solid var(--ja-border); border-top: 4px solid #987057; border-radius: 13px; background: #fff; box-shadow: 0 4px 14px #3d2a2b0a; }
@@ -139,6 +133,8 @@
 .ja-chart-axis-label { fill: #786b65; font-size: 12px; }
 .ja-chart-row-label { fill: #554743; font-size: 13px; font-weight: 650; }
 .ja-chart-row-label-total { fill: #704838; font-weight: 800; }
+.ja-chart-term-badge { fill: #fbf1e8; stroke: #dfc4ae; stroke-width: 1; }
+.ja-chart-term-badge-label { fill: #80513d; font-size: 10px; font-weight: 750; }
 .ja-waterfall-gross { fill: #c88452; }
 .ja-waterfall-gross-loss { fill: #b75a4e; }
 .ja-waterfall-expense { fill: #bdaca0; }
@@ -291,7 +287,6 @@
 
 @media (max-width: 575px) {
     .ja-kpi-grid,
-    .ja-finance-terms,
     .ja-source-panel { grid-template-columns: 1fr; }
     .ja-kpi-card { min-height: 112px; }
     .ja-report-tabs { grid-template-columns: 1fr; }

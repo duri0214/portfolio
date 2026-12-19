@@ -137,6 +137,7 @@ class JaFinancialStructureService:
             )
             chart_rows.append(
                 {
+                    "key": row["key"],
                     "label": row["label"],
                     "gross_x": min(gross_x, zero_x),
                     "gross_width": abs(gross_x - zero_x),
@@ -264,6 +265,7 @@ class JaFinancialStructureService:
                 )
             table_rows.append(
                 {
+                    "key": key,
                     "label": label,
                     "is_total": key == "total",
                     "values": values,
@@ -271,6 +273,7 @@ class JaFinancialStructureService:
             )
             chart_rows.append(
                 {
+                    "key": key,
                     "label": label,
                     "is_total": key == "total",
                     "label_y": 79 + row_index * 59,

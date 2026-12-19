@@ -168,6 +168,21 @@ def check_soil_workflows(page, context, live_server, data):
 def check_ja_financial_method_references(page, live_server):
     """JAレポートの注記遷移、統計出典リンク、資金フローの表示を確認する。"""
     page.goto(live_server.url + "/soil_analysis/ja-financial-structure")
+    expect(page.locator(".ja-finance-terms")).to_have_count(0)
+    page.locator("#ja-departments-tab").click()
+    expect(page.locator(".ja-waterfall-chart .ja-chart-term-badge-label")).to_have_text(
+        ["銀行", "保険"]
+    )
+    expect(page.locator(".ja-department-table .ja-department-term-badge")).to_have_text(
+        ["銀行", "保険"]
+    )
+    expect(page.locator(".ja-history-chart .ja-chart-term-badge-label")).to_have_text(
+        ["銀行", "保険"]
+    )
+    expect(page.locator(".ja-history-table .ja-department-term-badge")).to_have_text(
+        ["銀行", "保険"]
+    )
+
     references = page.locator("[data-ja-method-ref]")
     assert references.count() > 0
     for index in range(references.count()):
@@ -208,6 +223,9 @@ def check_ja_financial_method_references(page, live_server):
     expect(network_reference).to_be_in_viewport()
 
     page.locator("#ja-method-tab").click()
+    expect(page.locator("#ja-method-financial a")).to_have_text(
+        ["JAバンクの仕組み", "JA共済の仕組み"]
+    )
     expect(page.get_by_role("link", name="00500602")).to_have_attribute(
         "href",
         "https://www.e-stat.go.jp/stat-search/files?layout=datalist&toukei=00500602",
@@ -226,6 +244,12 @@ def check_ja_financial_method_references(page, live_server):
     expect(page.locator(".ja-network-stage-amount b")).to_have_text(
         ["106兆円", "62兆円", "80兆円"]
     )
+    expect(page.locator(".ja-network-stage-identity strong")).to_have_text(
+        ["JA", "JA信連（31組織の合算）", "農林中央金庫"]
+    )
+    expect(
+        page.get_by_role("link", name="JA信連の役割・組織数（農林中央金庫）")
+    ).to_have_attribute("href", "https://www.nochubank.or.jp/about/features/")
 
 
 def check_land_create_and_update(page, live_server, data):
