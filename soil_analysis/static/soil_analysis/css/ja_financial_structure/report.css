@@ -99,6 +99,53 @@
 .ja-agriculture-explanation { margin-top: 18px; }
 .ja-agriculture-context-note { margin: 15px 0 0; color: var(--ja-muted); font-size: .84rem; line-height: 1.6; }
 
+.ja-chart-legend,
+.ja-history-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin: -3px 0 14px; color: var(--ja-muted); font-size: .78rem; }
+.ja-chart-legend > span,
+.ja-history-legend > span { display: inline-flex; align-items: center; gap: 7px; }
+.ja-legend-swatch,
+.ja-history-swatch { display: inline-block; width: 16px; height: 9px; border-radius: 3px; }
+.ja-legend-gross { background: #c88452; }
+.ja-legend-expense { background: #bdaca0; }
+.ja-legend-dot { display: inline-block; width: 11px; height: 11px; border: 2px solid #fff; border-radius: 50%; background: #8c5c37; box-shadow: 0 0 0 1px #8c5c37; }
+.ja-chart-scroll { overflow-x: auto; padding-bottom: 4px; }
+.ja-waterfall-chart,
+.ja-history-chart { display: block; width: 100%; min-width: 820px; height: auto; overflow: visible; font-family: inherit; }
+.ja-chart-grid-line { stroke: #eaded5; stroke-width: 1; }
+.ja-chart-zero-line { stroke: #8c7669; stroke-width: 1.6; }
+.ja-chart-axis-label { fill: #786b65; font-size: 12px; }
+.ja-chart-row-label { fill: #554743; font-size: 13px; font-weight: 650; }
+.ja-chart-row-label-total { fill: #704838; font-weight: 800; }
+.ja-waterfall-gross { fill: #c88452; }
+.ja-waterfall-gross-loss { fill: #b75a4e; }
+.ja-waterfall-expense { fill: #bdaca0; }
+.ja-waterfall-profit { fill: #8c5c37; stroke: #fff; stroke-width: 2; }
+.ja-waterfall-profit-loss { fill: #b74740; stroke: #fff; stroke-width: 2; }
+.ja-reconcile-header { width: 62px; }
+.ja-reconcile-sign { width: 62px; padding-right: 5px !important; padding-left: 5px !important; }
+.ja-reconcile-sign span { color: #9a6a3d; font-size: 1.05rem; font-weight: 800; }
+.ja-history-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 19px; }
+.ja-history-summary > div { display: grid; gap: 4px; padding: 13px 15px; border: 1px solid var(--ja-border); border-left: 4px solid #a86a45; border-radius: 10px; background: #fbf6f1; }
+.ja-history-summary > div > span { color: var(--ja-muted); font-size: .78rem; font-weight: 700; }
+.ja-history-summary strong { color: var(--ja-ink); font-size: 1.16rem; font-variant-numeric: tabular-nums; }
+.ja-history-summary small { color: var(--ja-muted); font-size: .76rem; line-height: 1.45; }
+.ja-history-legend { margin: 0 0 12px; }
+.ja-history-swatch-2014,
+.ja-history-bar-2014 { background: #c4a988; fill: #c4a988; }
+.ja-history-swatch-2023,
+.ja-history-bar-2023 { background: #c78352; fill: #c78352; }
+.ja-history-swatch-2024,
+.ja-history-bar-2024 { background: #875344; fill: #875344; }
+.ja-history-bar-loss { opacity: .85; }
+.ja-history-value { fill: #554743; font-size: 11px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.ja-history-value-loss { fill: #a6443d; }
+.ja-history-table-wrap { margin-top: 9px; }
+.ja-history-table { min-width: 650px; }
+.ja-history-table th,
+.ja-history-table td { padding: 8px 10px; font-size: .83rem; white-space: nowrap; }
+.ja-history-table th:first-child { min-width: 150px; }
+.ja-history-source-links { margin-top: 11px; }
+
 .ja-fund-panel { margin-top: 28px; }
 .ja-fund-chart { display: grid; gap: 17px; margin: 0; padding: 0; list-style: none; }
 .ja-fund-chart-row { display: grid; grid-template-columns: minmax(190px, 1.2fr) minmax(0, 3fr) minmax(92px, .65fr); align-items: center; gap: 14px; }
@@ -163,7 +210,7 @@
 .ja-department-table td { padding: 12px 10px; font-size: .88rem; }
 .ja-comparison-table th:first-child,
 .ja-department-table th:first-child { min-width: 145px; }
-.ja-department-table { min-width: 920px; }
+.ja-department-table { min-width: 980px; }
 .ja-department-table th,
 .ja-department-table td { white-space: nowrap; }
 .ja-total-row { border-top: 2px solid #d7b9a5; background: #fbf6f1; }
@@ -216,6 +263,7 @@
     .ja-section-heading { align-items: flex-start; flex-direction: column; }
     .ja-source-details > div { grid-template-columns: 1fr; gap: 3px; }
     .ja-panel { padding: 16px; }
+    .ja-history-summary { grid-template-columns: 1fr; }
     .ja-fund-chart { gap: 18px; }
     .ja-fund-chart-row { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; }
     .ja-fund-share-row,

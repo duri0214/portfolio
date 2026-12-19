@@ -52,9 +52,9 @@
 
         <section class="ja-kpi-grid mb-4" aria-label="収支構造の要点">
             <article class="ja-kpi-card">
-                <span class="ja-kpi-label">全体の事業利益（計算値）</span>
-                <strong>{{ report.total.business_profit_oku|floatformat:1|intcomma }}<small>億円</small></strong>
-                <span class="ja-kpi-caption">事業総利益 − 事業管理費</span>
+                <span class="ja-kpi-label">全体の事業利益（統計表記載値）</span>
+                <strong>{{ report.total.reported_business_profit_oku|floatformat:1|intcomma }}<small>億円</small></strong>
+                <span class="ja-kpi-caption">事業総利益 − 事業管理費の検算値と照合</span>
             </article>
             <article class="ja-kpi-card ja-kpi-card-primary">
                 <span class="ja-kpi-label">金融部門の事業利益</span>
@@ -120,8 +120,8 @@
                         <small>億円</small>
                     </article>
                     <article class="ja-flow-item ja-flow-item-result">
-                        <span>事業利益（計算値）</span>
-                        <strong>{{ report.total.business_profit_oku|floatformat:1|intcomma }}</strong>
+                        <span>事業利益（統計表記載値）</span>
+                        <strong>{{ report.total.reported_business_profit_oku|floatformat:1|intcomma }}</strong>
                         <small>億円</small>
                     </article>
                 </div>
@@ -143,7 +143,7 @@
                                             <th>集約区分</th>
                                             <th class="text-end">事業総利益</th>
                                             <th class="text-end">事業管理費</th>
-                                            <th class="text-end">計算した事業利益</th>
+                                            <th class="text-end">事業利益（検算値）</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -230,7 +230,7 @@
                             <small>億円</small>
                         </article>
                         <article class="ja-flow-item ja-flow-item-loss">
-                            <span>事業利益（計算値）</span>
+                            <span>事業利益（検算値）</span>
                             <strong>{{ report.agriculture_related_analysis.department.business_profit_oku|floatformat:1|intcomma }}</strong>
                             <small>億円</small>
                         </article>
@@ -301,6 +301,38 @@
                     <span class="ja-data-badge">単位：億円</span>
                 </div>
 
+                <article class="ja-panel ja-waterfall-panel mb-4">
+                    <div class="ja-panel-heading">
+                        <div>
+                            <h3>事業総利益から事業利益へ</h3>
+                            <p>事業総利益から事業管理費を差し引いた結果です。赤い点より左に終わる部門は赤字です。</p>
+                        </div>
+                        <span class="ja-panel-icon ja-panel-icon-gold"><i class="fas fa-chart-bar"></i></span>
+                    </div>
+                    <div class="ja-chart-legend" aria-label="グラフの凡例">
+                        <span><i class="ja-legend-swatch ja-legend-gross"></i>事業総利益</span>
+                        <span><i class="ja-legend-swatch ja-legend-expense"></i>事業管理費（差し引き）</span>
+                        <span><i class="ja-legend-dot"></i>事業利益</span>
+                    </div>
+                    <figure class="ja-chart-scroll mb-0" aria-labelledby="ja-waterfall-title ja-waterfall-caption">
+                        <svg class="ja-waterfall-chart" viewBox="0 0 980 {{ report.profit_waterfall.height }}" role="img" aria-labelledby="ja-waterfall-title ja-waterfall-description">
+                            <title id="ja-waterfall-title">部門別の事業総利益から事業利益までのウォーターフォール図</title>
+                            <desc id="ja-waterfall-description">2024年度の全国{{ report.metadata.cooperative_count }}組合について、事業総利益から事業管理費を差し引いた結果を部門別に示します。縦線の0より左にある事業利益は赤字です。</desc>
+                            {% for tick in report.profit_waterfall.ticks %}
+                                <line x1="{{ tick.x }}" y1="45" x2="{{ tick.x }}" y2="{{ report.profit_waterfall.height|add:'-48' }}" class="{% if tick.is_zero %}ja-chart-zero-line{% else %}ja-chart-grid-line{% endif %}" />
+                                <text x="{{ tick.x }}" y="33" text-anchor="middle" class="ja-chart-axis-label">{{ tick.label }}</text>
+                            {% endfor %}
+                            {% for row in report.profit_waterfall.rows %}
+                                <text x="12" y="{{ row.bar_y|add:'13' }}" class="ja-chart-row-label">{{ row.label }}</text>
+                                <rect x="{{ row.gross_x }}" y="{{ row.bar_y }}" width="{{ row.gross_width }}" height="16" class="{% if row.gross_is_loss %}ja-waterfall-gross-loss{% else %}ja-waterfall-gross{% endif %}" rx="3" />
+                                <rect x="{{ row.expense_x }}" y="{{ row.bar_y }}" width="{{ row.expense_width }}" height="16" class="ja-waterfall-expense" rx="3" />
+                                <circle cx="{{ row.profit_x }}" cy="{{ row.bar_y|add:'8' }}" r="6" class="{% if row.is_loss %}ja-waterfall-profit-loss{% else %}ja-waterfall-profit{% endif %}" />
+                            {% endfor %}
+                        </svg>
+                    </figure>
+                    <p id="ja-waterfall-caption" class="ja-table-unit mb-0">単位：億円。横軸の0を基準に、総利益を加え、管理費を差し引いています。正確な金額は下表で確認できます。</p>
+                </article>
+
                 <article class="ja-panel mb-4">
                     <div class="table-responsive">
                         <table class="table table-hover align-middle ja-department-table mb-0">
@@ -311,7 +343,8 @@
                                     <th scope="col" class="text-end">事業費用</th>
                                     <th scope="col" class="text-end">事業総利益</th>
                                     <th scope="col" class="text-end">事業管理費</th>
-                                    <th scope="col" class="text-end">計算値<br>総利益 − 管理費</th>
+                                    <th scope="col" class="text-end">検算<br>総利益 − 管理費</th>
+                                    <th scope="col" class="text-center ja-reconcile-header">照合</th>
                                     <th scope="col" class="text-end">統計表記載の<br>事業利益</th>
                                 </tr>
                             </thead>
@@ -326,7 +359,10 @@
                                         <td class="text-end {% if department.is_loss %}ja-amount-negative{% else %}ja-amount-positive{% endif %}">
                                             <strong>{{ department.business_profit_oku|floatformat:1|intcomma }}</strong>
                                         </td>
-                                        <td class="text-end">{{ department.reported_business_profit_oku|floatformat:1|intcomma }}</td>
+                                        <td class="text-center ja-reconcile-sign">
+                                            {% if department.display_values_match %}<span aria-label="表示桁で一致">＝</span>{% else %}<span aria-label="表示桁で不一致">≠</span>{% endif %}
+                                        </td>
+                                        <td class="text-end {% if department.is_reported_loss %}ja-amount-negative{% else %}ja-amount-positive{% endif %}"><strong>{{ department.reported_business_profit_oku|floatformat:1|intcomma }}</strong></td>
                                     </tr>
                                 {% endfor %}
                                 <tr class="ja-total-row">
@@ -335,13 +371,89 @@
                                     <td class="text-end">{{ report.total.business_expense_oku|floatformat:1|intcomma }}</td>
                                     <td class="text-end">{{ report.total.business_gross_profit_oku|floatformat:1|intcomma }}</td>
                                     <td class="text-end">{{ report.total.business_management_expense_oku|floatformat:1|intcomma }}</td>
-                                    <td class="text-end ja-amount-positive"><strong>{{ report.total.business_profit_oku|floatformat:1|intcomma }}</strong></td>
-                                    <td class="text-end">{{ report.total.reported_business_profit_oku|floatformat:1|intcomma }}</td>
+                                    <td class="text-end {% if report.total.is_loss %}ja-amount-negative{% else %}ja-amount-positive{% endif %}"><strong>{{ report.total.business_profit_oku|floatformat:1|intcomma }}</strong></td>
+                                    <td class="text-center ja-reconcile-sign">
+                                        {% if report.total.display_values_match %}<span aria-label="表示桁で一致">＝</span>{% else %}<span aria-label="表示桁で不一致">≠</span>{% endif %}
+                                    </td>
+                                    <td class="text-end {% if report.total.is_reported_loss %}ja-amount-negative{% else %}ja-amount-positive{% endif %}"><strong>{{ report.total.reported_business_profit_oku|floatformat:1|intcomma }}</strong></td>
                                 </tr>
                             </tbody>
                         </table>
                     </div>
-                    <p class="ja-table-unit mb-0">金額は億円。計算値は千円単位に丸められた公表値から算出しています。統計表記載値と差がある場合は、原表の端数処理等によるものです。</p>
+                    <p class="ja-table-unit mb-0">金額は億円。検算は「事業総利益 − 事業管理費」です。＝は億円の小数1桁で検算値と統計表記載値が一致する印です。千円単位の端数処理により、小数1桁より細かい桁では差が残る場合があります。</p>
+                </article>
+
+                <article class="ja-panel ja-history-panel mb-4">
+                    <div class="ja-panel-heading">
+                        <div>
+                            <h3>事業利益は伸びているか</h3>
+                            <p>全国合計の部門別事業利益を、2014年度・2023年度・2024年度で比較します。</p>
+                        </div>
+                        <span class="ja-panel-icon ja-panel-icon-secondary"><i class="fas fa-chart-line"></i></span>
+                    </div>
+                    <div class="ja-history-summary">
+                        <div>
+                            <span>全国合計</span>
+                            <strong>{{ report.total.reported_business_profit_oku|floatformat:1|intcomma }}億円</strong>
+                            <small>前年比 {{ report.profit_history.annual_change_percent|floatformat:1 }}% ／ 2014年度比 {{ report.profit_history.decade_change_percent|floatformat:1 }}%</small>
+                        </div>
+                        <div>
+                            <span>1組合あたりの単純平均（2014 → 2023 → 2024年度）</span>
+                            <strong>{{ report.profit_history.average_2014_oku|floatformat:2 }} → {{ report.profit_history.average_2023_oku|floatformat:2 }} → {{ report.profit_history.average_2024_oku|floatformat:2 }}億円</strong>
+                            <small>2014年度比 {{ report.profit_history.average_decade_change_percent|floatformat:1 }}%（2023年度比 {{ report.profit_history.average_annual_change_percent|floatformat:1 }}%）</small>
+                        </div>
+                    </div>
+                    <div class="ja-history-legend" aria-label="年度と集計組合数">
+                        {% for year in report.profit_history.years %}
+                            <span><i class="ja-history-swatch ja-history-swatch-{{ year.year }}"></i>{{ year.label }}（{{ year.cooperative_count|intcomma }}組合）</span>
+                        {% endfor %}
+                    </div>
+                    <figure class="ja-chart-scroll mb-0" aria-labelledby="ja-history-title ja-history-caption">
+                        <svg class="ja-history-chart" viewBox="0 0 1000 {{ report.profit_history.height }}" role="img" aria-labelledby="ja-history-title ja-history-description">
+                            <title id="ja-history-title">全国総合農協の年度別部門別事業利益</title>
+                            <desc id="ja-history-description">総合農協全体と各部門の事業利益を2014年度、2023年度、2024年度で比較します。0より左の棒は赤字、横棒の長さは億円単位の額を表します。</desc>
+                            {% for tick in report.profit_history.axis_ticks %}
+                                <line x1="{{ tick.x }}" y1="38" x2="{{ tick.x }}" y2="{{ report.profit_history.height|add:'-20' }}" class="{% if tick.is_zero %}ja-chart-zero-line{% else %}ja-chart-grid-line{% endif %}" />
+                                <text x="{{ tick.x }}" y="27" text-anchor="middle" class="ja-chart-axis-label">{{ tick.label }}</text>
+                            {% endfor %}
+                            {% for row in report.profit_history.chart_rows %}
+                                <text x="12" y="{{ row.label_y }}" class="ja-chart-row-label{% if row.is_total %} ja-chart-row-label-total{% endif %}">{{ row.label }}</text>
+                                {% for value in row.values %}
+                                    <rect x="{{ value.bar_x }}" y="{{ value.bar_y }}" width="{{ value.bar_width }}" height="9" class="ja-history-bar ja-history-bar-{{ value.year }}{% if value.is_loss %} ja-history-bar-loss{% endif %}" rx="2" />
+                                    <text x="{{ value.label_x }}" y="{{ value.bar_y|add:'8' }}" text-anchor="{{ value.label_anchor }}" class="ja-history-value{% if value.is_loss %} ja-history-value-loss{% endif %}">
+                                        {% if value.display_precision == 0 %}{{ value.value_oku|floatformat:0|intcomma }}{% else %}{{ value.value_oku|floatformat:1|intcomma }}{% endif %}
+                                    </text>
+                                {% endfor %}
+                            {% endfor %}
+                        </svg>
+                    </figure>
+                    <div class="table-responsive ja-history-table-wrap">
+                        <table class="table table-sm align-middle ja-history-table mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th scope="col">部門</th>
+                                    {% for year in report.profit_history.years %}<th scope="col" class="text-end">{{ year.label }}</th>{% endfor %}
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for row in report.profit_history.table_rows %}
+                                    <tr{% if row.is_total %} class="ja-total-row"{% endif %}>
+                                        <th scope="row">{{ row.label }}</th>
+                                        {% for value in row.values %}
+                                            <td class="text-end {% if value.is_loss %}ja-amount-negative{% else %}ja-amount-positive{% endif %}">
+                                                {% if value.display_precision == 0 %}{{ value.value_oku|floatformat:0|intcomma }}{% else %}{{ value.value_oku|floatformat:1|intcomma }}{% endif %}
+                                            </td>
+                                        {% endfor %}
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    <p id="ja-history-caption" class="ja-table-unit">単位：億円。金額は名目値で、物価変動は調整していません。2014年度・2024年度は千円単位の公表値を小数1桁、2023年度は公表資料の億円単位（整数）で表示しています。1組合あたりは全国合計を組合数で割った単純平均で、典型的なJAの値ではありません。</p>
+                    <div class="ja-source-links ja-history-source-links">
+                        <a href="{{ report.profit_history.metadata.historical_source_url }}" target="_blank" rel="noopener noreferrer">e-Stat 2014年度 部門別損益計算書 <i class="fas fa-external-link-alt"></i></a>
+                        <a href="{{ report.profit_history.metadata.recent_source_url }}" target="_blank" rel="noopener noreferrer">農林水産省 2023・2024年度調査結果 <i class="fas fa-external-link-alt"></i></a>
+                    </div>
                 </article>
 
                 <aside class="ja-scope-note">
@@ -573,7 +685,7 @@
                                 <span class="ja-panel-icon ja-panel-icon-gold"><i class="fas fa-calculator"></i></span>
                             </div>
                             <ul class="ja-method-list">
-                                <li><strong>部門別事業利益</strong><span>事業総利益 − 事業管理費。公表値は千円単位のため、統計表記載の事業利益と計算値に差が出る場合があります。</span></li>
+                                <li><strong>部門別事業利益</strong><span>事業総利益 − 事業管理費を「検算」として統計表記載値と照合します。表の＝は億円小数1桁での一致、赤字の金額は検算値・統計表記載値とも赤字色で表示します。</span></li>
                                 <li><strong>金融部門</strong><span>信用事業と共済事業の合計です。</span></li>
                                 <li><strong>経済事業</strong><span>農業関連事業と生活その他事業の合計です。営農指導事業は別枠です。</span></li>
                                 <li><strong>金融部門の構成比</strong><span>金融部門の事業総利益を全体の事業総利益で割った値です。事業利益や最終利益に占める割合ではありません。</span></li>
@@ -582,7 +694,7 @@
                                 <li><strong>系統内の資金移動</strong><span>預けた側では預け金、受け取った側では運用に使う資産として同じ資金が現れます。各段階の資産合計248兆円から系統内預け金104兆円を除き、比較に使う144兆円を算出します。</span></li>
                                 <li><strong>別の運用資産指標</strong><span>農林中金の市場運用資産43.5兆円はJAバンク系統総資産の内数です。JA共済連の運用資産57.1兆円はJAバンク系統外で、総資産とも定義が異なるため、どちらもMUFG総資産との比較や合算には使いません。</span></li>
                                 <li><strong>データ更新</strong><span>公表資料から作成した JSON スナップショットをアプリ内に保存しています。表示時に統計APIや金融機関のサイトへ自動接続せず、更新時は新しい公表資料を確認して該当するスナップショットを差し替えます。</span></li>
-                                <li><strong>比較範囲</strong><span>507組合の年度合計値です。単年度の全国集計から、個別組合の経営状況や年度をまたぐ傾向を判断することはできません。</span></li>
+                                <li><strong>損益の年度比較</strong><span>全国合計の部門別事業利益を2014・2023・2024年度で比較します。2014・2024年度は千円単位、2023年度は公表資料の億円単位（整数）です。1組合あたりは各年度の組合数で全国合計を割った単純平均で、物価変動は調整していません。</span></li>
                             </ul>
                         </article>
                     </div>

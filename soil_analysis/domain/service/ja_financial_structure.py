@@ -5,6 +5,7 @@ from typing import Any
 from soil_analysis.domain.dataprovider.ja_financial_statistics import (
     load_ja_fund_structure_statistics,
     load_ja_financial_statistics,
+    load_ja_financial_profit_history,
 )
 
 
@@ -53,6 +54,12 @@ class JaFinancialStructureService:
             ],
         }
         fund_structure = cls._build_fund_structure(load_ja_fund_structure_statistics())
+        profit_history = cls._build_profit_history(
+            total,
+            source_departments,
+            source_data["metadata"]["cooperative_count"],
+            load_ja_financial_profit_history(),
+        )
         metadata = {
             **source_data["metadata"],
             "published_at": datetime.fromisoformat(
@@ -76,6 +83,8 @@ class JaFinancialStructureService:
             "agriculture_related_analysis": agriculture_related_analysis,
             "department_rows": source_departments,
             "comparison_rows": [financial, economic, farm_guidance],
+            "profit_waterfall": cls._build_profit_waterfall(source_departments),
+            "profit_history": profit_history,
             "financial_gross_profit_share_percent": cls._percentage(
                 financial["business_gross_profit_thousand_yen"],
                 total["business_gross_profit_thousand_yen"],
@@ -101,6 +110,226 @@ class JaFinancialStructureService:
             "business_profit_oku": department["business_profit_oku"],
             "is_loss": department["is_loss"],
         }
+
+    @classmethod
+    def _build_profit_waterfall(
+        cls, departments: list[dict[str, Any]]
+    ) -> dict[str, Any]:
+        min_value = Decimal("-1200")
+        max_value = Decimal("7000")
+        plot_left = Decimal("230")
+        plot_width = Decimal("720")
+        chart_rows = []
+
+        for index, row in enumerate(departments):
+            gross_profit = row["business_gross_profit_oku"]
+            business_profit = row["business_profit_oku"]
+            gross_x = cls._chart_x(
+                gross_profit, min_value, max_value, plot_left, plot_width
+            )
+            profit_x = cls._chart_x(
+                business_profit, min_value, max_value, plot_left, plot_width
+            )
+            zero_x = cls._chart_x(
+                Decimal("0"), min_value, max_value, plot_left, plot_width
+            )
+            chart_rows.append(
+                {
+                    "label": row["label"],
+                    "gross_x": min(gross_x, zero_x),
+                    "gross_width": abs(gross_x - zero_x),
+                    "expense_x": min(gross_x, profit_x),
+                    "expense_width": abs(gross_x - profit_x),
+                    "profit_x": profit_x,
+                    "bar_y": 68 + index * 51,
+                    "gross_is_loss": gross_profit < 0,
+                    "is_loss": row["is_loss"],
+                }
+            )
+
+        ticks = [
+            {
+                "label": f"{value:,}".replace("-", "−"),
+                "x": cls._chart_x(
+                    Decimal(value), min_value, max_value, plot_left, plot_width
+                ),
+                "is_zero": value == 0,
+            }
+            for value in (-1000, 0, 2000, 4000, 6000)
+        ]
+        return {"rows": chart_rows, "ticks": ticks, "height": 360}
+
+    @classmethod
+    def _build_profit_history(
+        cls,
+        current_total: dict[str, Any],
+        current_departments: list[dict[str, Any]],
+        current_cooperative_count: int,
+        history_data: dict[str, Any],
+    ) -> dict[str, Any]:
+        current_departments_by_key = {row["key"]: row for row in current_departments}
+        snapshots = []
+
+        for year in (2014, 2023):
+            raw = history_data[str(year)]
+            if year == 2014:
+                total_profit = cls._to_oku(raw["total_business_profit_thousand_yen"])
+                department_profits = {
+                    key: cls._to_oku(amount)
+                    for key, amount in raw[
+                        "department_business_profit_thousand_yen"
+                    ].items()
+                }
+                precision = 1
+            else:
+                total_profit = Decimal(raw["total_business_profit_oku"])
+                department_profits = {
+                    key: Decimal(amount)
+                    for key, amount in raw["department_business_profit_oku"].items()
+                }
+                precision = 0
+            snapshots.append(
+                {
+                    "year": year,
+                    "label": f"{year}年度",
+                    "cooperative_count": raw["cooperative_count"],
+                    "total_business_profit_oku": total_profit,
+                    "department_business_profit_oku": department_profits,
+                    "display_precision": precision,
+                }
+            )
+
+        snapshots.append(
+            {
+                "year": 2024,
+                "label": "2024年度",
+                "cooperative_count": current_cooperative_count,
+                "total_business_profit_oku": cls._to_oku(
+                    current_total["reported_business_profit_thousand_yen"]
+                ),
+                "department_business_profit_oku": {
+                    key: cls._to_oku(row["reported_business_profit_thousand_yen"])
+                    for key, row in current_departments_by_key.items()
+                },
+                "display_precision": 1,
+            }
+        )
+
+        years = {snapshot["year"]: snapshot for snapshot in snapshots}
+        row_definitions = [
+            ("total", "総合農協全体"),
+            ("credit", current_departments_by_key["credit"]["label"]),
+            ("mutual_aid", current_departments_by_key["mutual_aid"]["label"]),
+            (
+                "agriculture_related",
+                current_departments_by_key["agriculture_related"]["label"],
+            ),
+            ("life_other", current_departments_by_key["life_other"]["label"]),
+            ("farm_guidance", current_departments_by_key["farm_guidance"]["label"]),
+        ]
+        chart_rows = []
+        table_rows = []
+        min_value = Decimal("-1400")
+        max_value = Decimal("2500")
+        plot_left = Decimal("270")
+        plot_width = Decimal("675")
+
+        for row_index, (key, label) in enumerate(row_definitions):
+            values = []
+            for year_index, snapshot in enumerate(snapshots):
+                if key == "total":
+                    value = snapshot["total_business_profit_oku"]
+                else:
+                    value = snapshot["department_business_profit_oku"][key]
+                value_x = cls._chart_x(
+                    value, min_value, max_value, plot_left, plot_width
+                )
+                zero_x = cls._chart_x(
+                    Decimal("0"), min_value, max_value, plot_left, plot_width
+                )
+                values.append(
+                    {
+                        "year": snapshot["year"],
+                        "value_oku": value,
+                        "bar_x": min(value_x, zero_x),
+                        "bar_width": abs(value_x - zero_x),
+                        "label_x": value_x + (6 if value >= 0 else -6),
+                        "label_anchor": "start" if value >= 0 else "end",
+                        "bar_y": 57 + row_index * 59 + year_index * 14,
+                        "is_loss": value < 0,
+                        "display_precision": snapshot["display_precision"],
+                    }
+                )
+            table_rows.append(
+                {
+                    "label": label,
+                    "is_total": key == "total",
+                    "values": values,
+                }
+            )
+            chart_rows.append(
+                {
+                    "label": label,
+                    "is_total": key == "total",
+                    "label_y": 79 + row_index * 59,
+                    "values": values,
+                }
+            )
+
+        total_2014 = years[2014]["total_business_profit_oku"]
+        total_2023 = years[2023]["total_business_profit_oku"]
+        total_2024 = years[2024]["total_business_profit_oku"]
+        average_2014 = total_2014 / years[2014]["cooperative_count"]
+        average_2023 = total_2023 / years[2023]["cooperative_count"]
+        average_2024 = total_2024 / years[2024]["cooperative_count"]
+
+        return {
+            "years": snapshots,
+            "chart_rows": chart_rows,
+            "table_rows": table_rows,
+            "axis_ticks": [
+                {
+                    "label": f"{value:,}".replace("-", "−"),
+                    "x": cls._chart_x(
+                        Decimal(value), min_value, max_value, plot_left, plot_width
+                    ),
+                    "is_zero": value == 0,
+                }
+                for value in (-1000, 0, 1000, 2000)
+            ],
+            "height": 435,
+            "annual_change_percent": cls._change_percent(total_2024, total_2023),
+            "decade_change_percent": cls._change_percent(total_2024, total_2014),
+            "average_2014_oku": average_2014.quantize(Decimal("0.01")),
+            "average_2023_oku": average_2023.quantize(Decimal("0.01")),
+            "average_2024_oku": average_2024.quantize(Decimal("0.01")),
+            "average_annual_change_percent": cls._change_percent(
+                average_2024, average_2023
+            ),
+            "average_decade_change_percent": cls._change_percent(
+                average_2024, average_2014
+            ),
+            "metadata": history_data["metadata"],
+        }
+
+    @staticmethod
+    def _chart_x(
+        value: Decimal,
+        min_value: Decimal,
+        max_value: Decimal,
+        plot_left: Decimal,
+        plot_width: Decimal,
+    ) -> int:
+        position = (
+            plot_left + (value - min_value) / (max_value - min_value) * plot_width
+        )
+        return int(position.quantize(Decimal("1"), rounding=ROUND_HALF_UP))
+
+    @staticmethod
+    def _change_percent(current: Decimal, previous: Decimal) -> Decimal:
+        return ((current - previous) / abs(previous) * 100).quantize(
+            Decimal("0.1"), rounding=ROUND_HALF_UP
+        )
 
     @classmethod
     def _build_fund_structure(cls, source_data: dict[str, Any]) -> dict[str, Any]:
@@ -263,6 +492,9 @@ class JaFinancialStructureService:
             "business_profit_oku": cls._to_oku(calculated_profit),
             "reported_business_profit_oku": cls._to_oku(reported_profit),
             "is_loss": calculated_profit < 0,
+            "is_reported_loss": reported_profit < 0,
+            "display_values_match": cls._to_oku(calculated_profit)
+            == cls._to_oku(reported_profit),
         }
 
     @classmethod

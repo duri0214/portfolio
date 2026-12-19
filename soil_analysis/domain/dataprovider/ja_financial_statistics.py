@@ -8,6 +8,11 @@ def load_ja_financial_statistics() -> dict[str, Any]:
     return _load_snapshot("ja_financial_structure_2024.json")
 
 
+def load_ja_financial_profit_history() -> dict[str, Any]:
+    """Load the historical nationwide JA business profit snapshots."""
+    return _load_snapshot("ja_financial_profit_history.json")
+
+
 def load_ja_fund_structure_statistics() -> dict[str, Any]:
     """Load the checked-in JA network funding structure snapshot."""
     return _load_snapshot("ja_fund_structure_2026.json")
