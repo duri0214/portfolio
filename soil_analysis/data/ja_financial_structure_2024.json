@@ -9,7 +9,7 @@
     "period": "2024年度",
     "published_at": "2026-03-27T15:00:00+09:00",
     "source_downloaded_at": "2026-12-19T09:48:09+09:00",
-    "app_saved_at": "2026-12-19T09:56:35+09:00",
+    "app_saved_at": "2026-12-19T13:04:30+09:00",
     "cooperative_count": 507,
     "unit": "千円",
     "source_url": "https://www.e-stat.go.jp/stat-search/files?layout=datalist&stat_infid=000040431613&toukei=00500602&tstat=000001018065",
@@ -20,7 +20,10 @@
     "business_expense_thousand_yen": 2497325750,
     "business_gross_profit_thousand_yen": 1585413049,
     "business_management_expense_thousand_yen": 1466092964,
-    "reported_business_profit_thousand_yen": 119319943
+    "reported_business_profit_thousand_yen": 119319943,
+    "business_outside_income_thousand_yen": 96034333,
+    "business_outside_expense_thousand_yen": 23131407,
+    "reported_ordinary_profit_thousand_yen": 192222876
   },
   "departments": [
     {
@@ -30,7 +33,10 @@
       "business_expense_thousand_yen": 205445188,
       "business_gross_profit_thousand_yen": 646654029,
       "business_management_expense_thousand_yen": 475705321,
-      "reported_business_profit_thousand_yen": 170948587
+      "reported_business_profit_thousand_yen": 170948587,
+      "business_outside_income_thousand_yen": 37280578,
+      "business_outside_expense_thousand_yen": 6612547,
+      "reported_ordinary_profit_thousand_yen": 201616771
     },
     {
       "key": "mutual_aid",
@@ -39,7 +45,10 @@
       "business_expense_thousand_yen": 22884649,
       "business_gross_profit_thousand_yen": 365482050,
       "business_management_expense_thousand_yen": 266283073,
-      "reported_business_profit_thousand_yen": 99198862
+      "reported_business_profit_thousand_yen": 99198862,
+      "business_outside_income_thousand_yen": 18682995,
+      "business_outside_expense_thousand_yen": 3385882,
+      "reported_ordinary_profit_thousand_yen": 114496010
     },
     {
       "key": "agriculture_related",
@@ -48,7 +57,10 @@
       "business_expense_thousand_yen": 1648090653,
       "business_gross_profit_thousand_yen": 421584690,
       "business_management_expense_thousand_yen": 452158931,
-      "reported_business_profit_thousand_yen": -30574190
+      "reported_business_profit_thousand_yen": -30574190,
+      "business_outside_income_thousand_yen": 24787879,
+      "business_outside_expense_thousand_yen": 7898868,
+      "reported_ordinary_profit_thousand_yen": -13685197
     },
     {
       "key": "life_other",
@@ -57,7 +69,10 @@
       "business_expense_thousand_yen": 581797693,
       "business_gross_profit_thousand_yen": 163642519,
       "business_management_expense_thousand_yen": 185662216,
-      "reported_business_profit_thousand_yen": -22019644
+      "reported_business_profit_thousand_yen": -22019644,
+      "business_outside_income_thousand_yen": 11943711,
+      "business_outside_expense_thousand_yen": 4032322,
+      "reported_ordinary_profit_thousand_yen": -14108461
     },
     {
       "key": "farm_guidance",
@@ -66,7 +81,10 @@
       "business_expense_thousand_yen": 39107022,
       "business_gross_profit_thousand_yen": -11950551,
       "business_management_expense_thousand_yen": 86282888,
-      "reported_business_profit_thousand_yen": -98233554
+      "reported_business_profit_thousand_yen": -98233554,
+      "business_outside_income_thousand_yen": 3338679,
+      "business_outside_expense_thousand_yen": 1201280,
+      "reported_ordinary_profit_thousand_yen": -96096145
     }
   ]
 }

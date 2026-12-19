@@ -18,7 +18,7 @@
                 <strong>事業費用</strong>
                 <span>{{ flow.business_expense_oku|floatformat:1|intcomma }}<small>億円</small></span>
             </div>
-            <span class="ja-profit-operator" aria-label="概ね等しい">≒</span>
+            <span class="ja-profit-operator" aria-label="表示桁で一致">＝</span>
             <div class="ja-profit-term ja-profit-subtotal">
                 <small>差し引き後</small>
                 <strong>事業総利益</strong>
@@ -49,7 +49,7 @@
                 <strong>事業管理費</strong>
                 <span>{{ flow.business_management_expense_oku|floatformat:1|intcomma }}<small>億円</small></span>
             </div>
-            <span class="ja-profit-operator" aria-label="概ね等しい">≒</span>
+            <span class="ja-profit-operator" aria-label="表示桁で一致">＝</span>
             <div class="ja-profit-term ja-profit-result{% if flow.is_loss %} ja-profit-result-loss{% endif %}">
                 <small>検算値</small>
                 <strong>事業利益</strong>
@@ -58,5 +58,42 @@
         </div>
     </section>
 
-    <p class="ja-profit-rounding-note mb-0">公表値は千円単位で端数処理されているため、億円小数1桁に丸めた数値同士では差が残ることがあります。</p>
+    <div class="ja-profit-connector">
+        <span aria-hidden="true">↓</span>
+        <span>統計表記載の事業利益を次の計算へ</span>
+    </div>
+
+    <section class="ja-profit-equation-step" aria-labelledby="{{ flow_id }}-ordinary-heading">
+        <div class="ja-profit-step-heading">
+            <span>03</span>
+            <h3 id="{{ flow_id }}-ordinary-heading">事業利益から経常利益を計算</h3>
+        </div>
+        <div class="ja-profit-equation ja-profit-equation-ordinary">
+            <div class="ja-profit-term ja-profit-subtotal">
+                <small>統計表記載値⑧</small>
+                <strong>事業利益</strong>
+                <span>{{ flow.reported_business_profit_oku|floatformat:1|intcomma }}<small>億円</small></span>
+            </div>
+            <span class="ja-profit-operator" aria-label="加える">＋</span>
+            <div class="ja-profit-term ja-profit-income">
+                <small>事業外の収入⑨</small>
+                <strong>事業外収益</strong>
+                <span>{{ flow.business_outside_income_oku|floatformat:1|intcomma }}<small>億円</small></span>
+            </div>
+            <span class="ja-profit-operator" aria-label="差し引く">−</span>
+            <div class="ja-profit-term ja-profit-cost">
+                <small>事業外の費用⑪</small>
+                <strong>事業外費用</strong>
+                <span>{{ flow.business_outside_expense_oku|floatformat:1|intcomma }}<small>億円</small></span>
+            </div>
+            <span class="ja-profit-operator" aria-label="表示桁で一致">＝</span>
+            <div class="ja-profit-term ja-profit-result{% if flow.is_reported_ordinary_loss %} ja-profit-result-loss{% endif %}">
+                <small>統計表記載値⑬</small>
+                <strong>経常利益</strong>
+                <span>{{ flow.reported_ordinary_profit_oku|floatformat:1|intcomma }}<small>億円</small></span>
+            </div>
+        </div>
+    </section>
+
+    <p class="ja-profit-rounding-note mb-0">経常利益は事業利益⑧＋事業外収益⑨−事業外費用⑪です。金額は億円小数1桁に丸めています。</p>
 </div>

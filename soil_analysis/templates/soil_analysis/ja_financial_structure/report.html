@@ -19,10 +19,10 @@
             <div class="ja-report-hero-top">
                 <div>
                     <p class="ja-report-eyebrow"><i class="fas fa-chart-pie me-2"></i>JA収支構造分析 / 統計レポート</p>
-                    <h1 class="display-6 mb-2">総合農協の事業利益はどの部門から生まれるか</h1>
+                    <h1 class="display-6 mb-2">総合農協の利益はどの部門から生まれるか</h1>
                     <p class="ja-report-lead mb-0">
                         e-Stat の部門別損益をもとに、金融部門（信用事業＋共済事業）、経済事業（農業関連事業＋生活その他事業）、営農指導事業の収支を整理しました。
-                        全国の総合農協で、収益から費用を差し引いて事業利益に至る流れを確認できます。
+                        全国の総合農協で、部門ごとの事業利益から経常利益に至る流れを確認できます。
                     </p>
                 </div>
                 <div class="ja-report-actions">
@@ -52,9 +52,9 @@
 
         <section class="ja-kpi-grid mb-4" aria-label="収支構造の要点">
             <article class="ja-kpi-card">
-                <span class="ja-kpi-label">総合農協全体の事業利益（統計表記載値）</span>
-                <strong>{{ report.total.reported_business_profit_oku|floatformat:1|intcomma }}<small>億円</small></strong>
-                <span class="ja-kpi-caption">事業総利益 − 事業管理費の検算値を、統計表記載値と照合</span>
+                <span class="ja-kpi-label">総合農協全体の経常利益（統計表記載値）</span>
+                <strong>{{ report.total.reported_ordinary_profit_oku|floatformat:1|intcomma }}<small>億円</small></strong>
+                <span class="ja-kpi-caption">事業利益 ＋ 事業外収益 − 事業外費用</span>
             </article>
             <article class="ja-kpi-card ja-kpi-card-primary">
                 <span class="ja-kpi-label">金融部門（信用事業＋共済事業）の事業利益</span>
@@ -73,9 +73,9 @@
             </article>
         </section>
 
-        <aside class="ja-insight-note mb-4" aria-label="事業利益の意味">
-            <strong>「事業利益」はJA会計上の部門利益です。</strong>
-            <span>事業総利益から事業管理費（人件費・減価償却費など）を差し引いた値です。事業外収益・事業外費用を加減する前なので経常利益ではなく、減価償却費を戻すEBITDAでもありません。一般企業の営業利益に近い段階ですが、会計科目が異なるため同じ指標ではありません。</span>
+        <aside class="ja-insight-note mb-4" aria-label="事業利益と経常利益の違い">
+            <strong>事業利益から事業外の収支を加減した値が、統計表の経常利益です。</strong>
+            <span>事業利益は事業総利益から事業管理費を差し引いたJA会計上の部門利益です。事業外収益を加え、事業外費用を差し引くと経常利益になります。どちらも減価償却費を戻していないため、EBITDAではありません。</span>
         </aside>
 
         <nav class="nav nav-tabs ja-report-tabs mb-4" id="ja-financial-tabs" role="tablist" aria-label="JA収支構造レポートのテーマ">
@@ -98,7 +98,7 @@
                 <div class="ja-section-heading">
                     <div>
                         <p class="ja-section-kicker">01 / TOTAL INCOME STRUCTURE</p>
-                        <h2>総合農協全体の事業収益から事業利益まで</h2>
+                        <h2>総合農協全体の事業収益から経常利益まで</h2>
                     </div>
                     <span class="ja-data-badge">単位：億円</span>
                 </div>
@@ -333,6 +333,58 @@
                         </table>
                     </div>
                     <p class="ja-table-unit mb-0">金額は億円。「事業総利益 − 事業管理費」で事業利益を検算しています。＝は検算値と統計表記載値が億円小数1桁で一致する印です。千円単位の端数処理により、小数1桁より細かい桁では差が残る場合があります。</p>
+                </article>
+
+                <article class="ja-panel mb-4">
+                    <div class="ja-panel-heading">
+                        <div>
+                            <h3>事業利益から経常利益まで</h3>
+                            <p>事業利益に事業外収益を加え、事業外費用を差し引きます。表の経常利益はe-Stat記載値です。</p>
+                        </div>
+                        <span class="ja-panel-icon ja-panel-icon-secondary"><i class="fas fa-calculator"></i></span>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle ja-ordinary-table mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th scope="col">部門</th>
+                                    <th scope="col" class="text-end">事業利益⑧</th>
+                                    <th scope="col" class="text-end">事業外収益⑨</th>
+                                    <th scope="col" class="text-end">事業外費用⑪</th>
+                                    <th scope="col" class="text-end">検算値<br>⑧＋⑨−⑪</th>
+                                    <th scope="col" class="text-center ja-reconcile-header">照合</th>
+                                    <th scope="col" class="text-end">経常利益⑬<br>統計表記載値</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for department in report.department_rows %}
+                                    <tr>
+                                        <th scope="row">{{ department.label }}</th>
+                                        <td class="text-end {% if department.is_reported_loss %}ja-amount-negative{% else %}ja-amount-positive{% endif %}">{{ department.reported_business_profit_oku|floatformat:1|intcomma }}</td>
+                                        <td class="text-end">{{ department.business_outside_income_oku|floatformat:1|intcomma }}</td>
+                                        <td class="text-end">{{ department.business_outside_expense_oku|floatformat:1|intcomma }}</td>
+                                        <td class="text-end {% if department.is_calculated_ordinary_loss %}ja-amount-negative{% else %}ja-amount-positive{% endif %}"><strong>{{ department.calculated_ordinary_profit_oku|floatformat:1|intcomma }}</strong></td>
+                                        <td class="text-center ja-reconcile-sign">
+                                            {% if department.ordinary_profit_display_values_match %}<span aria-label="表示桁で一致">＝</span>{% else %}<span aria-label="表示桁で不一致">≠</span>{% endif %}
+                                        </td>
+                                        <td class="text-end {% if department.is_reported_ordinary_loss %}ja-amount-negative{% else %}ja-amount-positive{% endif %}"><strong>{{ department.reported_ordinary_profit_oku|floatformat:1|intcomma }}</strong></td>
+                                    </tr>
+                                {% endfor %}
+                                <tr class="ja-total-row">
+                                    <th scope="row">総合農協全体</th>
+                                    <td class="text-end {% if report.total.is_reported_loss %}ja-amount-negative{% else %}ja-amount-positive{% endif %}">{{ report.total.reported_business_profit_oku|floatformat:1|intcomma }}</td>
+                                    <td class="text-end">{{ report.total.business_outside_income_oku|floatformat:1|intcomma }}</td>
+                                    <td class="text-end">{{ report.total.business_outside_expense_oku|floatformat:1|intcomma }}</td>
+                                    <td class="text-end {% if report.total.is_calculated_ordinary_loss %}ja-amount-negative{% else %}ja-amount-positive{% endif %}"><strong>{{ report.total.calculated_ordinary_profit_oku|floatformat:1|intcomma }}</strong></td>
+                                    <td class="text-center ja-reconcile-sign">
+                                        {% if report.total.ordinary_profit_display_values_match %}<span aria-label="表示桁で一致">＝</span>{% else %}<span aria-label="表示桁で不一致">≠</span>{% endif %}
+                                    </td>
+                                    <td class="text-end {% if report.total.is_reported_ordinary_loss %}ja-amount-negative{% else %}ja-amount-positive{% endif %}"><strong>{{ report.total.reported_ordinary_profit_oku|floatformat:1|intcomma }}</strong></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="ja-table-unit mb-0">金額は億円。統計表の式「事業利益⑧＋事業外収益⑨−事業外費用⑪」で経常利益を検算しています。＝は億円小数1桁で一致する印です。</p>
                 </article>
 
                 <article class="ja-panel ja-history-panel mb-4">
@@ -638,6 +690,7 @@
                             </div>
                             <ul class="ja-method-list">
                                 <li><strong>事業利益の検算</strong><span>事業総利益 − 事業管理費で検算し、統計表記載値と照合します。表の＝は億円小数1桁での一致を示し、赤字の値は検算値・統計表記載値とも赤字色で表示します。</span></li>
+                                <li><strong>経常利益の検算</strong><span>事業利益⑧＋事業外収益⑨−事業外費用⑪で検算し、統計表記載の経常利益⑬と照合します。経常利益はEBITDAではありません。</span></li>
                                 <li><strong>金融部門（信用事業＋共済事業）</strong><span>JAの金融関連収支を比較するための集約区分です。統計表で別区分の信用事業と共済事業を合算しています。</span></li>
                                 <li><strong>経済事業（農業関連事業＋生活その他事業）</strong><span>統計表で別区分の農業関連事業と生活その他事業を合算します。営農指導事業は独立して表示します。</span></li>
                                 <li><strong>事業総利益に占める金融部門（信用事業＋共済事業）の割合</strong><span>金融部門の事業総利益が総合農協全体の事業総利益に占める割合です。事業利益や最終利益の構成比とは異なります。</span></li>

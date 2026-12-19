@@ -475,6 +475,10 @@ class JaFinancialStructureService:
         management_expense = values["business_management_expense_thousand_yen"]
         calculated_profit = gross_profit - management_expense
         reported_profit = values["reported_business_profit_thousand_yen"]
+        outside_income = values["business_outside_income_thousand_yen"]
+        outside_expense = values["business_outside_expense_thousand_yen"]
+        calculated_ordinary_profit = reported_profit + outside_income - outside_expense
+        reported_ordinary_profit = values["reported_ordinary_profit_thousand_yen"]
         return {
             "label": label,
             "business_revenue_thousand_yen": values["business_revenue_thousand_yen"],
@@ -483,6 +487,10 @@ class JaFinancialStructureService:
             "business_management_expense_thousand_yen": management_expense,
             "calculated_business_profit_thousand_yen": calculated_profit,
             "reported_business_profit_thousand_yen": reported_profit,
+            "business_outside_income_thousand_yen": outside_income,
+            "business_outside_expense_thousand_yen": outside_expense,
+            "calculated_ordinary_profit_thousand_yen": calculated_ordinary_profit,
+            "reported_ordinary_profit_thousand_yen": reported_ordinary_profit,
             "business_revenue_oku": cls._to_oku(
                 values["business_revenue_thousand_yen"]
             ),
@@ -493,10 +501,20 @@ class JaFinancialStructureService:
             "business_management_expense_oku": cls._to_oku(management_expense),
             "business_profit_oku": cls._to_oku(calculated_profit),
             "reported_business_profit_oku": cls._to_oku(reported_profit),
+            "business_outside_income_oku": cls._to_oku(outside_income),
+            "business_outside_expense_oku": cls._to_oku(outside_expense),
+            "calculated_ordinary_profit_oku": cls._to_oku(calculated_ordinary_profit),
+            "reported_ordinary_profit_oku": cls._to_oku(reported_ordinary_profit),
             "is_loss": calculated_profit < 0,
             "is_reported_loss": reported_profit < 0,
+            "is_calculated_ordinary_loss": calculated_ordinary_profit < 0,
+            "is_reported_ordinary_loss": reported_ordinary_profit < 0,
             "display_values_match": cls._to_oku(calculated_profit)
             == cls._to_oku(reported_profit),
+            "ordinary_profit_display_values_match": cls._to_oku(
+                calculated_ordinary_profit
+            )
+            == cls._to_oku(reported_ordinary_profit),
         }
 
     @classmethod
@@ -511,6 +529,9 @@ class JaFinancialStructureService:
                 "business_gross_profit_thousand_yen",
                 "business_management_expense_thousand_yen",
                 "reported_business_profit_thousand_yen",
+                "business_outside_income_thousand_yen",
+                "business_outside_expense_thousand_yen",
+                "reported_ordinary_profit_thousand_yen",
             )
         }
         return cls._summarize_values(label, aggregated_values)

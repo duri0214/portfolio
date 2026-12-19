@@ -78,6 +78,32 @@ class JaFinancialStructureServiceTests(SimpleTestCase):
             Decimal("2701.5"),
         )
 
+    def test_ordinary_profit_uses_outside_income_and_expenses(self):
+        """
+        シナリオ:
+        - 入力: e-Statの2024年度部門別損益スナップショット。
+        - 処理: 統計表記載の事業利益に事業外収益を加え、事業外費用を差し引く。
+        - 期待値: 経常利益の検算値と統計表記載値が億円小数1桁で一致すること。
+        """
+        report = JaFinancialStructureService.build_report()
+        total = report["total"]
+        departments = report["department_rows"]
+        farm_guidance = next(
+            row for row in departments if row["key"] == "farm_guidance"
+        )
+
+        self.assertEqual(total["reported_ordinary_profit_thousand_yen"], 192222876)
+        self.assertEqual(total["calculated_ordinary_profit_thousand_yen"], 192222869)
+        self.assertTrue(total["ordinary_profit_display_values_match"])
+        self.assertTrue(
+            all(row["ordinary_profit_display_values_match"] for row in departments)
+        )
+        self.assertEqual(total["reported_ordinary_profit_oku"], Decimal("1922.2"))
+        self.assertEqual(
+            farm_guidance["reported_ordinary_profit_thousand_yen"], -96096145
+        )
+        self.assertTrue(farm_guidance["is_reported_ordinary_loss"])
+
     def test_fund_structure_compares_deposit_share_assets_and_market_investments(self):
         """
         シナリオ:
@@ -158,9 +184,15 @@ class JaFinancialStructureReportViewTests(SimpleTestCase):
         self.assertContains(response, "JA収支構造分析")
         self.assertContains(response, "2024年度")
         self.assertContains(response, "507組合")
+        self.assertContains(response, "1,922.2")
         self.assertContains(response, "2,701.5億円")
         self.assertContains(response, "-525.9億円")
         self.assertContains(response, "部門別損益計算書（総括版）")
+        self.assertContains(response, "事業利益から経常利益まで")
+        self.assertContains(response, "事業外収益⑨")
+        self.assertContains(response, "事業外費用⑪")
+        self.assertContains(response, "経常利益⑬")
+        self.assertContains(response, "EBITDAではありません")
         self.assertContains(response, "000040431613")
         self.assertContains(response, "https://www.e-stat.go.jp/stat-search/files")
         self.assertContains(response, "国内個人預貯金シェア")

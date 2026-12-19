@@ -90,6 +90,7 @@
 .ja-profit-step-heading > span { display: grid; width: 27px; height: 27px; flex: 0 0 auto; place-items: center; border-radius: 50%; background: #f3e6db; color: #7e503e; font-size: .7rem; font-weight: 800; }
 .ja-profit-step-heading h3 { margin: 0; color: var(--ja-ink); font-size: .92rem; font-weight: 750; }
 .ja-profit-equation { display: grid; grid-template-columns: minmax(0, 1fr) 34px minmax(0, 1fr) 34px minmax(0, 1.08fr); align-items: stretch; gap: 8px; }
+.ja-profit-equation-ordinary { grid-template-columns: minmax(0, 1fr) 30px minmax(0, 1fr) 30px minmax(0, 1fr) 30px minmax(0, 1.08fr); }
 .ja-profit-term { display: grid; min-height: 92px; align-content: center; gap: 4px; padding: 11px 13px; border-left: 4px solid #c4a988; border-radius: 9px; background: #fbf6f1; }
 .ja-profit-term > small { color: var(--ja-muted); font-size: .73rem; line-height: 1.35; }
 .ja-profit-term > strong { color: var(--ja-ink); font-size: .91rem; }
@@ -135,6 +136,7 @@
 .ja-waterfall-profit { fill: #8c5c37; stroke: #fff; stroke-width: 2; }
 .ja-waterfall-profit-loss { fill: #b74740; stroke: #fff; stroke-width: 2; }
 .ja-reconcile-header { width: 62px; }
+.ja-ordinary-table { min-width: 850px; }
 .ja-reconcile-sign { width: 62px; padding-right: 5px !important; padding-left: 5px !important; }
 .ja-reconcile-sign span { color: #9a6a3d; font-size: 1.05rem; font-weight: 800; }
 .ja-history-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 19px; }
