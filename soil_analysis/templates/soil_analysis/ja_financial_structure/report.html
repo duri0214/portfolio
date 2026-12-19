@@ -123,6 +123,44 @@
                     </article>
                 </div>
 
+                <article class="ja-panel ja-fund-panel mb-4" aria-labelledby="ja-fund-volume-heading">
+                    <div class="ja-panel-heading">
+                        <div>
+                            <p class="ja-section-kicker">FUNDING SCALE</p>
+                            <h3 id="ja-fund-volume-heading">JAバンクとメガバンクの貯金・預金残高</h3>
+                            <p>{{ report.fund_volume.metadata.period }}時点の残高を比較しています。</p>
+                        </div>
+                        <span class="ja-panel-icon ja-panel-icon-blue"><i class="fas fa-chart-bar"></i></span>
+                    </div>
+                    <ol class="ja-fund-chart" aria-label="貯金・預金残高の比較">
+                        {% for institution in report.fund_volume.comparison_rows %}
+                            <li class="ja-fund-chart-row{% if institution.is_ja %} ja-fund-chart-row-ja{% endif %}">
+                                <div class="ja-fund-chart-label">
+                                    <span>{{ institution.label }}</span>
+                                    {% if not institution.is_ja %}
+                                        <small>JAの{{ institution.multiple_of_ja|floatformat:2 }}倍</small>
+                                    {% endif %}
+                                </div>
+                                <div class="ja-fund-bar-track" aria-hidden="true">
+                                    <span class="ja-fund-bar-fill" style="width: {{ institution.bar_width_percent }}%"></span>
+                                </div>
+                                <strong class="ja-fund-chart-value">{{ institution.amount_trillion_yen|floatformat:1|intcomma }}兆円</strong>
+                            </li>
+                        {% endfor %}
+                    </ol>
+                    <p class="ja-table-unit">バーは最大値を100%として表示しています。金額は兆円、表示は小数第1位です。各グループ名の横にJA貯金残高に対する倍率を示しています。</p>
+                    <aside class="ja-insight-note ja-fund-insight">
+                        <strong>残高ベースでは、3メガバンクの各グループがJAバンクを上回ります。</strong>
+                        <span>最小のみずほフィナンシャルグループでも{{ report.fund_volume.smallest_megabank.amount_trillion_yen|floatformat:1|intcomma }}兆円で、JAバンクの約{{ report.fund_volume.smallest_megabank.multiple_of_ja|floatformat:2 }}倍です。</span>
+                    </aside>
+                    <p class="ja-fund-scope-note">指標は貯金・預金残高で、総資産や投資信託などの預かり資産ではありません。{{ report.fund_volume.metadata.scope_note }}</p>
+                    <div class="ja-source-links ja-fund-source-links" aria-label="比較データの出典">
+                        {% for institution in report.fund_volume.comparison_rows %}
+                            <a href="{{ institution.source_url }}" target="_blank" rel="noopener noreferrer">{{ institution.label }}の公表資料 <i class="fas fa-external-link-alt"></i></a>
+                        {% endfor %}
+                    </div>
+                </article>
+
                 <div class="row g-4 mb-4">
                     <div class="col-12 col-xl-7">
                         <article class="ja-panel h-100">
@@ -307,7 +345,8 @@
                                 <li><strong>金融部門</strong><span>信用事業と共済事業の合計です。</span></li>
                                 <li><strong>経済事業</strong><span>農業関連事業と生活その他事業の合計です。営農指導事業は別枠です。</span></li>
                                 <li><strong>金融部門の構成比</strong><span>金融部門の事業総利益を全体の事業総利益で割った値です。事業利益や最終利益に占める割合ではありません。</span></li>
-                                <li><strong>データ更新</strong><span>公表表から作成した JSON スナップショットをアプリ内に保存しています。e-Stat API への自動接続ではなく、更新時は新しい年度の表を確認してスナップショットを差し替えます。</span></li>
+                                <li><strong>貯金・預金残高の比較</strong><span>2026年3月末のJA貯金残高と、三菱UFJ・三井住友・みずほ各グループの連結預金残高を比較します。各組織の集計範囲は完全には一致しないため、規模の目安として扱います。</span></li>
+                                <li><strong>データ更新</strong><span>公表資料から作成した JSON スナップショットをアプリ内に保存しています。表示時に統計APIや金融機関のサイトへ自動接続せず、更新時は新しい公表資料を確認して該当するスナップショットを差し替えます。</span></li>
                                 <li><strong>比較範囲</strong><span>507組合の年度合計値です。単年度の全国集計から、個別組合の経営状況や年度をまたぐ傾向を判断することはできません。</span></li>
                             </ul>
                         </article>

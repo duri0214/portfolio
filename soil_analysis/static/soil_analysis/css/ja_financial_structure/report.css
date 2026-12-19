@@ -87,6 +87,20 @@
 .ja-flow-item small { color: var(--ja-muted); font-size: .76rem; }
 .ja-flow-item-result { border-color: #98bea3; background: #f3f8f3; }
 
+.ja-fund-panel { margin-top: 28px; }
+.ja-fund-chart { display: grid; gap: 17px; margin: 0; padding: 0; list-style: none; }
+.ja-fund-chart-row { display: grid; grid-template-columns: minmax(190px, 1.2fr) minmax(0, 3fr) minmax(92px, .65fr); align-items: center; gap: 14px; }
+.ja-fund-chart-label { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--ja-ink); font-size: .87rem; font-weight: 700; }
+.ja-fund-chart-label small { flex: 0 0 auto; color: var(--ja-muted); font-size: .75rem; font-weight: 600; }
+.ja-fund-bar-track { height: 18px; overflow: hidden; border-radius: 99px; background: #edf1ee; }
+.ja-fund-bar-fill { display: block; height: 100%; min-width: 2px; border-radius: inherit; background: linear-gradient(90deg, #6593a9, #8bb6c7); }
+.ja-fund-chart-row-ja .ja-fund-chart-label { color: var(--ja-green); }
+.ja-fund-chart-row-ja .ja-fund-bar-fill { background: linear-gradient(90deg, #34785c, #75ab7f); }
+.ja-fund-chart-value { color: var(--ja-ink); font-size: .95rem; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ja-fund-scope-note { margin: 15px 0 0; color: var(--ja-muted); font-size: .79rem; line-height: 1.55; }
+.ja-fund-source-links { margin-top: 12px; }
+.ja-fund-insight { margin-top: 18px; }
+
 .ja-panel { height: 100%; padding: 21px; border: 1px solid var(--ja-border); border-radius: 15px; background: #fff; box-shadow: 0 5px 18px #19352b0b; }
 .ja-panel-heading { align-items: flex-start; margin-bottom: 18px; }
 .ja-panel-heading h3 { margin: 0 0 5px; color: var(--ja-ink); font-size: 1.08rem; font-weight: 750; }
@@ -153,4 +167,8 @@
     .ja-section-heading { align-items: flex-start; flex-direction: column; }
     .ja-source-details > div { grid-template-columns: 1fr; gap: 3px; }
     .ja-panel { padding: 16px; }
+    .ja-fund-chart { gap: 18px; }
+    .ja-fund-chart-row { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; }
+    .ja-fund-chart-label { justify-content: flex-start; flex-wrap: wrap; }
+    .ja-fund-bar-track { grid-column: 1 / -1; grid-row: 2; }
 }

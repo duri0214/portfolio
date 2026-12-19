@@ -41,6 +41,25 @@ class JaFinancialStructureServiceTests(SimpleTestCase):
         )
         self.assertEqual(report["total_rounding_difference_thousand_yen"], 142)
 
+    def test_fund_volume_compares_ja_with_mega_bank_groups(self):
+        """
+        シナリオ:
+        - 入力: 2026年3月末のJA・メガバンク各グループの残高スナップショット。
+        - 処理: 兆円への換算、JAに対する倍率、最大値基準のバー幅を計算する。
+        - 期待値: JAと3グループの残高・倍率が比較できること。
+        """
+        report = JaFinancialStructureService.build_report()
+        comparison = report["fund_volume"]
+        rows = {row["key"]: row for row in comparison["comparison_rows"]}
+
+        self.assertEqual(rows["ja_bank"]["amount_trillion_yen"], Decimal("107.0"))
+        self.assertEqual(rows["mufg"]["amount_trillion_yen"], Decimal("239.4"))
+        self.assertEqual(rows["smfg"]["amount_trillion_yen"], Decimal("185.7"))
+        self.assertEqual(rows["mizuho"]["amount_trillion_yen"], Decimal("165.9"))
+        self.assertEqual(rows["mufg"]["multiple_of_ja"], Decimal("2.24"))
+        self.assertEqual(rows["ja_bank"]["bar_width_percent"], Decimal("44.7"))
+        self.assertEqual(comparison["smallest_megabank"]["key"], "mizuho")
+
 
 class JaFinancialStructureReportViewTests(SimpleTestCase):
     def test_report_displays_dataset_scope_and_aggregated_results(self):
@@ -61,6 +80,12 @@ class JaFinancialStructureReportViewTests(SimpleTestCase):
         self.assertContains(response, "部門別損益計算書（総括版）")
         self.assertContains(response, "000040431613")
         self.assertContains(response, "https://www.e-stat.go.jp/stat-search/files")
+        self.assertContains(response, "JAバンクとメガバンクの貯金・預金残高")
+        self.assertContains(response, "107.0兆円")
+        self.assertContains(response, "239.4兆円")
+        self.assertContains(response, "165.9兆円")
+        self.assertContains(response, "JAの2.24倍")
+        self.assertContains(response, "各社の連結預金残高")
 
     @patch("soil_analysis.views.PrefectureCommercialAreaService.build")
     def test_soil_analysis_home_links_to_the_report(self, build_dashboard):

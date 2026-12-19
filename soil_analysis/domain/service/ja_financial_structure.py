@@ -3,6 +3,7 @@ from decimal import Decimal, ROUND_HALF_UP
 from typing import Any
 
 from soil_analysis.domain.dataprovider.ja_financial_statistics import (
+    load_ja_fund_volume_statistics,
     load_ja_financial_statistics,
 )
 
@@ -31,6 +32,9 @@ class JaFinancialStructureService:
         )
         farm_guidance = departments_by_key["farm_guidance"]
         total = cls._summarize_values("総合農協全体", source_data["total"])
+        fund_volume = cls._build_fund_volume_comparison(
+            load_ja_fund_volume_statistics()
+        )
         metadata = {
             **source_data["metadata"],
             "published_at": datetime.fromisoformat(
@@ -47,6 +51,7 @@ class JaFinancialStructureService:
         return {
             "metadata": metadata,
             "total": total,
+            "fund_volume": fund_volume,
             "financial": financial,
             "economic": economic,
             "farm_guidance": farm_guidance,
@@ -60,6 +65,38 @@ class JaFinancialStructureService:
                 total["calculated_business_profit_thousand_yen"]
                 - total["reported_business_profit_thousand_yen"]
             ),
+        }
+
+    @classmethod
+    def _build_fund_volume_comparison(
+        cls, source_data: dict[str, Any]
+    ) -> dict[str, Any]:
+        source_rows = source_data["institutions"]
+        ja_row = next(row for row in source_rows if row["key"] == "ja_bank")
+        ja_amount = Decimal(ja_row["amount_million_yen"])
+        maximum_amount = max(Decimal(row["amount_million_yen"]) for row in source_rows)
+
+        comparison_rows = []
+        for row in source_rows:
+            amount = Decimal(row["amount_million_yen"])
+            comparison_rows.append(
+                {
+                    **row,
+                    "is_ja": row["key"] == "ja_bank",
+                    "amount_trillion_yen": cls._to_trillion_yen(amount),
+                    "bar_width_percent": cls._percentage(amount, maximum_amount),
+                    "multiple_of_ja": (amount / ja_amount).quantize(
+                        Decimal("0.01"), rounding=ROUND_HALF_UP
+                    ),
+                }
+            )
+
+        megabanks = [row for row in comparison_rows if not row["is_ja"]]
+        smallest_megabank = min(megabanks, key=lambda row: row["amount_trillion_yen"])
+        return {
+            "metadata": source_data["metadata"],
+            "comparison_rows": comparison_rows,
+            "smallest_megabank": smallest_megabank,
         }
 
     @classmethod
@@ -119,7 +156,13 @@ class JaFinancialStructureService:
         )
 
     @staticmethod
-    def _percentage(numerator: int, denominator: int) -> Decimal:
+    def _to_trillion_yen(million_yen: Decimal) -> Decimal:
+        return (million_yen / Decimal(1_000_000)).quantize(
+            Decimal("0.1"), rounding=ROUND_HALF_UP
+        )
+
+    @staticmethod
+    def _percentage(numerator: int | Decimal, denominator: int | Decimal) -> Decimal:
         return (Decimal(numerator) / Decimal(denominator) * 100).quantize(
             Decimal("0.1"), rounding=ROUND_HALF_UP
         )
