@@ -189,6 +189,7 @@ class JaFinancialStructureReportViewTests(SimpleTestCase):
         self.assertContains(response, "-525.9億円")
         self.assertContains(response, "部門別損益計算書（総括版）")
         self.assertContains(response, "事業利益から経常利益まで")
+        self.assertContains(response, "JAの事業利益を支える柱は金融部門です")
         self.assertContains(response, "事業外収益⑨")
         self.assertContains(response, "事業外費用⑪")
         self.assertContains(response, "経常利益⑬")

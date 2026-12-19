@@ -241,6 +241,10 @@
 .ja-insight-note { display: grid; gap: 4px; padding: 13px 15px; border-radius: 11px; background: #f8f2ec; }
 .ja-insight-note strong { color: var(--ja-ink); font-size: .88rem; }
 .ja-insight-note span { color: var(--ja-muted); font-size: .82rem; line-height: 1.55; }
+.ja-key-insight { gap: 6px; padding: 17px 20px; border-left: 4px solid #9e5b43; }
+.ja-key-insight .ja-key-insight-kicker { color: #8b5a42; font-size: .7rem; font-weight: 800; letter-spacing: .08em; }
+.ja-key-insight .ja-key-insight-title { font-size: 1.08rem; line-height: 1.4; }
+.ja-key-insight .ja-key-insight-definition { padding-top: 6px; border-top: 1px solid #eadbd0; font-size: .78rem; }
 .ja-result-note { margin-top: 20px; border-color: #e4d2c3; background: #faf4ed; color: var(--ja-ink); }
 .ja-result-note > i { color: var(--ja-primary); }
 .ja-result-note span { color: #6e625b; }

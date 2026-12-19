@@ -73,9 +73,11 @@
             </article>
         </section>
 
-        <aside class="ja-insight-note mb-4" aria-label="事業利益と経常利益の違い">
-            <strong>事業利益から事業外の収支を加減した値が、統計表の経常利益です。</strong>
-            <span>事業利益は事業総利益から事業管理費を差し引いたJA会計上の部門利益です。事業外収益を加え、事業外費用を差し引くと経常利益になります。どちらも減価償却費を戻していないため、EBITDAではありません。</span>
+        <aside class="ja-insight-note ja-key-insight mb-4" aria-label="JAの事業利益の柱">
+            <span class="ja-key-insight-kicker">POINT / 2024年度</span>
+            <strong class="ja-key-insight-title">JAの事業利益を支える柱は金融部門です。</strong>
+            <span>農業関連事業は事業収益{{ report.agriculture_related_analysis.department.business_revenue_oku|floatformat:1|intcomma }}億円と規模が大きい一方、事業利益は{{ report.agriculture_related_analysis.department.reported_business_profit_oku|floatformat:1|intcomma }}億円です。金融部門の事業利益{{ report.financial.reported_business_profit_oku|floatformat:1|intcomma }}億円が、経済事業（{{ report.economic.reported_business_profit_oku|floatformat:1|intcomma }}億円）や営農指導事業（{{ report.farm_guidance.reported_business_profit_oku|floatformat:1|intcomma }}億円）の赤字を補い、総合農協全体で{{ report.total.reported_business_profit_oku|floatformat:1|intcomma }}億円の事業利益を計上しています。</span>
+            <span class="ja-key-insight-definition">事業利益は、事業総利益から事業管理費を差し引いたJA会計上の部門利益です。事業外収益・費用を加減すると経常利益になり、減価償却費を戻すEBITDAとは異なります。</span>
         </aside>
 
         <nav class="nav nav-tabs ja-report-tabs mb-4" id="ja-financial-tabs" role="tablist" aria-label="JA収支構造レポートのテーマ">
