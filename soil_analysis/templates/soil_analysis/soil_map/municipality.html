@@ -20,6 +20,83 @@
                 <div class="col-md-4"><div class="card h-100 border-secondary"><div class="card-body"><div class="small text-muted">分類できなかった面積</div><strong class="h4">{{ aggregation.unclassified_area_sq_m|floatformat:0|intcomma }} ㎡</strong></div></div></div>
             </div>
             <div class="alert alert-secondary small">構成比は、分類できた面積を分母にした値です。未分類には土壌属性未設定、市街地・水域など土壌図で分類されない範囲を含みます。圃場単位の土壌診断ではありません。</div>
+            <section class="card shadow-sm mb-4" aria-labelledby="similar-municipalities-heading">
+                <div class="card-header bg-white">
+                    <h2 class="h5 mb-1" id="similar-municipalities-heading">土壌構成が近い他都道府県の市区町村</h2>
+                    <p class="small text-muted mb-0">同じ土壌図版・市区町村境界版で集計した地域を、分類済み面積の構成比で比較します。</p>
+                </div>
+                <div class="card-body">
+                    <form method="get" class="row g-2 align-items-end mb-3">
+                        <div class="col-sm-6 col-md-4">
+                            <label for="similarity-level" class="form-label">比較する分類の粒度</label>
+                            <select id="similarity-level" name="similarity_level" class="form-select">
+                                {% for option in soil_comparison_level_options %}
+                                    <option value="{{ option.value }}" {% if option.selected %}selected{% endif %}>{{ option.label }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-sm-auto">
+                            <button type="submit" class="btn btn-primary">類似地域を比較</button>
+                        </div>
+                    </form>
+                    <p class="small text-muted">類似度は全変動距離（各分類の構成比差の絶対値の合計を2で割った値）を100点から引いて算出します。同じ都道府県は除外し、類似度の高い上位10地域を表示します。</p>
+                    <p class="small text-muted">警告条件: 市区町村面積が10 km²未満、または未分類面積が市区町村面積の20%以上。</p>
+                    <p class="small text-muted">{{ municipality.name }}の未分類率: {{ target_unclassified_ratio_percent|floatformat:1 }}%</p>
+                    {% if target_reliability_warnings %}
+                        <div class="alert alert-warning small" role="status">
+                            <strong>{{ municipality.name }}の比較に関する注意:</strong>
+                            {% for warning in target_reliability_warnings %}{{ warning }}{% if not forloop.last %} / {% endif %}{% endfor %}。
+                        </div>
+                    {% endif %}
+                    {% if not has_target_classified_area %}
+                        <div class="alert alert-info mb-0">分類済みの土壌面積がないため、類似地域を比較できません。</div>
+                    {% elif comparisons %}
+                        <div class="table-responsive">
+                            <table class="table table-sm table-hover align-middle mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th scope="col">順位</th>
+                                        <th scope="col">市区町村</th>
+                                        <th scope="col" class="text-end">類似度</th>
+                                        <th scope="col">主な構成比の差（{{ municipality.name }} → 比較先、{{ soil_similarity_level_label }}）</th>
+                                        <th scope="col" class="text-end">分類済面積</th>
+                                        <th scope="col" class="text-end">未分類率</th>
+                                        <th scope="col">比較上の注意</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for comparison in comparisons %}
+                                        <tr>
+                                            <td>{{ forloop.counter }}</td>
+                                            <td><a href="{% url 'soil:soil_map_municipality' comparison.municipality_code %}">{{ comparison.municipality_name }}</a></td>
+                                            <td class="text-end fw-semibold">{{ comparison.similarity_percent|floatformat:1 }}%</td>
+                                            <td>
+                                                {% for difference in comparison.composition_differences %}
+                                                    <div>{{ difference.label }}: {{ difference.target_ratio|floatformat:1 }}% → {{ difference.municipality_ratio|floatformat:1 }}%（差 {{ difference.difference_points|floatformat:1 }} ポイント）</div>
+                                                {% empty %}
+                                                    構成比の差はありません
+                                                {% endfor %}
+                                            </td>
+                                            <td class="text-end">{{ comparison.classified_area_sq_m|floatformat:0|intcomma }} ㎡</td>
+                                            <td class="text-end">{{ comparison.unclassified_ratio_percent|floatformat:1 }}%</td>
+                                            <td>
+                                                {% for warning in comparison.reliability_warnings %}
+                                                    <span class="badge text-bg-warning">{{ warning }}</span>
+                                                {% empty %}
+                                                    <span class="text-muted">なし</span>
+                                                {% endfor %}
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <div class="alert alert-info mb-0">別都道府県に比較可能な市区町村の集計がありません。</div>
+                    {% endif %}
+                    <p class="small text-muted mt-3 mb-0">この類似度は土壌図上の市区町村別構成の比較です。圃場条件、気象、作物適性、収量を示すものではありません。栽培事例や地域特性を調べる手掛かりとして利用してください。</p>
+                </div>
+            </section>
             <section class="card border-primary shadow-sm mb-4">
                 <div class="card-body">
                     <h2 class="h5">この地域の土壌から読み取れること</h2>

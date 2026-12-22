@@ -1,7 +1,14 @@
 """市区町村境界と土壌面積集計の永続化を扱うリポジトリ。"""
 
+from collections.abc import Iterable
+
 from django.db.models import Sum
 
+from soil_analysis.domain.valueobject.municipality_soil_similarity import (
+    MunicipalitySoilProfile,
+    SoilAreaProfile,
+    SoilComparisonLevel,
+)
 from soil_analysis.models import (
     MunicipalityBoundary,
     MunicipalityBoundaryDataset,
@@ -145,6 +152,96 @@ class MunicipalitySoilRepository:
     def get_soil_area_rows(aggregation: MunicipalitySoilAggregation):
         """詳細ページ用の土壌分類面積を返す。"""
         return aggregation.soil_areas.all()
+
+    @staticmethod
+    def build_soil_profile(
+        aggregation: MunicipalitySoilAggregation,
+        soil_area_rows: Iterable[MunicipalitySoilArea] | None = None,
+    ) -> MunicipalitySoilProfile:
+        """集計モデルと土壌面積行を比較用の値へ変換する。"""
+        if soil_area_rows is None:
+            soil_area_rows = aggregation.soil_areas.all()
+        return MunicipalitySoilProfile(
+            municipality_code=aggregation.municipality.municipality_code,
+            municipality_name=aggregation.municipality.name,
+            prefecture_code=aggregation.municipality.prefecture_code,
+            municipality_area_sq_m=aggregation.municipality_area_sq_m,
+            classified_area_sq_m=aggregation.classified_area_sq_m,
+            unclassified_area_sq_m=aggregation.unclassified_area_sq_m,
+            soil_areas=tuple(
+                SoilAreaProfile(
+                    soil_group_code=row.soil_group_code,
+                    soil_subgroup_code=row.soil_subgroup_code,
+                    soil_series_code=row.soil_series_code,
+                    soil_name=row.soil_name,
+                    area_sq_m=row.area_sq_m,
+                )
+                for row in soil_area_rows
+            ),
+        )
+
+    @classmethod
+    def get_other_prefecture_soil_profiles(
+        cls,
+        aggregation: MunicipalitySoilAggregation,
+        level: SoilComparisonLevel,
+    ) -> list[MunicipalitySoilProfile]:
+        """同じ入力データ版で集計した他都道府県の市区町村構成を返す。"""
+        area_fields = [f"soil_areas__{field}" for field in level.fields]
+        candidate_rows = (
+            MunicipalitySoilAggregation.objects.filter(
+                soil_dataset_id=aggregation.soil_dataset_id,
+                boundary_dataset_id=aggregation.boundary_dataset_id,
+                classified_area_sq_m__gt=0,
+            )
+            .exclude(
+                municipality__prefecture_code=aggregation.municipality.prefecture_code
+            )
+            .values(
+                "municipality__municipality_code",
+                "municipality__name",
+                "municipality__prefecture_code",
+                "municipality_area_sq_m",
+                "classified_area_sq_m",
+                "unclassified_area_sq_m",
+                *area_fields,
+            )
+            .annotate(area_sq_m=Sum("soil_areas__area_sq_m"))
+            .order_by("municipality__municipality_code", *area_fields)
+        )
+        profiles_by_code = {}
+        for row in candidate_rows:
+            municipality_code = row["municipality__municipality_code"]
+            profile = profiles_by_code.setdefault(
+                municipality_code,
+                {
+                    "municipality_code": municipality_code,
+                    "municipality_name": row["municipality__name"],
+                    "prefecture_code": row["municipality__prefecture_code"],
+                    "municipality_area_sq_m": row["municipality_area_sq_m"],
+                    "classified_area_sq_m": row["classified_area_sq_m"],
+                    "unclassified_area_sq_m": row["unclassified_area_sq_m"],
+                    "soil_areas": [],
+                },
+            )
+            if row["area_sq_m"] is None:
+                continue
+            values = {
+                field: row.get(f"soil_areas__{field}", "") or ""
+                for field in SoilComparisonLevel.SOIL_SERIES.fields + ("soil_name",)
+            }
+            profile["soil_areas"].append(
+                SoilAreaProfile(**values, area_sq_m=row["area_sq_m"])
+            )
+        return [
+            MunicipalitySoilProfile(
+                **{
+                    **profile,
+                    "soil_areas": tuple(profile["soil_areas"]),
+                }
+            )
+            for profile in profiles_by_code.values()
+        ]
 
     @staticmethod
     def get_soil_area_summaries(

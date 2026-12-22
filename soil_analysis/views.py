@@ -460,7 +460,8 @@ class MunicipalitySoilDetailView(TemplateView):
         if not municipality_code.isdigit() or len(municipality_code) != 5:
             raise Http404("Municipality does not exist.")
         municipality_context = MunicipalitySoilMapService.build_municipality_context(
-            municipality_code
+            municipality_code,
+            self.request.GET.get("similarity_level"),
         )
         if not municipality_context:
             raise Http404("Municipality does not exist.")

@@ -15,11 +15,15 @@ from soil_analysis.domain.service.municipality_boundary_import import (
 from soil_analysis.domain.service.municipality_soil_aggregation import (
     MunicipalitySoilAggregationService,
 )
+from soil_analysis.domain.service.municipality_soil_map import (
+    MunicipalitySoilMapService,
+)
 from soil_analysis.domain.service.shape_import_job import ShapeImportJobService
 from soil_analysis.models import (
     MunicipalityBoundary,
     MunicipalityBoundaryDataset,
     MunicipalitySoilAggregation,
+    MunicipalitySoilArea,
     ShapeImportJob,
     SoilMapDataset,
     SoilMapPolygon,
@@ -203,11 +207,52 @@ class MunicipalitySoilAggregationServiceTest(TestCase):
     ):
         """
         シナリオ:
-        - 入力: 再計算済みの青森市土壌面積と、ホームの地図表示。
+        - 入力: 再計算済みの青森市土壌面積と、同じ市区町村に属する別土壌図版の比較データ。
         - 処理: ホーム、都道府県詳細、市区町村詳細と旧土壌都道府県URLをGETする。
-        - 期待値: ホームは天気・商圏だけを表示し、共通詳細の土壌分析タブから市区町村と分類別構成比、代表地点を指定した農研機構地図を確認でき、削除済みの旧URLは404になること。
+        - 期待値: ホームは天気・商圏だけを表示し、共通詳細の土壌分析タブから市区町村、構成比、他都道府県との類似比較、代表地点を指定した農研機構地図を確認でき、削除済みの旧URLは404になること。
         """
         MunicipalitySoilAggregationService.recalculate_active_datasets()
+        self.assertEqual(
+            MunicipalitySoilMapService.build_municipality_context("02201", "group")[
+                "candidate_count"
+            ],
+            46,
+        )
+
+        other_soil_dataset = SoilMapDataset.objects.create(
+            source_file_name="別版_20.zip",
+            source_sha256="c" * 64,
+            source_crs="GCS_JGD_2000",
+            feature_count=1,
+            is_active=False,
+            imported_at=timezone.now(),
+        )
+        other_version_aggregation = MunicipalitySoilAggregation.objects.create(
+            soil_dataset=other_soil_dataset,
+            boundary_dataset=self.boundary_dataset,
+            municipality=MunicipalityBoundary.objects.get(
+                dataset=self.boundary_dataset,
+                municipality_code="03001",
+            ),
+            municipality_area_sq_m=20_000_000,
+            classified_area_sq_m=20_000_000,
+            unclassified_area_sq_m=0,
+            calculated_at=timezone.now(),
+        )
+        MunicipalitySoilArea.objects.create(
+            aggregation=other_version_aggregation,
+            soil_group_code="A",
+            soil_subgroup_code="A1",
+            soil_series_code="A11",
+            soil_name="黒ボク土",
+            area_sq_m=20_000_000,
+        )
+        self.assertEqual(
+            MunicipalitySoilMapService.build_municipality_context("02201", "group")[
+                "candidate_count"
+            ],
+            46,
+        )
 
         home_response = self.client.get(reverse("soil:home"))
         prefecture_response = self.client.get(
@@ -243,10 +288,24 @@ class MunicipalitySoilAggregationServiceTest(TestCase):
             "lat=30.250000&amp;lng=140.250000&amp;zoom=12",
         )
         self.assertContains(municipality_response, "農研機構の地点指定地図を開く")
+        self.assertContains(municipality_response, "土壌構成が近い他都道府県の市区町村")
+        self.assertContains(municipality_response, "市区町村3")
+        self.assertContains(municipality_response, "類似度")
+        self.assertContains(municipality_response, "青森市の未分類率: 0.0%")
+        self.assertNotContains(municipality_response, "弘前市")
         self.assertContains(
             municipality_response,
             f"{reverse('soil:prefecture_detail', kwargs={'prefecture_id': 2})}#soil-analysis",
         )
+        name_comparison_response = self.client.get(
+            reverse(
+                "soil:soil_map_municipality",
+                kwargs={"municipality_code": "02201"},
+            ),
+            {"similarity_level": "name"},
+        )
+        self.assertContains(name_comparison_response, 'value="name" selected')
+        self.assertContains(name_comparison_response, "土壌名")
 
     def _create_national_test_data(self):
         for prefecture_code in range(1, 48):
