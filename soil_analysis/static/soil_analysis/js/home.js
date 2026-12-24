@@ -19,6 +19,9 @@ document.addEventListener("DOMContentLoaded", () => {
     const regionalAnalysisDetailLink = document.getElementById(
         "regional-analysis-detail-link",
     );
+    const regionalAnalysisDetailActions = document.getElementById(
+        "regional-analysis-detail-actions",
+    );
     const commercialDataElement = document.getElementById("commercial-area-map-data");
     const soilAvailabilityElement = document.getElementById(
         "soil-availability-map-data",
@@ -33,6 +36,7 @@ document.addEventListener("DOMContentLoaded", () => {
         !soilAvailabilityLabel ||
         !soilAnalysisDetailLink ||
         !regionalAnalysisDetailLink ||
+        !regionalAnalysisDetailActions ||
         !commercialDataElement ||
         !soilAvailabilityElement ||
         !window.jpmap
@@ -120,6 +124,7 @@ document.addEventListener("DOMContentLoaded", () => {
         soilAvailabilityLight.setAttribute("aria-label", availability.label);
         soilAvailabilityLabel.textContent = availability.label;
         soilAvailabilityDetail.hidden = false;
+        regionalAnalysisDetailActions.hidden = false;
         regionalAnalysisDetailLink.href = regionalDetailUrlTemplate.replace(
             "999",
             String(area.code),
