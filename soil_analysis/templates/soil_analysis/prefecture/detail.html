@@ -157,7 +157,7 @@
                         <p class="mb-2">市区町村別の土壌を表示するには、市区町村境界データの登録が必要です。</p>
                         <p class="small mb-2">「地図データを管理」の「市区町村境界」で、国土数値情報の行政区域データ（N03）の全国 Shape ZIP（<code>N03-YYYY0101_GML.zip</code>）を登録し、「面積を更新」を実行してください。</p>
                         {% if request.user.is_superuser %}
-                            <a class="btn btn-sm btn-outline-primary" href="{% url 'soil:soil_map_upload' %}">地図データを管理</a>
+                            <a class="btn btn-sm btn-outline-primary" href="{% url 'soil:soil_map_upload' %}?return_prefecture={{ area.japan_map_code }}">地図データを管理</a>
                         {% else %}
                             <button class="btn btn-sm btn-outline-secondary" type="button" disabled>地図データを管理</button>
                             <span class="small ms-2">管理者権限が必要です。管理者にこのデータの登録を依頼してください。</span>
@@ -168,7 +168,7 @@
                         <p class="mb-2">市区町村別の土壌を表示するには、全国土壌図の登録が必要です。</p>
                         <p class="small mb-2">「地図データを管理」の「全国土壌図」で農研機構の全国20万分の1土壌図（<code>全国_20.zip</code>）を登録し、「面積を更新」を実行してください。</p>
                         {% if request.user.is_superuser %}
-                            <a class="btn btn-sm btn-outline-primary" href="{% url 'soil:soil_map_upload' %}">地図データを管理</a>
+                            <a class="btn btn-sm btn-outline-primary" href="{% url 'soil:soil_map_upload' %}?return_prefecture={{ area.japan_map_code }}">地図データを管理</a>
                         {% else %}
                             <button class="btn btn-sm btn-outline-secondary" type="button" disabled>地図データを管理</button>
                             <span class="small ms-2">管理者権限が必要です。管理者にこのデータの登録を依頼してください。</span>

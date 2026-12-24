@@ -331,8 +331,8 @@ class MunicipalityBoundaryUploadView(LoginRequiredMixin, UserPassesTestMixin, Fo
         return super().form_valid(form)
 
 
-class ShapeImportJobContextMixin:
-    """取込画面のURLで指定されたジョブをテンプレートへ渡す。"""
+class SoilMapManagementContextMixin:
+    """地図データ管理画面の取込ジョブと土壌分析への戻り先を組み立てる。"""
 
     def _import_job(self):
         job_id = self.request.GET.get("import_job")
@@ -340,9 +340,43 @@ class ShapeImportJobContextMixin:
             return None
         return ShapeImportJob.objects.filter(pk=job_id).first()
 
+    def _return_prefecture_id(self) -> int | None:
+        raw_prefecture_id = self.request.GET.get("return_prefecture")
+        if not raw_prefecture_id or not raw_prefecture_id.isdecimal():
+            return None
+        prefecture_id = int(raw_prefecture_id)
+        return prefecture_id if 1 <= prefecture_id <= 47 else None
+
+    def _return_url(self) -> str | None:
+        prefecture_id = self._return_prefecture_id()
+        if prefecture_id is None:
+            return None
+        return (
+            f"{reverse('soil:prefecture_detail', kwargs={'prefecture_id': prefecture_id})}"
+            "#soil-analysis"
+        )
+
+    def _management_url(self, import_job_id=None) -> str:
+        query = {}
+        if import_job_id:
+            query["import_job"] = import_job_id
+        prefecture_id = self._return_prefecture_id()
+        if prefecture_id is not None:
+            query["return_prefecture"] = prefecture_id
+        management_url = reverse("soil:soil_map_upload")
+        if query:
+            return f"{management_url}?{urlencode(query)}"
+        return management_url
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["return_prefecture"] = self._return_prefecture_id()
+        context["return_url"] = self._return_url()
+        return context
+
 
 class SoilMapImportJobUploadView(
-    ShapeImportJobContextMixin, LoginRequiredMixin, UserPassesTestMixin, FormView
+    SoilMapManagementContextMixin, LoginRequiredMixin, UserPassesTestMixin, FormView
 ):
     """土壌図ZIPの保存と取込ジョブの開始を担当する。"""
 
@@ -368,11 +402,11 @@ class SoilMapImportJobUploadView(
             form.add_error("file", str(error))
             return self.form_invalid(form)
         messages.success(self.request, "土壌図ZIPの取込ジョブを開始しました。")
-        return redirect(f"{reverse('soil:soil_map_upload')}?import_job={job.pk}")
+        return redirect(self._management_url(import_job_id=job.pk))
 
 
 class MunicipalityBoundaryImportJobUploadView(
-    ShapeImportJobContextMixin, LoginRequiredMixin, UserPassesTestMixin, FormView
+    SoilMapManagementContextMixin, LoginRequiredMixin, UserPassesTestMixin, FormView
 ):
     """市区町村境界ZIPの保存と取込ジョブの開始を担当する。"""
 
@@ -399,7 +433,7 @@ class MunicipalityBoundaryImportJobUploadView(
             form.add_error("file", str(error))
             return self.form_invalid(form)
         messages.success(self.request, "市区町村境界ZIPの取込ジョブを開始しました。")
-        return redirect(f"{reverse('soil:soil_map_upload')}?import_job={job.pk}")
+        return redirect(self._management_url(import_job_id=job.pk))
 
 
 class ShapeImportJobStepView(LoginRequiredMixin, UserPassesTestMixin, View):
@@ -429,7 +463,9 @@ class ShapeImportJobStepView(LoginRequiredMixin, UserPassesTestMixin, View):
         }
 
 
-class MunicipalitySoilAggregationView(LoginRequiredMixin, UserPassesTestMixin, View):
+class MunicipalitySoilAggregationView(
+    SoilMapManagementContextMixin, LoginRequiredMixin, UserPassesTestMixin, View
+):
     """有効な土壌図と市区町村境界から面積集計を再作成する。"""
 
     def test_func(self):
@@ -444,12 +480,13 @@ class MunicipalitySoilAggregationView(LoginRequiredMixin, UserPassesTestMixin, V
             )
         except MunicipalitySoilAggregationError as error:
             messages.error(request, str(error))
+            return redirect(self._management_url())
         else:
             messages.success(
                 request,
                 f"{municipality_count:,}市区町村の土壌面積・構成比を更新しました。",
             )
-        return redirect("soil:home")
+        return redirect(self._return_url() or reverse("soil:home"))
 
 
 class MunicipalitySoilDetailView(TemplateView):

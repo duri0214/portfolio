@@ -203,7 +203,7 @@ class ShapeImportJobViewTest(TestCase):
         シナリオ:
         - 入力: 管理者と全国47都道府県を含む土壌図Shape ZIP。
         - 処理: ZIPをアップロードしてから、step APIを完了まで呼び出す。
-        - 期待値: アップロード要求はジョブ作成で戻り、段階取込の完了後に新しいデータ版が有効になる。
+        - 期待値: 元の都道府県を保ったままジョブ作成へ戻り、段階取込の完了後に新しいデータ版が有効になって土壌分析へ戻るリンクが表示される。
         """
         administrator = get_user_model().objects.create_superuser(
             username="administrator", password="password", email="admin@example.com"
@@ -214,11 +214,16 @@ class ShapeImportJobViewTest(TestCase):
             zip_path = SoilMapImportServiceTest._create_zip_file(directory_path)
             with self.settings(MEDIA_ROOT=directory_path / "media"):
                 response = self.client.post(
-                    reverse("soil:soil_map_upload"),
+                    f"{reverse('soil:soil_map_upload')}?return_prefecture=2",
                     {"file": SimpleUploadedFile(zip_path.name, zip_path.read_bytes())},
                 )
                 self.assertEqual(response.status_code, 302)
                 job = ShapeImportJob.objects.get()
+                expected_management_url = (
+                    f"{reverse('soil:soil_map_upload')}?import_job={job.pk}"
+                    "&return_prefecture=2"
+                )
+                self.assertEqual(response["Location"], expected_management_url)
 
                 for _ in range(3):
                     response = self.client.post(
@@ -231,6 +236,13 @@ class ShapeImportJobViewTest(TestCase):
                 self.assertEqual(job.processed_record_count, 49)
                 self.assertTrue(job.soil_dataset.is_active)
                 self.assertEqual(job.soil_dataset.feature_count, 49)
+
+                response = self.client.get(expected_management_url)
+                self.assertContains(response, 'id="return-to-soil-analysis"')
+                self.assertContains(
+                    response,
+                    f"{reverse('soil:prefecture_detail', args=[2])}#soil-analysis",
+                )
 
 
 class SoilMapUploadViewTest(TestCase):
@@ -251,10 +263,24 @@ class SoilMapUploadViewTest(TestCase):
             username="administrator", password="password", email="admin@example.com"
         )
         self.client.force_login(administrator)
-        response = self.client.get(reverse("soil:soil_map_upload"))
+        response = self.client.get(
+            f"{reverse('soil:soil_map_upload')}?return_prefecture=2"
+        )
         self.assertContains(response, "地図データを管理")
         self.assertContains(response, reverse("soil:municipality_boundary_upload"))
         self.assertContains(response, reverse("soil:municipality_soil_recalculate"))
+        self.assertContains(
+            response,
+            f'action="{reverse("soil:soil_map_upload")}?return_prefecture=2"',
+        )
+        self.assertContains(
+            response,
+            f'action="{reverse("soil:municipality_boundary_upload")}?return_prefecture=2"',
+        )
+        self.assertContains(
+            response,
+            f'action="{reverse("soil:municipality_soil_recalculate")}?return_prefecture=2"',
+        )
         self.assertContains(response, "全国_20.zip")
         self.assertContains(response, "N03-YYYY0101_GML.zip")
         self.assertNotContains(response, "直接ダウンロード")

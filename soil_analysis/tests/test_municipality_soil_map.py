@@ -344,7 +344,10 @@ class MunicipalitySoilAggregationServiceTest(TestCase):
         self.client.force_login(administrator)
         response = self.client.get(detail_url)
 
-        self.assertContains(response, reverse("soil:soil_map_upload"))
+        self.assertContains(
+            response,
+            f"{reverse('soil:soil_map_upload')}?return_prefecture=2",
+        )
         self.assertContains(response, "地図データを管理")
 
     def test_missing_soil_map_notice_shows_registration_steps(self):
@@ -365,6 +368,31 @@ class MunicipalitySoilAggregationServiceTest(TestCase):
         self.assertContains(response, "全国_20.zip")
         self.assertContains(response, "「面積を更新」を実行")
         self.assertContains(response, "管理者にこのデータの登録を依頼してください")
+
+    def test_recalculating_municipality_areas_returns_to_the_soil_analysis_tab(self):
+        """
+        シナリオ:
+        - 入力: 全国土壌図と市区町村境界が登録済みで、戻り先の都道府県が指定された状態。
+        - 処理: 管理者が市区町村別の土壌面積を更新する。
+        - 期待値: 面積を更新した後、元の都道府県詳細の土壌分析タブへ戻ること。
+        """
+        administrator = get_user_model().objects.create_superuser(
+            username="soil-area-admin",
+            password="password",
+            email="admin@example.com",
+        )
+        self.client.force_login(administrator)
+
+        response = self.client.post(
+            f"{reverse('soil:municipality_soil_recalculate')}?return_prefecture=2"
+        )
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(
+            response["Location"],
+            f"{reverse('soil:prefecture_detail', kwargs={'prefecture_id': 2})}"
+            "#soil-analysis",
+        )
 
     def _create_national_test_data(self):
         for prefecture_code in range(1, 48):

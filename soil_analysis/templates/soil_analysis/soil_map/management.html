@@ -29,7 +29,7 @@
                                     <div><strong>指定するファイル:</strong> <code>全国_20.zip</code></div>
                                     <div><a href="https://soil-inventory.rad.naro.go.jp/download20.html" target="_blank" rel="noopener noreferrer">配布ページを開く</a></div>
                                 </div>
-                                <form method="post" action="{% url 'soil:soil_map_upload' %}" enctype="multipart/form-data">
+                                <form method="post" action="{% url 'soil:soil_map_upload' %}{% if return_prefecture %}?return_prefecture={{ return_prefecture }}{% endif %}" enctype="multipart/form-data">
                                     {% csrf_token %}
                                     <div class="mb-3">
                                         {{ soil_map_form.file.label_tag }}
@@ -51,7 +51,7 @@
                                     <div><strong>指定するファイル:</strong> <code>N03-YYYY0101_GML.zip</code></div>
                                     <div><a href="https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N03-2026.html" target="_blank" rel="noopener noreferrer">配布ページを開く</a></div>
                                 </div>
-                                <form method="post" action="{% url 'soil:municipality_boundary_upload' %}" enctype="multipart/form-data">
+                                <form method="post" action="{% url 'soil:municipality_boundary_upload' %}{% if return_prefecture %}?return_prefecture={{ return_prefecture }}{% endif %}" enctype="multipart/form-data">
                                     {% csrf_token %}
                                     <div class="mb-3">
                                         {{ boundary_form.file.label_tag }}
@@ -71,7 +71,7 @@
                                     <h2 class="h5 mb-1">市区町村別の土壌面積を更新</h2>
                                     <p class="small text-muted mb-0">両方のデータを登録・更新した後に実行します。土壌図と行政区域の交差面積を再計算します。</p>
                                 </div>
-                                <form method="post" action="{% url 'soil:municipality_soil_recalculate' %}">
+                                <form method="post" action="{% url 'soil:municipality_soil_recalculate' %}{% if return_prefecture %}?return_prefecture={{ return_prefecture }}{% endif %}">
                                     {% csrf_token %}
                                     <button class="btn btn-primary text-nowrap" type="submit"><i class="fas fa-calculator me-1"></i>面積を更新</button>
                                 </form>
@@ -100,6 +100,9 @@
                     <p class="small text-muted mb-3" id="shape-import-count">{{ import_job.processed_record_count }} / {{ import_job.total_record_count }} レコード</p>
                     <div class="alert alert-warning {% if import_job.status != 'failed' %}d-none{% endif %}" id="shape-import-error" role="alert">{{ import_job.error_message }}</div>
                     <button class="btn btn-outline-primary d-none" type="button" id="shape-import-retry">再開する</button>
+                    {% if return_url %}
+                        <a class="btn btn-outline-primary {% if import_job.status != 'completed' %}d-none{% endif %}" id="return-to-soil-analysis" href="{{ return_url }}">土壌分析に戻る</a>
+                    {% endif %}
                 </div>
             </div>
         </section>
@@ -118,6 +121,7 @@
                 const count = document.getElementById("shape-import-count");
                 const error = document.getElementById("shape-import-error");
                 const retry = document.getElementById("shape-import-retry");
+                const returnLink = document.getElementById("return-to-soil-analysis");
                 const csrfToken = document.querySelector("input[name=csrfmiddlewaretoken]").value;
 
                 function showRetry() {
@@ -168,6 +172,7 @@
                         if (data.status === "completed") {
                             status.className = "badge text-bg-success";
                             phase.textContent = "取込が完了しました。";
+                            returnLink?.classList.remove("d-none");
                             return;
                         }
                         await new Promise(function (resolve) { window.setTimeout(resolve, 1000); });
