@@ -125,6 +125,7 @@ def check_map_permissions(page, context, live_server, data):
         "埼玉県の地域詳細"
     )
     expect(page.locator("#soil-availability-detail")).to_be_visible()
+    expect(page.locator("#soil-availability-detail")).to_have_css("display", "grid")
     expect(page.locator("#soil-availability-light")).to_have_class(
         "soil-traffic-signal soil-signal-unregistered"
     )
@@ -132,9 +133,9 @@ def check_map_permissions(page, context, live_server, data):
     expect(page.locator("#soil-availability-label")).to_have_text(
         "土壌データ: 市区町村境界データ未登録"
     )
-    expect(
-        page.get_by_text("赤: 未登録・黄: 一部または集計待ち・緑: 全市区町村で利用可")
-    ).to_be_visible()
+    expect(page.locator("#soil-availability-legend")).to_have_text(
+        "凡例：赤＝未登録、黄＝一部または集計待ち、緑＝全市区町村で利用可"
+    )
     expect(page.locator("#soil-analysis-detail-link")).to_have_attribute(
         "href", "/soil_analysis/prefecture/11/detail#soil-analysis"
     )

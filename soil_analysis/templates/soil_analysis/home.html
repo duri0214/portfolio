@@ -109,14 +109,16 @@
                                     <strong id="commercial-area-map-detail-title">地図から都道府県を選択</strong>
                                     <span id="commercial-area-map-detail-description">都道府県をクリックすると、天気・圃場情報と土壌データの利用状況を確認できます。</span>
                                     <div class="soil-availability-detail" id="soil-availability-detail" hidden>
-                                        <div class="soil-traffic-signal soil-signal-unregistered" id="soil-availability-light" role="img" aria-label="土壌データの利用状況">
-                                            <i class="soil-signal-lamp soil-signal-red"></i>
-                                            <i class="soil-signal-lamp soil-signal-yellow"></i>
-                                            <i class="soil-signal-lamp soil-signal-green"></i>
+                                        <div class="soil-availability-summary">
+                                            <div class="soil-traffic-signal soil-signal-unregistered" id="soil-availability-light" role="img" aria-label="土壌データの利用状況">
+                                                <i class="soil-signal-lamp soil-signal-red"></i>
+                                                <i class="soil-signal-lamp soil-signal-yellow"></i>
+                                                <i class="soil-signal-lamp soil-signal-green"></i>
+                                            </div>
+                                            <span id="soil-availability-label"></span>
+                                            <a class="btn btn-sm btn-outline-primary ms-auto" id="soil-analysis-detail-link" href="#">土壌分析を見る</a>
                                         </div>
-                                        <span id="soil-availability-label"></span>
-                                        <small class="text-muted">赤: 未登録・黄: 一部または集計待ち・緑: 全市区町村で利用可</small>
-                                        <a class="btn btn-sm btn-outline-primary ms-auto" id="soil-analysis-detail-link" href="#">土壌分析を見る</a>
+                                        <small class="soil-availability-legend" id="soil-availability-legend">凡例：赤＝未登録、黄＝一部または集計待ち、緑＝全市区町村で利用可</small>
                                     </div>
                                 </div>
                                 <div class="market-legend" id="weather-map-legend">
