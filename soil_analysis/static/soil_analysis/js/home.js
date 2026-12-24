@@ -4,6 +4,9 @@ document.addEventListener("DOMContentLoaded", () => {
     const detailDescription = document.getElementById(
         "commercial-area-map-detail-description",
     );
+    const regionalSummary = document.getElementById(
+        "commercial-area-map-regional-summary",
+    );
     const soilAvailabilityDetail = document.getElementById(
         "soil-availability-detail",
     );
@@ -31,6 +34,7 @@ document.addEventListener("DOMContentLoaded", () => {
         !mapElement ||
         !detailTitle ||
         !detailDescription ||
+        !regionalSummary ||
         !soilAvailabilityDetail ||
         !soilAvailabilityLight ||
         !soilAvailabilityLabel ||
@@ -48,6 +52,81 @@ document.addEventListener("DOMContentLoaded", () => {
     const soilAvailabilityByPrefecture = JSON.parse(
         soilAvailabilityElement.textContent,
     );
+    let selectedPrefectureCode = null;
+    const redrawSelectedPrefecture = () => {
+        const mapCanvas = mapElement.querySelector("canvas");
+        if (mapCanvas) mapCanvas.dispatchEvent(new Event("mouseout"));
+    };
+
+    const installSelectedPrefectureOutline = () => {
+        const mapCanvas = mapElement.querySelector("canvas");
+        const context = mapCanvas?.getContext("2d");
+        if (!context || !window.Path2D) return;
+
+        const clearRect = context.clearRect.bind(context);
+        const beginPath = context.beginPath.bind(context);
+        const moveTo = context.moveTo.bind(context);
+        const lineTo = context.lineTo.bind(context);
+        const closePath = context.closePath.bind(context);
+        const stroke = context.stroke.bind(context);
+        let prefecturePathIndex = 0;
+        let isDrawingSelectedPrefecture = false;
+        let selectedPrefecturePath = null;
+        let outlineFramePending = false;
+
+        context.clearRect = (...args) => {
+            prefecturePathIndex = 0;
+            isDrawingSelectedPrefecture = false;
+            selectedPrefecturePath = null;
+            return clearRect(...args);
+        };
+        context.beginPath = (...args) => {
+            isDrawingSelectedPrefecture =
+                prefecturePathIndex < 47 &&
+                prefecturePathIndex + 1 === selectedPrefectureCode;
+            selectedPrefecturePath = isDrawingSelectedPrefecture
+                ? new Path2D()
+                : selectedPrefecturePath;
+            prefecturePathIndex += 1;
+            return beginPath(...args);
+        };
+        context.moveTo = (x, y) => {
+            if (isDrawingSelectedPrefecture) selectedPrefecturePath.moveTo(x, y);
+            return moveTo(x, y);
+        };
+        context.lineTo = (x, y) => {
+            if (isDrawingSelectedPrefecture) selectedPrefecturePath.lineTo(x, y);
+            return lineTo(x, y);
+        };
+        context.closePath = (...args) => {
+            if (isDrawingSelectedPrefecture) selectedPrefecturePath.closePath();
+            isDrawingSelectedPrefecture = false;
+            return closePath(...args);
+        };
+        context.stroke = (...args) => {
+            const result = stroke(...args);
+            if (!selectedPrefecturePath || outlineFramePending) return result;
+
+            // Later prefectures can redraw shared edges, so outline the captured path last.
+            outlineFramePending = true;
+            requestAnimationFrame(() => {
+                outlineFramePending = false;
+                if (!selectedPrefecturePath || selectedPrefectureCode === null) return;
+
+                const previousStrokeStyle = context.strokeStyle;
+                const previousLineWidth = context.lineWidth;
+                try {
+                    context.strokeStyle = "#ef4444";
+                    context.lineWidth = 2;
+                    stroke(selectedPrefecturePath);
+                } finally {
+                    context.strokeStyle = previousStrokeStyle;
+                    context.lineWidth = previousLineWidth;
+                }
+            });
+            return result;
+        };
+    };
     const commercialAreaByCode = Object.fromEntries(
         commercialAreas.map((area) => [Number(area.code), area]),
     );
@@ -117,8 +196,9 @@ document.addEventListener("DOMContentLoaded", () => {
         const cropSummary = area.cropSummary || "未設定";
         const availability = describeSoilAvailability(prefectureCode);
 
-        detailTitle.textContent = `${area.name}の地域詳細`;
-        detailDescription.textContent = `${weatherName}${weatherDate}・圃場 ${area.landCount}件・企業 ${area.companyCount}社・主な作物 ${cropSummary}`;
+        detailTitle.textContent = area.name;
+        detailDescription.textContent = `${weatherName}${weatherDate}`;
+        regionalSummary.textContent = `圃場 ${area.landCount}件・企業 ${area.companyCount}社・主な作物 ${cropSummary}`;
         soilAvailabilityLight.className =
             `soil-traffic-signal ${availability.className}`;
         soilAvailabilityLight.setAttribute("aria-label", availability.label);
@@ -151,9 +231,15 @@ document.addEventListener("DOMContentLoaded", () => {
             borderLineWidth: 0.4,
             onSelect: (data) => {
                 const area = commercialAreaByCode[Number(data.code)];
-                if (area) showPrefectureDetails(area);
+                if (area) {
+                    selectedPrefectureCode = Number(data.code);
+                    showPrefectureDetails(area);
+                    redrawSelectedPrefecture();
+                }
             },
         });
+        // japan-map-js 1.0.1 paints one prefecture path per code, in ascending order.
+        installSelectedPrefectureOutline();
     } finally {
         if (window.nativeMapBeforeJpmap) window.Map = window.nativeMapBeforeJpmap;
     }

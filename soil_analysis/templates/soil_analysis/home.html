@@ -2,7 +2,7 @@
 {% load static %}
 
 {% block extra_css %}
-    <link rel="stylesheet" href="{% static 'soil_analysis/css/home.css' %}?v=1011-analysis-detail-sections-legend">
+    <link rel="stylesheet" href="{% static 'soil_analysis/css/home.css' %}?v=1011-selected-prefecture-highlight">
 {% endblock %}
 
 {% block content %}
@@ -107,12 +107,13 @@
                                      data-regional-detail-url-template="{% url 'soil:prefecture_detail' 999 %}#regional-analysis"
                                      data-soil-detail-url-template="{% url 'soil:prefecture_detail' 999 %}#soil-analysis"></div>
                                 <div class="market-map-detail" id="commercial-area-map-detail" aria-live="polite">
+                                    <strong class="market-map-detail-caption" id="commercial-area-map-detail-title">地図から都道府県を選択</strong>
                                     <section class="market-map-detail-section market-map-regional-section" id="regional-analysis-detail-section" aria-labelledby="regional-analysis-section-title">
                                         <h3 class="market-map-detail-section-title" id="regional-analysis-section-title">地域分析</h3>
                                         <div class="market-map-detail-section-content">
                                             <div class="market-map-detail-copy">
-                                                <strong id="commercial-area-map-detail-title">地図から都道府県を選択</strong>
-                                                <span id="commercial-area-map-detail-description">都道府県をクリックすると、天気・圃場・主な作物を確認できます。</span>
+                                                <span id="commercial-area-map-detail-description">都道府県をクリックすると天気を確認できます。</span>
+                                                <span id="commercial-area-map-regional-summary">圃場・企業・主な作物の情報を表示します。</span>
                                             </div>
                                             <div class="market-map-detail-actions" id="regional-analysis-detail-actions" hidden>
                                                 <a class="btn btn-sm btn-outline-primary" id="regional-analysis-detail-link" href="#">地域分析を見る</a>
@@ -224,5 +225,5 @@
         window.jpmapInternalMap = window.Map;
         window.Map = window.nativeMapBeforeJpmap;
     </script>
-    <script src="{% static 'soil_analysis/js/home.js' %}?v=1011-analysis-detail-sections"></script>
+    <script src="{% static 'soil_analysis/js/home.js' %}?v=1011-selected-prefecture-highlight"></script>
 {% endblock %}
