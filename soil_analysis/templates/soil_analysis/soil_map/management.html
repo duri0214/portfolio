@@ -70,10 +70,13 @@
                                 <div>
                                     <h2 class="h5 mb-1">市区町村別の土壌構成を再計算</h2>
                                     <p class="small text-muted mb-0"><strong><i class="fas fa-layer-group me-1 text-primary" aria-hidden="true"></i>全国土壌図</strong> と <strong><i class="fas fa-map me-1 text-primary" aria-hidden="true"></i>市区町村境界</strong> を重ね、市区町村ごとの土壌種別面積と構成比を再計算します。両方のデータを登録・更新した後に実行してください。</p>
+                                    {% if missing_recalculation_datasets %}
+                                        <p class="small text-muted mt-1 mb-0" id="recalculation-prerequisites">不足している有効データ: {{ missing_recalculation_datasets|join:"、" }}。登録が完了すると実行できます。</p>
+                                    {% endif %}
                                 </div>
                                 <form method="post" action="{% url 'soil:municipality_soil_recalculate' %}{% if return_prefecture %}?return_prefecture={{ return_prefecture }}{% endif %}">
                                     {% csrf_token %}
-                                    <button class="btn btn-primary text-nowrap" type="submit"><i class="fas fa-calculator me-1"></i>土壌構成を再計算</button>
+                                    <button class="btn btn-primary text-nowrap" type="submit"{% if missing_recalculation_datasets %} disabled aria-describedby="recalculation-prerequisites"{% endif %}><i class="fas fa-calculator me-1"></i>土壌構成を再計算</button>
                                 </form>
                             </div>
                         </div>
@@ -86,7 +89,8 @@
     </div>
     {% if import_job %}
         <section class="container mb-4" id="shape-import-progress"
-                 data-step-url="{% url 'soil:shape_import_job_step' import_job.pk %}">
+                 data-step-url="{% url 'soil:shape_import_job_step' import_job.pk %}"
+                 data-refresh-after-complete="{% if import_job.status != 'completed' %}true{% else %}false{% endif %}">
             <div class="card border-primary shadow-sm">
                 <div class="card-body">
                     <div class="d-flex justify-content-between align-items-center gap-3 mb-2">
@@ -173,6 +177,10 @@
                             status.className = "badge text-bg-success";
                             phase.textContent = "取込が完了しました。";
                             returnLink?.classList.remove("d-none");
+                            if (panel.dataset.refreshAfterComplete === "true") {
+                                window.location.reload();
+                                return;
+                            }
                             return;
                         }
                         await new Promise(function (resolve) { window.setTimeout(resolve, 1000); });

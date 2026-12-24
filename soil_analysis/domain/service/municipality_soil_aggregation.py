@@ -32,8 +32,7 @@ class MunicipalitySoilAggregationService:
     @classmethod
     def recalculate_active_datasets(cls) -> int:
         """有効な土壌図版と行政区域版の全市区町村集計を再作成する。"""
-        soil_dataset = MunicipalitySoilRepository.get_active_soil_dataset()
-        boundary_dataset = MunicipalitySoilRepository.get_active_boundary_dataset()
+        soil_dataset, boundary_dataset = cls.get_active_datasets_for_recalculation()
         if not soil_dataset:
             raise MunicipalitySoilAggregationError("有効な全国土壌図がありません。")
         if not boundary_dataset:
@@ -41,6 +40,16 @@ class MunicipalitySoilAggregationService:
                 "有効な市区町村境界データがありません。"
             )
         return cls.recalculate(soil_dataset, boundary_dataset)
+
+    @staticmethod
+    def get_active_datasets_for_recalculation() -> (
+        tuple[SoilMapDataset | None, MunicipalityBoundaryDataset | None]
+    ):
+        """再計算に使う有効な土壌図版と行政区域版を返す。"""
+        return (
+            MunicipalitySoilRepository.get_active_soil_dataset(),
+            MunicipalitySoilRepository.get_active_boundary_dataset(),
+        )
 
     @classmethod
     def recalculate(

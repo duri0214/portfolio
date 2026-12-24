@@ -1,5 +1,6 @@
 import tempfile
 import zipfile
+from datetime import date
 from pathlib import Path
 
 import shapefile
@@ -7,13 +8,19 @@ from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
 
 from soil_analysis.domain.service.soil_classification import SoilClassificationService
 from soil_analysis.domain.service.soil_map_import import (
     SoilMapImportError,
     SoilMapImportService,
 )
-from soil_analysis.models import ShapeImportJob, SoilMapDataset, SoilMapPolygon
+from soil_analysis.models import (
+    MunicipalityBoundaryDataset,
+    ShapeImportJob,
+    SoilMapDataset,
+    SoilMapPolygon,
+)
 
 
 class SoilMapImportServiceTest(TestCase):
@@ -224,6 +231,8 @@ class ShapeImportJobViewTest(TestCase):
                     "&return_prefecture=2"
                 )
                 self.assertEqual(response["Location"], expected_management_url)
+                response = self.client.get(expected_management_url)
+                self.assertContains(response, 'data-refresh-after-complete="true"')
 
                 for _ in range(3):
                     response = self.client.post(
@@ -239,6 +248,7 @@ class ShapeImportJobViewTest(TestCase):
 
                 response = self.client.get(expected_management_url)
                 self.assertContains(response, 'id="return-to-soil-analysis"')
+                self.assertContains(response, 'data-refresh-after-complete="false"')
                 self.assertContains(
                     response,
                     f"{reverse('soil:prefecture_detail', args=[2])}#soil-analysis",
@@ -295,3 +305,60 @@ class SoilMapUploadViewTest(TestCase):
         self.assertContains(response, "を重ね、市区町村ごとの土壌種別面積と構成比")
         self.assertContains(response, "土壌構成を再計算")
         self.assertNotContains(response, "直接ダウンロード")
+
+    def test_recalculation_button_requires_both_active_datasets(self):
+        """
+        シナリオ:
+        - 入力: 管理者と、未登録・片方のみ有効・両方有効な全国土壌図と市区町村境界。
+        - 処理: 各状態で地図データ管理画面を開く。
+        - 期待値: どちらかが不足する間は再計算ボタンが無効で、不足データが表示され、両方が有効なときだけ押せること。
+        """
+        administrator = get_user_model().objects.create_superuser(
+            username="soil-admin", password="password", email="admin@example.com"
+        )
+        self.client.force_login(administrator)
+        management_url = reverse("soil:soil_map_upload")
+
+        response = self.client.get(management_url)
+        self.assertContains(
+            response, 'disabled aria-describedby="recalculation-prerequisites"'
+        )
+        self.assertContains(response, "全国土壌図、市区町村境界")
+
+        soil_dataset = SoilMapDataset.objects.create(
+            source_file_name="全国_20.zip",
+            source_sha256="a" * 64,
+            source_crs="GCS_JGD_2000",
+            feature_count=1,
+            is_active=True,
+            imported_at=timezone.now(),
+        )
+        response = self.client.get(management_url)
+        self.assertContains(
+            response, 'disabled aria-describedby="recalculation-prerequisites"'
+        )
+        self.assertContains(response, "不足している有効データ: 市区町村境界")
+
+        boundary_dataset = MunicipalityBoundaryDataset.objects.create(
+            source_file_name="N03-20240101_GML.zip",
+            source_sha256="b" * 64,
+            source_crs="GCS_JGD_2011",
+            source_date=date(2024, 1, 1),
+            feature_count=1,
+            municipality_count=1,
+            is_active=True,
+            imported_at=timezone.now(),
+        )
+        response = self.client.get(management_url)
+        self.assertNotContains(
+            response, 'disabled aria-describedby="recalculation-prerequisites"'
+        )
+        self.assertNotContains(response, "recalculation-prerequisites")
+
+        soil_dataset.is_active = False
+        soil_dataset.save(update_fields=["is_active"])
+        response = self.client.get(management_url)
+        self.assertContains(
+            response, 'disabled aria-describedby="recalculation-prerequisites"'
+        )
+        self.assertContains(response, "不足している有効データ: 全国土壌図")

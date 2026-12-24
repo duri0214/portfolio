@@ -372,6 +372,15 @@ class SoilMapManagementContextMixin:
         context = super().get_context_data(**kwargs)
         context["return_prefecture"] = self._return_prefecture_id()
         context["return_url"] = self._return_url()
+        soil_dataset, boundary_dataset = (
+            MunicipalitySoilAggregationService.get_active_datasets_for_recalculation()
+        )
+        missing_datasets = []
+        if soil_dataset is None:
+            missing_datasets.append("全国土壌図")
+        if boundary_dataset is None:
+            missing_datasets.append("市区町村境界")
+        context["missing_recalculation_datasets"] = missing_datasets
         return context
 
 
