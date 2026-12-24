@@ -76,7 +76,7 @@ def prepare_app(data, monkeypatch):
     monkeypatch.setattr(
         MunicipalitySoilMapService,
         "build_municipality_context",
-        lambda code: {
+        lambda code, similarity_level=None: {
             "municipality": SimpleNamespace(name="E2E"),
             "prefecture_id": prefecture.pk,
             "aggregation": None,
