@@ -320,6 +320,8 @@ class SoilMapUploadViewTest(TestCase):
         management_url = reverse("soil:soil_map_upload")
 
         response = self.client.get(management_url)
+        self.assertContains(response, "STEP 1")
+        self.assertContains(response, "STEP 2")
         self.assertContains(
             response, 'disabled aria-describedby="recalculation-prerequisites"'
         )
