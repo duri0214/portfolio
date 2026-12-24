@@ -4,6 +4,7 @@ from datetime import date
 from pathlib import Path
 
 import shapefile
+from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
 from django.urls import reverse
@@ -314,6 +315,56 @@ class MunicipalitySoilAggregationServiceTest(TestCase):
         )
         self.assertContains(name_comparison_response, 'value="name" selected')
         self.assertContains(name_comparison_response, "土壌名")
+
+    def test_missing_boundary_notice_shows_registration_steps_and_admin_link(self):
+        """
+        シナリオ:
+        - 入力: 市区町村境界データが無効で、全国土壌図は登録済みの状態。
+        - 処理: 一般利用者と管理者が都道府県詳細の土壌分析タブを開く。
+        - 期待値: 必要なZIP名と面積更新の手順が表示され、一般利用者には管理者への依頼方法、管理者には登録画面へのリンクが表示されること。
+        """
+        self.boundary_dataset.is_active = False
+        self.boundary_dataset.save(update_fields=["is_active"])
+        detail_url = reverse("soil:prefecture_detail", kwargs={"prefecture_id": 2})
+
+        response = self.client.get(detail_url)
+
+        self.assertContains(response, "市区町村境界データの登録が必要です")
+        self.assertContains(response, "N03-YYYY0101_GML.zip")
+        self.assertContains(response, "「面積を更新」を実行")
+        self.assertContains(response, "管理者にこのデータの登録を依頼してください")
+        self.assertContains(
+            response,
+            'class="btn btn-sm btn-outline-secondary" type="button" disabled',
+        )
+
+        administrator = get_user_model().objects.create_superuser(
+            username="soil-admin", password="password", email="admin@example.com"
+        )
+        self.client.force_login(administrator)
+        response = self.client.get(detail_url)
+
+        self.assertContains(response, reverse("soil:soil_map_upload"))
+        self.assertContains(response, "地図データを管理")
+
+    def test_missing_soil_map_notice_shows_registration_steps(self):
+        """
+        シナリオ:
+        - 入力: 全国土壌図が無効で、市区町村境界データは登録済みの状態。
+        - 処理: 都道府県詳細の土壌分析タブを開く。
+        - 期待値: 全国土壌図の登録先、ZIP名、登録後に面積更新が必要なことを確認できること。
+        """
+        self.soil_dataset.is_active = False
+        self.soil_dataset.save(update_fields=["is_active"])
+
+        response = self.client.get(
+            reverse("soil:prefecture_detail", kwargs={"prefecture_id": 2})
+        )
+
+        self.assertContains(response, "全国土壌図の登録が必要です")
+        self.assertContains(response, "全国_20.zip")
+        self.assertContains(response, "「面積を更新」を実行")
+        self.assertContains(response, "管理者にこのデータの登録を依頼してください")
 
     def _create_national_test_data(self):
         for prefecture_code in range(1, 48):
