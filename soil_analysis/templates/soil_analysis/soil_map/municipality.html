@@ -12,7 +12,7 @@
         </nav>
         <h1 class="h3 mb-2">{{ municipality.name }}の土壌構成</h1>
         {% if not aggregation %}
-            <div class="alert alert-warning">この市区町村はまだ集計されていません。管理者が土壌面積の更新を実行すると表示されます。</div>
+            <div class="alert alert-warning">この市区町村の土壌構成は未集計です。管理者が「土壌構成を再計算」を実行すると表示されます。</div>
         {% else %}
             <div class="row g-3 mb-4">
                 <div class="col-md-4"><div class="card h-100"><div class="card-body"><div class="small text-muted">市区町村内の対象面積</div><strong class="h4">{{ aggregation.municipality_area_sq_m|floatformat:0|intcomma }} ㎡</strong></div></div></div>

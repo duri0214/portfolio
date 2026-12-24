@@ -326,7 +326,7 @@ class MunicipalityBoundaryUploadView(LoginRequiredMixin, UserPassesTestMixin, Fo
 
         messages.success(
             self.request,
-            f"{dataset.municipality_count:,}市区町村・{dataset.feature_count:,}地物の境界を取り込みました。土壌面積を更新してください。",
+            f"{dataset.municipality_count:,}市区町村・{dataset.feature_count:,}地物の境界を取り込みました。「土壌構成を再計算」を実行してください。",
         )
         return super().form_valid(form)
 

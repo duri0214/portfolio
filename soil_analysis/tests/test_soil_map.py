@@ -283,4 +283,7 @@ class SoilMapUploadViewTest(TestCase):
         )
         self.assertContains(response, "全国_20.zip")
         self.assertContains(response, "N03-YYYY0101_GML.zip")
+        self.assertContains(response, "市区町村別の土壌構成を再計算")
+        self.assertContains(response, "全国土壌図と市区町村境界を重ね")
+        self.assertContains(response, "土壌構成を再計算")
         self.assertNotContains(response, "直接ダウンロード")

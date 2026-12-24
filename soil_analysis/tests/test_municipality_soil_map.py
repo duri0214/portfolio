@@ -321,7 +321,7 @@ class MunicipalitySoilAggregationServiceTest(TestCase):
         シナリオ:
         - 入力: 市区町村境界データが無効で、全国土壌図は登録済みの状態。
         - 処理: 一般利用者と管理者が都道府県詳細の土壌分析タブを開く。
-        - 期待値: 必要なZIP名と面積更新の手順が表示され、一般利用者には管理者への依頼方法、管理者には登録画面へのリンクが表示されること。
+        - 期待値: 必要なZIP名と土壌構成の再計算手順が表示され、一般利用者には管理者への依頼方法、管理者には登録画面へのリンクが表示されること。
         """
         self.boundary_dataset.is_active = False
         self.boundary_dataset.save(update_fields=["is_active"])
@@ -331,7 +331,7 @@ class MunicipalitySoilAggregationServiceTest(TestCase):
 
         self.assertContains(response, "市区町村境界データの登録が必要です")
         self.assertContains(response, "N03-YYYY0101_GML.zip")
-        self.assertContains(response, "「面積を更新」を実行")
+        self.assertContains(response, "「土壌構成を再計算」を実行")
         self.assertContains(response, "管理者にこのデータの登録を依頼してください")
         self.assertContains(
             response,
@@ -355,7 +355,7 @@ class MunicipalitySoilAggregationServiceTest(TestCase):
         シナリオ:
         - 入力: 全国土壌図が無効で、市区町村境界データは登録済みの状態。
         - 処理: 都道府県詳細の土壌分析タブを開く。
-        - 期待値: 全国土壌図の登録先、ZIP名、登録後に面積更新が必要なことを確認できること。
+        - 期待値: 全国土壌図の登録先、ZIP名、登録後に土壌構成の再計算が必要なことを確認できること。
         """
         self.soil_dataset.is_active = False
         self.soil_dataset.save(update_fields=["is_active"])
@@ -366,15 +366,15 @@ class MunicipalitySoilAggregationServiceTest(TestCase):
 
         self.assertContains(response, "全国土壌図の登録が必要です")
         self.assertContains(response, "全国_20.zip")
-        self.assertContains(response, "「面積を更新」を実行")
+        self.assertContains(response, "「土壌構成を再計算」を実行")
         self.assertContains(response, "管理者にこのデータの登録を依頼してください")
 
     def test_recalculating_municipality_areas_returns_to_the_soil_analysis_tab(self):
         """
         シナリオ:
         - 入力: 全国土壌図と市区町村境界が登録済みで、戻り先の都道府県が指定された状態。
-        - 処理: 管理者が市区町村別の土壌面積を更新する。
-        - 期待値: 面積を更新した後、元の都道府県詳細の土壌分析タブへ戻ること。
+        - 処理: 管理者が市区町村別の土壌構成を再計算する。
+        - 期待値: 再計算した後、元の都道府県詳細の土壌分析タブへ戻ること。
         """
         administrator = get_user_model().objects.create_superuser(
             username="soil-area-admin",
