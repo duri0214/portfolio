@@ -320,8 +320,16 @@ class SoilMapUploadViewTest(TestCase):
         management_url = reverse("soil:soil_map_upload")
 
         response = self.client.get(management_url)
-        self.assertContains(response, "STEP 1")
+        self.assertEqual(
+            response.content.count(
+                b'<span class="badge text-bg-primary me-1">STEP 1</span>'
+            ),
+            2,
+        )
         self.assertContains(response, "STEP 2")
+        self.assertContains(
+            response, "初回はSTEP 1の二つを順に登録してから実行します。"
+        )
         self.assertContains(
             response, 'disabled aria-describedby="recalculation-prerequisites"'
         )
