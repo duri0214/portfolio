@@ -2,7 +2,7 @@
 
 from collections.abc import Iterable
 
-from django.db.models import Sum
+from django.db.models import Count, Sum
 
 from soil_analysis.domain.valueobject.municipality_soil_similarity import (
     MunicipalitySoilProfile,
@@ -63,6 +63,37 @@ class MunicipalitySoilRepository:
     def get_active_soil_dataset() -> SoilMapDataset | None:
         """市区町村集計に使う有効な土壌図版を返す。"""
         return SoilMapDataset.objects.filter(is_active=True).first()
+
+    @staticmethod
+    def get_prefecture_coverage_counts(
+        boundary_dataset: MunicipalityBoundaryDataset,
+        soil_dataset: SoilMapDataset | None,
+    ) -> dict[str, dict[str, int]]:
+        """Return active boundary and aggregation counts by prefecture."""
+        boundary_counts = {
+            row["prefecture_code"]: row["count"]
+            for row in MunicipalityBoundary.objects.filter(dataset=boundary_dataset)
+            .values("prefecture_code")
+            .annotate(count=Count("id"))
+        }
+        aggregation_counts = {}
+        if soil_dataset:
+            aggregation_counts = {
+                row["municipality__prefecture_code"]: row["count"]
+                for row in MunicipalitySoilAggregation.objects.filter(
+                    soil_dataset=soil_dataset,
+                    boundary_dataset=boundary_dataset,
+                )
+                .values("municipality__prefecture_code")
+                .annotate(count=Count("id"))
+            }
+        return {
+            prefecture_code: {
+                "boundary_count": boundary_count,
+                "aggregated_count": aggregation_counts.get(prefecture_code, 0),
+            }
+            for prefecture_code, boundary_count in boundary_counts.items()
+        }
 
     @staticmethod
     def get_municipalities_for_prefecture(

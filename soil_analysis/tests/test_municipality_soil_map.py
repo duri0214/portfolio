@@ -267,8 +267,15 @@ class MunicipalitySoilAggregationServiceTest(TestCase):
         )
 
         self.assertContains(home_response, "日本地図の天気・商圏")
-        self.assertNotContains(home_response, "soil-map-mode")
-        self.assertNotContains(home_response, "data-soil-detail-url-template")
+        self.assertContains(home_response, 'data-map-mode="soil"')
+        self.assertContains(home_response, "soil-availability-map-data")
+        self.assertContains(
+            home_response, "/soil_analysis/prefecture/999/detail#soil-analysis"
+        )
+        self.assertEqual(
+            home_response.context["soil_availability_by_prefecture"]["02"]["status"],
+            "ready",
+        )
         self.assertContains(prefecture_response, "地域分析")
         self.assertContains(prefecture_response, "土壌分析")
         self.assertContains(prefecture_response, "青森市")
@@ -365,6 +372,82 @@ class MunicipalitySoilAggregationServiceTest(TestCase):
             min_lat=min_lat,
             max_lng=max_lng,
             max_lat=max_lat,
+        )
+
+
+class MunicipalitySoilAvailabilityServiceTest(TestCase):
+    def setUp(self):
+        self.soil_dataset = SoilMapDataset.objects.create(
+            source_file_name="soil.zip",
+            source_sha256="c" * 64,
+            source_crs="GCS_JGD_2000",
+            feature_count=1,
+            is_active=True,
+            imported_at=timezone.now(),
+        )
+        self.boundary_dataset = MunicipalityBoundaryDataset.objects.create(
+            source_file_name="N03-20240101_GML.zip",
+            source_sha256="d" * 64,
+            source_crs="GCS_JGD_2011",
+            source_date=date(2024, 1, 1),
+            feature_count=3,
+            municipality_count=3,
+            is_active=True,
+            imported_at=timezone.now(),
+        )
+        self.municipalities = {}
+        for code in ("11001", "11002", "12001"):
+            self.municipalities[code] = MunicipalityBoundary.objects.create(
+                dataset=self.boundary_dataset,
+                prefecture_code=code[:2],
+                municipality_code=code,
+                name=code,
+                coordinates=[],
+                min_lng=0,
+                min_lat=0,
+                max_lng=1,
+                max_lat=1,
+            )
+
+    def test_prefecture_status_distinguishes_complete_partial_and_pending(self):
+        self._create_aggregation("11001")
+
+        availability = MunicipalitySoilMapService.build_prefecture_availability()
+
+        self.assertEqual(availability["11"]["status"], "partial")
+        self.assertEqual(availability["11"]["boundary_count"], 2)
+        self.assertEqual(availability["11"]["aggregated_count"], 1)
+        self.assertEqual(availability["12"]["status"], "pending")
+        self.assertNotIn("13", availability)
+
+        self._create_aggregation("11002")
+        availability = MunicipalitySoilMapService.build_prefecture_availability()
+        self.assertEqual(availability["11"]["status"], "ready")
+
+    def test_boundary_only_without_active_soil_dataset_is_pending(self):
+        self.soil_dataset.is_active = False
+        self.soil_dataset.save(update_fields=["is_active"])
+
+        availability = MunicipalitySoilMapService.build_prefecture_availability()
+
+        self.assertEqual(availability["11"]["status"], "pending")
+        self.assertEqual(availability["11"]["aggregated_count"], 0)
+
+    def test_no_active_boundary_dataset_returns_no_coverage(self):
+        self.boundary_dataset.is_active = False
+        self.boundary_dataset.save(update_fields=["is_active"])
+
+        self.assertEqual(MunicipalitySoilMapService.build_prefecture_availability(), {})
+
+    def _create_aggregation(self, municipality_code):
+        MunicipalitySoilAggregation.objects.create(
+            soil_dataset=self.soil_dataset,
+            boundary_dataset=self.boundary_dataset,
+            municipality=self.municipalities[municipality_code],
+            municipality_area_sq_m=1,
+            classified_area_sq_m=1,
+            unclassified_area_sq_m=0,
+            calculated_at=timezone.now(),
         )
 
 

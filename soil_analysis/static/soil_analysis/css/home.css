@@ -68,6 +68,11 @@
     font-size: 0.82rem;
 }
 
+#weather-map-legend[hidden],
+#soil-map-legend[hidden] {
+    display: none;
+}
+
 .legend-dot {
     display: inline-block;
     width: 10px;
@@ -133,6 +138,21 @@
 .weather-unknown {
     border-color: #cbd5e1;
     background: #f1f5f9;
+}
+
+.soil-status-ready {
+    border-color: #15803d;
+    background: #86efac;
+}
+
+.soil-status-partial {
+    border-color: #a16207;
+    background: #fde047;
+}
+
+.soil-status-unregistered {
+    border-color: #b91c1c;
+    background: #fca5a5;
 }
 
 .market-map-detail {

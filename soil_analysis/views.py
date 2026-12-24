@@ -185,6 +185,9 @@ class Home(TemplateView):
         context["prefecture_area_dashboard"] = prefecture_area_dashboard
         context["commercial_areas"] = prefecture_area_dashboard.areas
         context["commercial_area_map_data"] = prefecture_area_dashboard.map_payload
+        context["soil_availability_by_prefecture"] = (
+            MunicipalitySoilMapService.build_prefecture_availability()
+        )
         return context
 
 

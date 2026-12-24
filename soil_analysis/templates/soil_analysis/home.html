@@ -93,22 +93,33 @@
                     <div class="row g-4">
                         <div class="col-12">
                             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
-                                <h2 class="h5 mb-0"><i class="fas fa-map me-2 text-muted"></i>日本地図の天気・商圏</h2>
+                                <h2 class="h5 mb-0"><i class="fas fa-map me-2 text-muted"></i>日本地図の天気・商圏・土壌データ</h2>
                                 <a class="small text-decoration-none" href="https://www.jma.go.jp/bosai/map.html#5/29.555/141.395/&contents=forecast" target="_blank" rel="noopener noreferrer">
                                     <i class="fas fa-external-link-alt me-1"></i>気象庁 全国予報マップ
                                 </a>
                             </div>
                             {{ commercial_area_map_data|json_script:"commercial-area-map-data" }}
+                            {{ soil_availability_by_prefecture|json_script:"soil-availability-map-data" }}
                             <div class="japan-market-map">
+                                <div class="btn-group btn-group-sm map-mode-selector" role="group" aria-label="地域マップの表示内容">
+                                    <button type="button" class="btn btn-primary" data-map-mode="soil" aria-pressed="true">土壌データ</button>
+                                    <button type="button" class="btn btn-outline-primary" data-map-mode="weather" aria-pressed="false">天気</button>
+                                </div>
                                 <div id="commercial-area-map"
                                      class="commercial-area-map-canvas"
-                                     aria-label="47都道府県の商圏マップ"
-                                     data-detail-url-template="{% url 'soil:prefecture_detail' 999 %}"></div>
+                                     aria-label="都道府県別の土壌データ利用状況"
+                                     data-detail-url-template="{% url 'soil:prefecture_detail' 999 %}"
+                                     data-soil-detail-url-template="{% url 'soil:prefecture_detail' 999 %}#soil-analysis"></div>
                                 <div class="market-map-detail" id="commercial-area-map-detail" aria-live="polite">
-                                    <strong>地図から都道府県を選択</strong>
-                                    <span>地域分析と土壌分析を確認できます。</span>
+                                    <strong id="commercial-area-map-detail-title">市区町村別の土壌データ利用状況</strong>
+                                    <span id="commercial-area-map-detail-description">緑は全市区町村で閲覧可、黄は一部または集計待ち、赤は境界データ未登録です。都道府県を選ぶと土壌分析タブを開きます。</span>
                                 </div>
-                                <div class="market-legend" id="weather-map-legend">
+                                <div class="market-legend" id="soil-map-legend">
+                                    <span><i class="legend-dot soil-status-ready"></i>全市区町村で閲覧可</span>
+                                    <span><i class="legend-dot soil-status-partial"></i>一部または集計待ち</span>
+                                    <span><i class="legend-dot soil-status-unregistered"></i>境界データ未登録</span>
+                                </div>
+                                <div class="market-legend" id="weather-map-legend" hidden>
                                     <span><i class="legend-dot weather-sunny"></i>晴れ系</span>
                                     <span><i class="legend-dot weather-cloudy"></i>くもり系</span>
                                     <span><i class="legend-dot weather-rainy"></i>雨・雪系</span>
@@ -192,5 +203,5 @@
         window.jpmapInternalMap = window.Map;
         window.Map = window.nativeMapBeforeJpmap;
     </script>
-    <script src="{% static 'soil_analysis/js/home.js' %}?v=1013-regional-analysis"></script>
+    <script src="{% static 'soil_analysis/js/home.js' %}?v=1011-soil-availability"></script>
 {% endblock %}

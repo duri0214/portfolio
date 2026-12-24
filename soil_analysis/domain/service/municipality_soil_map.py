@@ -23,6 +23,37 @@ class MunicipalitySoilMapService:
     SOURCE_URL = "https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N03-2024.html"
 
     @classmethod
+    def build_prefecture_availability(cls) -> dict[str, dict[str, int | str]]:
+        """Return active soil analysis coverage for prefectures with boundaries."""
+        boundary_dataset = MunicipalitySoilRepository.get_active_boundary_dataset()
+        if not boundary_dataset:
+            return {}
+
+        coverage_counts = MunicipalitySoilRepository.get_prefecture_coverage_counts(
+            boundary_dataset,
+            MunicipalitySoilRepository.get_active_soil_dataset(),
+        )
+        return {
+            prefecture_code: {
+                **counts,
+                "status": cls._prefecture_availability_status(
+                    counts["boundary_count"], counts["aggregated_count"]
+                ),
+            }
+            for prefecture_code, counts in coverage_counts.items()
+        }
+
+    @staticmethod
+    def _prefecture_availability_status(
+        boundary_count: int, aggregated_count: int
+    ) -> str:
+        if boundary_count and aggregated_count >= boundary_count:
+            return "ready"
+        if aggregated_count:
+            return "partial"
+        return "pending"
+
+    @classmethod
     def build_prefecture_context(cls, prefecture_code: str) -> dict:
         """都道府県ページ用の市区町村一覧と入力版情報を返す。"""
         soil_dataset = MunicipalitySoilRepository.get_active_soil_dataset()

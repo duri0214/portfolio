@@ -113,6 +113,17 @@ def check_map_permissions(page, context, live_server, data):
     path = live_server.url + "/soil_analysis/"
     context.clear_cookies()
     page.goto(path)
+    soil_mode = page.get_by_role("button", name="土壌データ")
+    weather_mode = page.get_by_role("button", name="天気", exact=True)
+    expect(soil_mode).to_have_attribute("aria-pressed", "true")
+    expect(page.locator("#soil-map-legend")).to_be_visible()
+    weather_mode.click()
+    expect(weather_mode).to_have_attribute("aria-pressed", "true")
+    expect(page.locator("#weather-map-legend")).to_be_visible()
+    expect(page.locator("#soil-map-legend")).not_to_be_visible()
+    soil_mode.click()
+    expect(soil_mode).to_have_attribute("aria-pressed", "true")
+    expect(page.locator("#soil-map-legend")).to_be_visible()
     expect(page.get_by_role("button", name="地図データを管理")).to_be_disabled()
     context.add_cookies(
         [
