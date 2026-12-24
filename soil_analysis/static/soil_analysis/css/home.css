@@ -271,7 +271,8 @@
     color: #102a43;
 }
 
-.market-map-detail span {
+.market-map-detail-copy > span,
+.soil-availability-summary > span {
     color: #52616f;
     font-size: 0.9rem;
 }
