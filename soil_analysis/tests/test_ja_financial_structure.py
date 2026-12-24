@@ -372,8 +372,14 @@ class JaFinancialStructureReportViewTests(SimpleTestCase):
         self.assertContains(response, "受託販売は受入販売手数料が収益になります")
         self.assertContains(response, "laws.e-gov.go.jp/law/417M60000200027")
 
+    @patch(
+        "soil_analysis.views.MunicipalitySoilMapService.build_prefecture_availability",
+        return_value={},
+    )
     @patch("soil_analysis.views.PrefectureCommercialAreaService.build")
-    def test_soil_analysis_home_links_to_the_report(self, build_dashboard):
+    def test_soil_analysis_home_links_to_the_report(
+        self, build_dashboard, build_soil_availability
+    ):
         """
         シナリオ:
         - 入力: 地域ダッシュボードを空データで代替した土壌分析ホーム画面。
