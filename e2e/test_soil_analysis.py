@@ -136,6 +136,9 @@ def check_map_permissions(page, context, live_server, data):
     legend = page.locator("#soil-availability-legend")
     expect(legend).to_contain_text("凡例：")
     expect(legend.locator(".soil-availability-legend-item")).to_have_count(3)
+    expect(legend.locator(".soil-availability-legend-item")).to_have_text(
+        ["未登録", "準備中", "利用可"]
+    )
     expect(legend.locator(".soil-signal-red")).to_be_visible()
     expect(legend.locator(".soil-signal-yellow")).to_be_visible()
     expect(legend.locator(".soil-signal-green")).to_be_visible()
