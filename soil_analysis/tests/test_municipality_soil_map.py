@@ -350,24 +350,35 @@ class MunicipalitySoilAggregationServiceTest(TestCase):
         )
         self.assertContains(response, "地図データを管理")
 
-    def test_missing_soil_map_notice_shows_registration_steps(self):
+    def test_missing_soil_map_notice_shows_registration_steps_and_admin_link(self):
         """
         シナリオ:
         - 入力: 全国土壌図が無効で、市区町村境界データは登録済みの状態。
-        - 処理: 都道府県詳細の土壌分析タブを開く。
-        - 期待値: 全国土壌図の登録先、ZIP名、登録後に土壌構成の再計算が必要なことを確認できること。
+        - 処理: 一般利用者と管理者が都道府県詳細の土壌分析タブを開く。
+        - 期待値: 全国土壌図の登録先、ZIP名、再計算手順が表示され、管理者には戻り先県付きの登録画面リンクが表示されること。
         """
         self.soil_dataset.is_active = False
         self.soil_dataset.save(update_fields=["is_active"])
 
-        response = self.client.get(
-            reverse("soil:prefecture_detail", kwargs={"prefecture_id": 2})
-        )
+        detail_url = reverse("soil:prefecture_detail", kwargs={"prefecture_id": 2})
+        response = self.client.get(detail_url)
 
         self.assertContains(response, "全国土壌図の登録が必要です")
         self.assertContains(response, "全国_20.zip")
         self.assertContains(response, "「土壌構成を再計算」を実行")
         self.assertContains(response, "管理者にこのデータの登録を依頼してください")
+
+        administrator = get_user_model().objects.create_superuser(
+            username="soil-map-admin", password="password", email="admin@example.com"
+        )
+        self.client.force_login(administrator)
+        response = self.client.get(detail_url)
+
+        self.assertContains(
+            response,
+            f"{reverse('soil:soil_map_upload')}?return_prefecture=2",
+        )
+        self.assertContains(response, "地図データを管理")
 
     def test_recalculating_municipality_areas_returns_to_the_soil_analysis_tab(self):
         """
