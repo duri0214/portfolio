@@ -112,18 +112,33 @@ def prepare_app(data, monkeypatch):
 def check_map_permissions(page, context, live_server, data):
     path = live_server.url + "/soil_analysis/"
     context.clear_cookies()
+    page.route("https://unpkg.com/**", lambda route: route.abort())
+    page.add_init_script("""window.jpmap = {
+            japanMap: (element, options) => {
+                window.__japanMapOptions = options;
+            },
+        };""")
     page.goto(path)
-    soil_mode = page.get_by_role("button", name="土壌データ")
-    weather_mode = page.get_by_role("button", name="天気", exact=True)
-    expect(soil_mode).to_have_attribute("aria-pressed", "true")
-    expect(page.locator("#soil-map-legend")).to_be_visible()
-    weather_mode.click()
-    expect(weather_mode).to_have_attribute("aria-pressed", "true")
-    expect(page.locator("#weather-map-legend")).to_be_visible()
-    expect(page.locator("#soil-map-legend")).not_to_be_visible()
-    soil_mode.click()
-    expect(soil_mode).to_have_attribute("aria-pressed", "true")
-    expect(page.locator("#soil-map-legend")).to_be_visible()
+    expect(page.locator("#soil-availability-detail")).to_be_hidden()
+    page.evaluate("window.__japanMapOptions.onSelect({code: 11})")
+    expect(page.locator("#commercial-area-map-detail-title")).to_have_text(
+        "埼玉県の地域詳細"
+    )
+    expect(page.locator("#soil-availability-detail")).to_be_visible()
+    expect(page.locator("#soil-availability-light")).to_have_class(
+        "soil-traffic-signal soil-signal-unregistered"
+    )
+    expect(page.locator("#soil-availability-light .soil-signal-lamp")).to_have_count(3)
+    expect(page.locator("#soil-availability-label")).to_have_text(
+        "土壌データ: 市区町村境界データ未登録"
+    )
+    expect(
+        page.get_by_text("赤: 未登録・黄: 一部または集計待ち・緑: 全市区町村で利用可")
+    ).to_be_visible()
+    expect(page.locator("#soil-analysis-detail-link")).to_have_attribute(
+        "href", "/soil_analysis/prefecture/11/detail#soil-analysis"
+    )
+    assert page.url == path
     expect(page.get_by_role("button", name="地図データを管理")).to_be_disabled()
     context.add_cookies(
         [

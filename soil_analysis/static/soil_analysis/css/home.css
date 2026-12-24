@@ -68,8 +68,7 @@
     font-size: 0.82rem;
 }
 
-#weather-map-legend[hidden],
-#soil-map-legend[hidden] {
+#soil-availability-detail[hidden] {
     display: none;
 }
 
@@ -140,19 +139,57 @@
     background: #f1f5f9;
 }
 
-.soil-status-ready {
-    border-color: #15803d;
-    background: #86efac;
+.soil-traffic-signal {
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    padding: 4px 5px;
+    border-radius: 999px;
+    background: #334155;
 }
 
-.soil-status-partial {
-    border-color: #a16207;
-    background: #fde047;
+.soil-signal-lamp {
+    width: 9px;
+    height: 9px;
+    border: 1px solid rgb(255 255 255 / 55%);
+    border-radius: 50%;
+    opacity: 0.35;
 }
 
-.soil-status-unregistered {
-    border-color: #b91c1c;
-    background: #fca5a5;
+.soil-signal-red {
+    background: #ef4444;
+}
+
+.soil-signal-yellow {
+    background: #facc15;
+}
+
+.soil-signal-green {
+    background: #22c55e;
+}
+
+.soil-signal-unregistered .soil-signal-red {
+    opacity: 1;
+    box-shadow: 0 0 6px #ef4444;
+}
+
+.soil-signal-caution .soil-signal-yellow {
+    opacity: 1;
+    box-shadow: 0 0 6px #facc15;
+}
+
+.soil-signal-ready .soil-signal-green {
+    opacity: 1;
+    box-shadow: 0 0 6px #22c55e;
+}
+
+.soil-availability-detail {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
 }
 
 .market-map-detail {

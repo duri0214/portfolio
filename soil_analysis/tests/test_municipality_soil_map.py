@@ -267,7 +267,8 @@ class MunicipalitySoilAggregationServiceTest(TestCase):
         )
 
         self.assertContains(home_response, "日本地図の天気・商圏")
-        self.assertContains(home_response, 'data-map-mode="soil"')
+        self.assertContains(home_response, "地図から都道府県を選択")
+        self.assertContains(home_response, "soil-availability-detail")
         self.assertContains(home_response, "soil-availability-map-data")
         self.assertContains(
             home_response, "/soil_analysis/prefecture/999/detail#soil-analysis"
