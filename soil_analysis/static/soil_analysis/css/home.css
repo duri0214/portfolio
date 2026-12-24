@@ -197,10 +197,35 @@
     gap: 8px;
 }
 
+.soil-analysis-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-left: auto;
+}
+
 .soil-availability-legend {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
     color: #627d98;
     font-size: 0.75rem;
     line-height: 1.2;
+}
+
+.soil-availability-legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.soil-legend-mark {
+    display: inline-block;
+    flex: 0 0 auto;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
 }
 
 .market-map-detail {

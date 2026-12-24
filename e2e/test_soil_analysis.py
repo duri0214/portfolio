@@ -133,8 +133,14 @@ def check_map_permissions(page, context, live_server, data):
     expect(page.locator("#soil-availability-label")).to_have_text(
         "土壌データ: 市区町村境界データ未登録"
     )
-    expect(page.locator("#soil-availability-legend")).to_have_text(
-        "凡例：赤＝未登録、黄＝一部または集計待ち、緑＝全市区町村で利用可"
+    legend = page.locator("#soil-availability-legend")
+    expect(legend).to_contain_text("凡例：")
+    expect(legend.locator(".soil-availability-legend-item")).to_have_count(3)
+    expect(legend.locator(".soil-signal-red")).to_be_visible()
+    expect(legend.locator(".soil-signal-yellow")).to_be_visible()
+    expect(legend.locator(".soil-signal-green")).to_be_visible()
+    expect(page.locator("#regional-analysis-detail-link")).to_have_attribute(
+        "href", "/soil_analysis/prefecture/11/detail#regional-analysis"
     )
     expect(page.locator("#soil-analysis-detail-link")).to_have_attribute(
         "href", "/soil_analysis/prefecture/11/detail#soil-analysis"

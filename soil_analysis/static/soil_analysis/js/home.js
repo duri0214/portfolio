@@ -16,6 +16,9 @@ document.addEventListener("DOMContentLoaded", () => {
     const soilAnalysisDetailLink = document.getElementById(
         "soil-analysis-detail-link",
     );
+    const regionalAnalysisDetailLink = document.getElementById(
+        "regional-analysis-detail-link",
+    );
     const commercialDataElement = document.getElementById("commercial-area-map-data");
     const soilAvailabilityElement = document.getElementById(
         "soil-availability-map-data",
@@ -29,6 +32,7 @@ document.addEventListener("DOMContentLoaded", () => {
         !soilAvailabilityLight ||
         !soilAvailabilityLabel ||
         !soilAnalysisDetailLink ||
+        !regionalAnalysisDetailLink ||
         !commercialDataElement ||
         !soilAvailabilityElement ||
         !window.jpmap
@@ -55,6 +59,8 @@ document.addEventListener("DOMContentLoaded", () => {
         pending: "soil-signal-caution",
         unregistered: "soil-signal-unregistered",
     };
+    const regionalDetailUrlTemplate =
+        mapElement.dataset.regionalDetailUrlTemplate || "";
     const soilDetailUrlTemplate = mapElement.dataset.soilDetailUrlTemplate || "";
 
     const weatherPalette = (weatherCode) => {
@@ -114,6 +120,10 @@ document.addEventListener("DOMContentLoaded", () => {
         soilAvailabilityLight.setAttribute("aria-label", availability.label);
         soilAvailabilityLabel.textContent = availability.label;
         soilAvailabilityDetail.hidden = false;
+        regionalAnalysisDetailLink.href = regionalDetailUrlTemplate.replace(
+            "999",
+            String(area.code),
+        );
         soilAnalysisDetailLink.href = soilDetailUrlTemplate.replace(
             "999",
             String(area.code),

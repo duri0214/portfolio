@@ -2,7 +2,7 @@
 {% load static %}
 
 {% block extra_css %}
-    <link rel="stylesheet" href="{% static 'soil_analysis/css/home.css' %}?v=1011-soil-traffic-signal">
+    <link rel="stylesheet" href="{% static 'soil_analysis/css/home.css' %}?v=1011-soil-detail-actions">
 {% endblock %}
 
 {% block content %}
@@ -104,6 +104,7 @@
                                 <div id="commercial-area-map"
                                      class="commercial-area-map-canvas"
                                      aria-label="47都道府県の天気マップ"
+                                     data-regional-detail-url-template="{% url 'soil:prefecture_detail' 999 %}#regional-analysis"
                                      data-soil-detail-url-template="{% url 'soil:prefecture_detail' 999 %}#soil-analysis"></div>
                                 <div class="market-map-detail" id="commercial-area-map-detail" aria-live="polite">
                                     <strong id="commercial-area-map-detail-title">地図から都道府県を選択</strong>
@@ -116,9 +117,17 @@
                                                 <i class="soil-signal-lamp soil-signal-green"></i>
                                             </div>
                                             <span id="soil-availability-label"></span>
-                                            <a class="btn btn-sm btn-outline-primary ms-auto" id="soil-analysis-detail-link" href="#">土壌分析を見る</a>
+                                            <div class="soil-analysis-actions">
+                                                <a class="btn btn-sm btn-outline-secondary" id="regional-analysis-detail-link" href="#">地域分析を見る</a>
+                                                <a class="btn btn-sm btn-outline-primary" id="soil-analysis-detail-link" href="#">土壌分析を見る</a>
+                                            </div>
                                         </div>
-                                        <small class="soil-availability-legend" id="soil-availability-legend">凡例：赤＝未登録、黄＝一部または集計待ち、緑＝全市区町村で利用可</small>
+                                        <small class="soil-availability-legend" id="soil-availability-legend">
+                                            <span class="soil-availability-legend-title">凡例：</span>
+                                            <span class="soil-availability-legend-item"><i class="soil-legend-mark soil-signal-red" aria-hidden="true"></i>未登録</span>
+                                            <span class="soil-availability-legend-item"><i class="soil-legend-mark soil-signal-yellow" aria-hidden="true"></i>一部利用・集計待ち</span>
+                                            <span class="soil-availability-legend-item"><i class="soil-legend-mark soil-signal-green" aria-hidden="true"></i>全市区町村で利用可</span>
+                                        </small>
                                     </div>
                                 </div>
                                 <div class="market-legend" id="weather-map-legend">
@@ -205,5 +214,5 @@
         window.jpmapInternalMap = window.Map;
         window.Map = window.nativeMapBeforeJpmap;
     </script>
-    <script src="{% static 'soil_analysis/js/home.js' %}?v=1011-soil-traffic-signal"></script>
+    <script src="{% static 'soil_analysis/js/home.js' %}?v=1011-soil-detail-actions"></script>
 {% endblock %}
