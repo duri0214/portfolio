@@ -16,7 +16,12 @@
 
         <div class="row justify-content-center">
             <div class="col-xl-10">
-                <h1 class="h3 mb-2"><i class="fas fa-layer-group me-2 text-primary"></i>地図データを管理</h1>
+                <div class="d-flex flex-column flex-md-row align-items-md-start justify-content-between gap-2">
+                    <h1 class="h3 mb-0"><i class="fas fa-layer-group me-2 text-primary"></i>地図データを管理</h1>
+                    {% if return_url %}
+                        <a class="btn btn-outline-primary flex-shrink-0{% if import_job.status == 'pending' or import_job.status == 'running' %} d-none{% endif %}" id="return-to-soil-analysis" href="{{ return_url }}">土壌分析に戻る</a>
+                    {% endif %}
+                </div>
                 <p class="text-muted mb-4">市区町村ごとの土壌構成を確認するには、全国土壌図と市区町村境界を重ね、土壌種別ごとの面積・構成比を計算します。</p>
 
                 <div class="row g-4">
@@ -102,9 +107,6 @@
                                 <p class="small text-muted mb-3" id="shape-import-count">{{ import_job.processed_record_count }} / {{ import_job.total_record_count }} レコード</p>
                                 <div class="alert alert-warning {% if import_job.status != 'failed' %}d-none{% endif %}" id="shape-import-error" role="alert">{{ import_job.error_message }}</div>
                                 <button class="btn btn-outline-primary d-none" type="button" id="shape-import-retry">再開する</button>
-                                {% if return_url %}
-                                    <a class="btn btn-outline-primary {% if import_job.status != 'completed' %}d-none{% endif %}" id="return-to-soil-analysis" href="{{ return_url }}">土壌分析に戻る</a>
-                                {% endif %}
                             </div>
                         </div>
                     </section>

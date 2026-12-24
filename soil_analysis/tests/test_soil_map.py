@@ -249,6 +249,10 @@ class ShapeImportJobViewTest(TestCase):
                 response = self.client.get(expected_management_url)
                 self.assertContains(response, 'id="return-to-soil-analysis"')
                 self.assertContains(response, 'data-refresh-after-complete="false"')
+                self.assertLess(
+                    response.content.index(b'id="return-to-soil-analysis"'),
+                    response.content.index(b'id="shape-import-progress"'),
+                )
                 self.assertContains(
                     response,
                     f"{reverse('soil:prefecture_detail', args=[2])}#soil-analysis",
@@ -277,6 +281,11 @@ class SoilMapUploadViewTest(TestCase):
             f"{reverse('soil:soil_map_upload')}?return_prefecture=2"
         )
         self.assertContains(response, "地図データを管理")
+        self.assertContains(response, 'id="return-to-soil-analysis"')
+        self.assertContains(
+            response,
+            f'href="{reverse("soil:prefecture_detail", args=[2])}#soil-analysis"',
+        )
         self.assertContains(response, reverse("soil:municipality_boundary_upload"))
         self.assertContains(response, reverse("soil:municipality_soil_recalculate"))
         self.assertContains(
