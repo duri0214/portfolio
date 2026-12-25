@@ -304,8 +304,11 @@ class SoilMapUploadViewTest(TestCase):
         self.assertContains(response, "N03-YYYY0101_GML.zip")
         self.assertContains(response, "市区町村別の土壌構成を再計算")
         self.assertContains(response, 'id="municipality-soil-recalculation-form"')
-        self.assertContains(response, 'id="municipality-soil-recalculation-progress"')
-        self.assertContains(response, 'id="municipality-soil-recalculation-bar"')
+        self.assertContains(response, 'id="shape-import-progress"')
+        self.assertContains(response, 'id="shape-import-bar"')
+        self.assertNotContains(
+            response, 'id="municipality-soil-recalculation-progress"'
+        )
         self.assertContains(
             response,
             'class="fas fa-layer-group me-1 text-primary" aria-hidden="true"',
