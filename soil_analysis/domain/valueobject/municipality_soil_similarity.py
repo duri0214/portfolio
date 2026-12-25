@@ -116,7 +116,7 @@ class SoilCompositionDifference:
         label: 比較する土壌分類の表示名。
         target_ratio: 対象地域の構成比（パーセント）。
         municipality_ratio: 比較先の構成比（パーセント）。
-        difference_points: 比較先の構成比から対象地域を引いた差（ポイント）。
+        difference_points: 対象地域の構成比から比較先を引いた差（ポイント）。
     """
 
     label: str

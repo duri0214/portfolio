@@ -40,7 +40,7 @@
                         </div>
                     </form>
                     <p class="small text-muted">類似度は全変動距離（各分類の構成比差の絶対値の合計を2で割った値）を100点から引いて算出します。同じ都道府県は除外し、類似度の高い上位10地域を表示します。</p>
-                    <p class="small text-muted">差は「比較先 − {{ municipality.name }}」です。プラスは比較先の構成比が高いことを示します。</p>
+                    <p class="small text-muted">差は「{{ municipality.name }} − 比較先」です。プラスは{{ municipality.name }}の構成比が高いことを示します。</p>
                     <p class="small text-muted">警告条件: 市区町村面積が10 km²未満、または未分類面積が市区町村面積の20%以上。</p>
                     <p class="small text-muted">{{ municipality.name }}の未分類率: {{ target_unclassified_ratio_percent|floatformat:1 }}%</p>
                     {% if target_reliability_warnings %}
@@ -78,7 +78,7 @@
                                                 <td>{{ difference.label }}</td>
                                                 <td class="text-end text-nowrap">{{ difference.target_ratio|floatformat:1 }}%</td>
                                                 <td class="text-end text-nowrap">{{ difference.municipality_ratio|floatformat:1 }}%</td>
-                                                <td class="text-end text-nowrap">{% if difference.difference_points > 0 %}+{% endif %}{{ difference.difference_points|floatformat:1 }}</td>
+                                                <td class="text-end text-nowrap {% if difference.difference_points > 0 %}text-success{% elif difference.difference_points < 0 %}text-danger{% endif %}">{% if difference.difference_points > 0 %}+{% endif %}{{ difference.difference_points|floatformat:1 }}</td>
                                                 {% if forloop.first %}
                                                     <td rowspan="{{ comparison.composition_differences|length }}" class="text-end text-nowrap">{{ comparison.classified_area_sq_m|floatformat:0|intcomma }} ㎡</td>
                                                     <td rowspan="{{ comparison.composition_differences|length }}" class="text-end">{{ comparison.unclassified_ratio_percent|floatformat:1 }}%</td>

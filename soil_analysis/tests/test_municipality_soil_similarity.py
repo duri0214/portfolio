@@ -63,6 +63,18 @@ class MunicipalitySoilSimilarityServiceTest(SimpleTestCase):
             "A / A1 / A11",
         )
         self.assertEqual(
+            series_comparison["comparisons"][0]
+            .composition_differences[0]
+            .difference_points,
+            60,
+        )
+        self.assertEqual(
+            series_comparison["comparisons"][0]
+            .composition_differences[1]
+            .difference_points,
+            -60,
+        )
+        self.assertEqual(
             group_comparison["target_reliability_warnings"],
             ("市区町村面積が10 km²未満", "未分類面積が市区町村面積の20%以上"),
         )

@@ -116,7 +116,7 @@ class MunicipalitySoilSimilarityService:
         for category in categories:
             target_ratio = target.get(category, 0)
             candidate_ratio = candidate.get(category, 0)
-            difference_points = candidate_ratio - target_ratio
+            difference_points = target_ratio - candidate_ratio
             if abs(difference_points) < 0.05:
                 continue
             differences.append(
