@@ -395,12 +395,13 @@ class MunicipalitySoilAggregationServiceTest(TestCase):
         self.client.force_login(administrator)
 
         response = self.client.post(
-            f"{reverse('soil:municipality_soil_recalculate')}?return_prefecture=2"
+            f"{reverse('soil:municipality_soil_recalculate')}?return_prefecture=2",
+            HTTP_X_REQUESTED_WITH="XMLHttpRequest",
         )
 
-        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.status_code, 200)
         self.assertEqual(
-            response["Location"],
+            response.json()["redirect_url"],
             f"{reverse('soil:prefecture_detail', kwargs={'prefecture_id': 2})}"
             "#soil-analysis",
         )

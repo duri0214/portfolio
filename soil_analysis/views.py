@@ -481,21 +481,30 @@ class MunicipalitySoilAggregationView(
         """長時間の面積集計実行をスーパーユーザーに限定する。"""
         return self.request.user.is_superuser
 
+    @staticmethod
+    def _redirect_response(request, url):
+        """通常送信はリダイレクトし、AJAX送信は遷移先をJSONで返す。"""
+        if request.headers.get("x-requested-with") == "XMLHttpRequest":
+            return JsonResponse({"redirect_url": url})
+        return redirect(url)
+
     def post(self, request, *args, **kwargs):
-        """面積集計を実行し、ホームへ結果を表示する。"""
+        """面積集計を実行し、成功・失敗に応じた遷移先を返す。"""
         try:
             municipality_count = (
                 MunicipalitySoilAggregationService.recalculate_active_datasets()
             )
         except MunicipalitySoilAggregationError as error:
             messages.error(request, str(error))
-            return redirect(self._management_url())
+            return self._redirect_response(request, self._management_url())
         else:
             messages.success(
                 request,
                 f"{municipality_count:,}市区町村の土壌面積・構成比を更新しました。",
             )
-        return redirect(self._return_url() or reverse("soil:home"))
+        return self._redirect_response(
+            request, self._return_url() or reverse("soil:home")
+        )
 
 
 class MunicipalitySoilDetailView(TemplateView):
