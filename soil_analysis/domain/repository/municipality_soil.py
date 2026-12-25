@@ -105,6 +105,11 @@ class MunicipalitySoilRepository:
         ).order_by("municipality_code")
 
     @staticmethod
+    def get_municipality_count(dataset: MunicipalityBoundaryDataset) -> int:
+        """指定した行政区域データに含まれる市区町村境界数を返す。"""
+        return MunicipalityBoundary.objects.filter(dataset=dataset).count()
+
+    @staticmethod
     def get_soil_polygons_for_prefecture(dataset: SoilMapDataset, prefecture_code: str):
         """指定都道府県の土壌Polygonを返す。"""
         return SoilMapPolygon.objects.filter(

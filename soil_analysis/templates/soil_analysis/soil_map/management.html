@@ -3,22 +3,6 @@
 
 {% block extra_css %}
     <link rel="stylesheet" href="{% static 'home/css/error-feedback.css' %}">
-    <style>
-        @keyframes municipality-soil-recalculation-progress {
-            0%, 100% { margin-left: 0; }
-            50% { margin-left: 65%; }
-        }
-        #shape-import-bar.is-indeterminate {
-            width: 35%;
-            animation: municipality-soil-recalculation-progress 1.5s ease-in-out infinite;
-        }
-        @media (prefers-reduced-motion: reduce) {
-            #shape-import-bar.is-indeterminate {
-                animation: none;
-                margin-left: 32.5%;
-            }
-        }
-    </style>
 {% endblock %}
 
 {% block content %}
@@ -116,11 +100,11 @@
                                     <span class="badge text-bg-primary{% if not import_job %} d-none{% endif %}" id="shape-import-status">{% if import_job %}{{ import_job.get_status_display }}{% endif %}</span>
                                 </div>
                                 <p class="mb-2" id="shape-import-phase">{% if import_job %}{{ import_job.get_phase_display }}{% endif %}</p>
-                                <div class="progress mb-2" role="progressbar" aria-label="処理進捗">
+                                <div class="progress mb-2" role="progressbar" aria-label="処理進捗" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
                                     <div class="progress-bar" id="shape-import-bar" style="width: {% if import_job and import_job.total_record_count %}{% widthratio import_job.processed_record_count import_job.total_record_count 100 %}{% else %}0{% endif %}%"></div>
                                 </div>
                                 <p class="small text-muted mb-3{% if not import_job %} d-none{% endif %}" id="shape-import-count">{% if import_job %}{{ import_job.processed_record_count }} / {{ import_job.total_record_count }} レコード{% endif %}</p>
-                                <div class="alert alert-warning d-none" id="shape-import-error" role="alert">{% if import_job %}{{ import_job.error_message }}{% endif %}</div>
+                                <div class="alert alert-danger d-none" id="shape-import-error" role="alert">{% if import_job %}{{ import_job.error_message }}{% endif %}</div>
                                 <button class="btn btn-outline-primary d-none" type="button" id="shape-import-retry">再開する</button>
                             </div>
                         </div>
@@ -153,10 +137,13 @@
                 status.className = "badge text-bg-primary";
                 status.classList.remove("d-none");
                 phase.textContent = "集計しています。";
-                count.classList.add("d-none");
+                count.textContent = "0 / 0 市区町村";
+                count.classList.remove("d-none");
                 error.classList.add("d-none");
-                bar.classList.add("is-indeterminate", "progress-bar-striped");
+                bar.className = "progress-bar progress-bar-striped";
+                bar.style.width = "0%";
                 bar.parentElement.setAttribute("aria-label", "土壌構成の再計算状況");
+                bar.parentElement.setAttribute("aria-valuenow", "0");
                 progress.scrollIntoView({behavior: "smooth", block: "nearest"});
 
                 try {
@@ -166,14 +153,61 @@
                         headers: {"X-Requested-With": "XMLHttpRequest"},
                         credentials: "same-origin"
                     });
-                    if (!response.ok) throw new Error("再計算に失敗しました。");
-                    const result = await response.json();
-                    window.location.assign(result.redirect_url);
+                    if (!response.ok) {
+                        const result = await response.json().catch(() => ({}));
+                        throw new Error(result.message || "サーバーエラーで再計算を停止しました。");
+                    }
+                    if (!response.body) throw new Error("進捗を受信できませんでした。");
+
+                    const reader = response.body.getReader();
+                    const decoder = new TextDecoder();
+                    let buffered = "";
+                    let completed = false;
+
+                    function renderProgress(result) {
+                        const processed = result.processed_count || 0;
+                        const total = result.total_count || 0;
+                        const percentage = total ? Math.min(100, processed / total * 100) : 0;
+                        count.textContent = processed.toLocaleString() + " / " + total.toLocaleString() + " 市区町村";
+                        bar.style.width = percentage + "%";
+                        bar.parentElement.setAttribute("aria-valuenow", String(Math.round(percentage)));
+
+                        if (result.status === "failed") throw new Error(result.message);
+                        if (result.status === "completed") {
+                            status.textContent = "完了";
+                            status.className = "badge text-bg-success";
+                            phase.textContent = result.message;
+                            bar.className = "progress-bar bg-success";
+                            window.location.assign(result.redirect_url);
+                            return true;
+                        }
+                        return false;
+                    }
+
+                    while (true) {
+                        const chunk = await reader.read();
+                        buffered += decoder.decode(chunk.value || new Uint8Array(), {stream: !chunk.done});
+                        const lines = buffered.split("\n");
+                        buffered = lines.pop();
+                        for (const line of lines) {
+                            if (line && renderProgress(JSON.parse(line))) {
+                                completed = true;
+                                return;
+                            }
+                        }
+                        if (chunk.done) break;
+                    }
+                    if (buffered && renderProgress(JSON.parse(buffered))) completed = true;
+                    if (!completed) throw new Error("再計算の完了状態を受信できませんでした。");
                 } catch (requestError) {
-                    status.textContent = "通信エラー";
-                    phase.textContent = "通信が途切れました。画面を更新して再計算の状態を確認してください。";
-                    error.textContent = requestError.message;
+                    status.textContent = "停止";
+                    status.className = "badge text-bg-danger";
+                    phase.textContent = "再計算を停止しました。原因を確認してから再実行してください。";
+                    bar.className = "progress-bar bg-danger";
+                    error.textContent = requestError.message || "通信が途切れたため、再計算を停止しました。";
                     error.classList.remove("d-none");
+                    button.disabled = false;
+                    button.focus();
                 }
             });
         });

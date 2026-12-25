@@ -1,6 +1,7 @@
 """市区町村境界と全国土壌図の交差面積を算出するサービス。"""
 
 from collections import defaultdict
+from collections.abc import Generator
 
 from django.db import transaction
 from django.utils import timezone
@@ -56,17 +57,32 @@ class MunicipalitySoilAggregationService:
         cls, soil_dataset: SoilMapDataset, boundary_dataset: MunicipalityBoundaryDataset
     ) -> int:
         """指定した入力版の市区町村別土壌面積を再作成する。"""
+        municipality_count = MunicipalitySoilRepository.get_municipality_count(
+            boundary_dataset
+        )
+        for _ in cls.recalculate_with_progress(soil_dataset, boundary_dataset):
+            pass
+        return municipality_count
+
+    @classmethod
+    def recalculate_with_progress(
+        cls, soil_dataset: SoilMapDataset, boundary_dataset: MunicipalityBoundaryDataset
+    ) -> Generator[tuple[int, int], None, None]:
+        """指定した入力版を再作成し、保存済み市区町村数を逐次返す。"""
         soil_transformer = Transformer.from_crs(
             cls.SOIL_CRS, cls.AREA_CRS, always_xy=True
         )
         boundary_transformer = Transformer.from_crs(
             cls.BOUNDARY_CRS, cls.AREA_CRS, always_xy=True
         )
+        total_count = MunicipalitySoilRepository.get_municipality_count(
+            boundary_dataset
+        )
         with transaction.atomic():
             MunicipalitySoilRepository.delete_aggregations(
                 soil_dataset, boundary_dataset
             )
-            municipality_count = 0
+            processed_count = 0
             for prefecture_code, _ in JAPAN_MAP_PREFECTURES:
                 results = cls._calculate_prefecture(
                     soil_dataset,
@@ -75,7 +91,6 @@ class MunicipalitySoilAggregationService:
                     soil_transformer,
                     boundary_transformer,
                 )
-                municipality_count += len(results)
                 for result in results:
                     aggregation = MunicipalitySoilRepository.create_aggregation(
                         soil_dataset=soil_dataset,
@@ -89,7 +104,8 @@ class MunicipalitySoilAggregationService:
                     MunicipalitySoilRepository.bulk_create_soil_areas(
                         aggregation, result["soil_areas"]
                     )
-        return municipality_count
+                    processed_count += 1
+                    yield processed_count, total_count
 
     @classmethod
     def _calculate_prefecture(

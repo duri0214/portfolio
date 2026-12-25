@@ -1,7 +1,9 @@
+import json
 import tempfile
 import zipfile
 from datetime import date
 from pathlib import Path
+from unittest.mock import patch
 
 import shapefile
 from django.contrib.auth import get_user_model
@@ -380,12 +382,14 @@ class MunicipalitySoilAggregationServiceTest(TestCase):
         )
         self.assertContains(response, "地図データを管理")
 
-    def test_recalculating_municipality_areas_returns_to_the_soil_analysis_tab(self):
+    def test_recalculating_municipality_areas_streams_counts_and_returns_to_soil_analysis(
+        self,
+    ):
         """
         シナリオ:
         - 入力: 全国土壌図と市区町村境界が登録済みで、戻り先の都道府県が指定された状態。
-        - 処理: 管理者が市区町村別の土壌構成を再計算する。
-        - 期待値: 再計算した後、元の都道府県詳細の土壌分析タブへ戻ること。
+        - 処理: 管理者が市区町村別の土壌構成を再計算し、進捗ストリームを受け取る。
+        - 期待値: 市区町村ごとの処理数が配信され、完了時に件数付きで元の土壌分析タブへ戻ること。
         """
         administrator = get_user_model().objects.create_superuser(
             username="soil-area-admin",
@@ -400,11 +404,47 @@ class MunicipalitySoilAggregationServiceTest(TestCase):
         )
 
         self.assertEqual(response.status_code, 200)
+        events = [json.loads(line) for line in response.streaming_content]
+        self.assertEqual(events[0]["status"], "running")
+        self.assertEqual(events[0]["processed_count"], 0)
+        self.assertEqual(events[0]["total_count"], 48)
+        self.assertEqual(events[-1]["status"], "completed")
+        self.assertEqual(events[-1]["processed_count"], 48)
         self.assertEqual(
-            response.json()["redirect_url"],
+            events[-1]["redirect_url"],
             f"{reverse('soil:prefecture_detail', kwargs={'prefecture_id': 2})}"
-            "#soil-analysis",
+            "?soil_recalculated=48#soil-analysis",
         )
+
+    def test_recalculation_stream_reports_server_failure_as_stopped(self):
+        """
+        シナリオ:
+        - 入力: 再計算ストリーム中に予期しないサーバー例外が発生する状態。
+        - 処理: 管理者がAJAXで再計算を開始し、応答ストリームを最後まで読む。
+        - 期待値: 失敗イベントと停止理由が返り、計算中のまま完了扱いにならないこと。
+        """
+        administrator = get_user_model().objects.create_superuser(
+            username="soil-area-failure-admin",
+            password="password",
+            email="admin@example.com",
+        )
+        self.client.force_login(administrator)
+
+        with self.assertLogs("soil_analysis.views", level="ERROR"):
+            patcher = patch(
+                "soil_analysis.views.MunicipalitySoilAggregationService.recalculate_with_progress",
+                side_effect=RuntimeError("database lock timeout"),
+            )
+            with patcher:
+                response = self.client.post(
+                    reverse("soil:municipality_soil_recalculate"),
+                    HTTP_X_REQUESTED_WITH="XMLHttpRequest",
+                )
+                events = [json.loads(line) for line in response.streaming_content]
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(events[-1]["status"], "failed")
+        self.assertIn("停止しました", events[-1]["message"])
 
     def _create_national_test_data(self):
         for prefecture_code in range(1, 48):
