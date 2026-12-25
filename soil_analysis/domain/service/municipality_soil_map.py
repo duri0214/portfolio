@@ -7,7 +7,13 @@ from shapely.geometry import shape
 from soil_analysis.domain.repository.municipality_soil import (
     MunicipalitySoilRepository,
 )
+from soil_analysis.domain.service.municipality_soil_similarity import (
+    MunicipalitySoilSimilarityService,
+)
 from soil_analysis.domain.service.soil_classification import SoilClassificationService
+from soil_analysis.domain.valueobject.municipality_soil_similarity import (
+    SoilComparisonLevel,
+)
 from soil_analysis.domain.valueobject.soil_classification import SOIL_INVENTORY_URL
 
 
@@ -15,6 +21,37 @@ class MunicipalitySoilMapService:
     """市区町村一覧と土壌分類別内訳を表示用に変換する。"""
 
     SOURCE_URL = "https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N03-2024.html"
+
+    @classmethod
+    def build_prefecture_availability(cls) -> dict[str, dict[str, int | str]]:
+        """Return active soil analysis coverage for prefectures with boundaries."""
+        boundary_dataset = MunicipalitySoilRepository.get_active_boundary_dataset()
+        if not boundary_dataset:
+            return {}
+
+        coverage_counts = MunicipalitySoilRepository.get_prefecture_coverage_counts(
+            boundary_dataset,
+            MunicipalitySoilRepository.get_active_soil_dataset(),
+        )
+        return {
+            prefecture_code: {
+                **counts,
+                "status": cls._prefecture_availability_status(
+                    counts["boundary_count"], counts["aggregated_count"]
+                ),
+            }
+            for prefecture_code, counts in coverage_counts.items()
+        }
+
+    @staticmethod
+    def _prefecture_availability_status(
+        boundary_count: int, aggregated_count: int
+    ) -> str:
+        if boundary_count and aggregated_count >= boundary_count:
+            return "ready"
+        if aggregated_count:
+            return "partial"
+        return "pending"
 
     @classmethod
     def build_prefecture_context(cls, prefecture_code: str) -> dict:
@@ -52,7 +89,9 @@ class MunicipalitySoilMapService:
         }
 
     @classmethod
-    def build_municipality_context(cls, municipality_code: str) -> dict | None:
+    def build_municipality_context(
+        cls, municipality_code: str, comparison_level: str | None = None
+    ) -> dict | None:
         """市区町村詳細ページ用の面積と分類別構成比を返す。"""
         soil_dataset = MunicipalitySoilRepository.get_active_soil_dataset()
         boundary_dataset = MunicipalitySoilRepository.get_active_boundary_dataset()
@@ -82,6 +121,16 @@ class MunicipalitySoilMapService:
             soil_dataset,
             boundary_dataset,
         )
+        selected_comparison_level = cls._comparison_level(comparison_level)
+        soil_profile = MunicipalitySoilRepository.build_soil_profile(aggregation, rows)
+        similar_profiles = (
+            MunicipalitySoilRepository.get_other_prefecture_soil_profiles(
+                aggregation, selected_comparison_level
+            )
+        )
+        similarity_context = MunicipalitySoilSimilarityService.compare(
+            soil_profile, similar_profiles, selected_comparison_level
+        )
         return {
             "soil_dataset": soil_dataset,
             "boundary_dataset": boundary_dataset,
@@ -97,10 +146,29 @@ class MunicipalitySoilMapService:
                 ("soil_group_code", "soil_subgroup_code", "soil_series_code"),
             ),
             "soil_name_rows": cls._summary_rows(rows, ("soil_name",)),
+            "soil_comparison_level": selected_comparison_level,
+            "soil_comparison_level_options": [
+                {
+                    "value": level.value,
+                    "label": level.label,
+                    "selected": level is selected_comparison_level,
+                }
+                for level in SoilComparisonLevel
+            ],
+            "soil_similarity_level_label": selected_comparison_level.label,
+            **similarity_context,
             "boundary_source_url": cls._boundary_source_url(boundary_dataset),
             "soil_inventory_url": SOIL_INVENTORY_URL,
             "soil_inventory_map_url": cls._soil_inventory_map_url(municipality),
         }
+
+    @staticmethod
+    def _comparison_level(value: str | None) -> SoilComparisonLevel:
+        """未指定または不正な比較粒度を既定の土壌群に揃える。"""
+        try:
+            return SoilComparisonLevel(value)
+        except ValueError:
+            return SoilComparisonLevel.SOIL_GROUP
 
     @classmethod
     def _boundary_source_url(cls, boundary_dataset) -> str:

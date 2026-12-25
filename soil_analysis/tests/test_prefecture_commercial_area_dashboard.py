@@ -771,9 +771,11 @@ class PrefectureCommercialAreaDashboardTest(TestCase):
         self.assertNotContains(response, "出荷信号")
         self.assertNotContains(response, "私は天気")
         self.assertContains(response, "注意商圏")
-        self.assertNotContains(response, "soil-map-mode")
-        self.assertNotContains(response, "soil-map-data")
-        self.assertNotContains(response, "data-soil-detail-url-template")
+        self.assertContains(response, "soil-availability-detail")
+        self.assertContains(response, "soil-availability-map-data")
+        self.assertContains(
+            response, "/soil_analysis/prefecture/999/detail#soil-analysis"
+        )
         self.assertNotContains(response, "天気リスク県への売り込み候補")
         self.assertNotContains(response, "売り込み候補")
         self.assertNotContains(response, "配車候補キュー")

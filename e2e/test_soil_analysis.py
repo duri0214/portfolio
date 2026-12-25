@@ -76,7 +76,7 @@ def prepare_app(data, monkeypatch):
     monkeypatch.setattr(
         MunicipalitySoilMapService,
         "build_municipality_context",
-        lambda code: {
+        lambda code, similarity_level=None: {
             "municipality": SimpleNamespace(name="E2E"),
             "prefecture_id": prefecture.pk,
             "aggregation": None,
@@ -112,7 +112,114 @@ def prepare_app(data, monkeypatch):
 def check_map_permissions(page, context, live_server, data):
     path = live_server.url + "/soil_analysis/"
     context.clear_cookies()
+    page.route("https://unpkg.com/**", lambda route: route.abort())
+    page.add_init_script("""
+        window.jpmap = {
+            japanMap: (element, options) => {
+                window.__japanMapOptions = options;
+                const canvas = document.createElement("canvas");
+                canvas.width = 24;
+                canvas.height = 24;
+                window.__mapCanvas = canvas;
+                element.appendChild(canvas);
+                const map = Object.create(window.Map.prototype);
+                map.element = canvas;
+                map.render = () => {
+                    const context = canvas.getContext("2d");
+                    context.clearRect(0, 0, canvas.width, canvas.height);
+                    Array.from({ length: 47 }, (_, index) => index + 1).forEach(
+                        (code) => {
+                            context.beginPath();
+                            const left = code === 11 ? 1 : code === 12 ? 10 : 1;
+                            const top = code === 11 || code === 12 ? 1 : 12;
+                            context.moveTo(left, top);
+                            context.lineTo(left + 8, top);
+                            context.lineTo(left + 8, top + 8);
+                            context.lineTo(left, top + 8);
+                            context.closePath();
+                            context.strokeStyle = options.borderLineColor;
+                            context.lineWidth = options.borderLineWidth;
+                            context.stroke();
+                        },
+                    );
+                };
+                canvas.addEventListener("mouseout", () => map.render());
+                map.render();
+            },
+        };
+    """)
     page.goto(path)
+    expect(page.locator("#soil-availability-detail")).to_be_hidden()
+    expect(page.locator("#regional-analysis-detail-actions")).to_be_hidden()
+    page.evaluate("window.__japanMapOptions.onSelect({code: 11})")
+    expect(page.locator("#commercial-area-map-detail-title")).to_have_text("埼玉県")
+    expect(
+        page.locator("#commercial-area-map-detail > #commercial-area-map-detail-title")
+    ).to_have_text("埼玉県")
+    expect(page.locator("#commercial-area-map-regional-summary")).to_contain_text(
+        "圃場"
+    )
+    expect(page.locator("#soil-availability-detail")).to_be_visible()
+    expect(page.locator("#soil-availability-detail")).to_have_css("display", "grid")
+    regional_section = page.locator("#regional-analysis-detail-section")
+    soil_section = page.locator("#soil-availability-detail")
+    expect(regional_section.get_by_role("heading", name="地域分析")).to_be_visible()
+    expect(soil_section.get_by_role("heading", name="土壌分析")).to_be_visible()
+    expect(regional_section.locator("#regional-analysis-detail-link")).to_have_count(1)
+    expect(soil_section.locator("#soil-analysis-detail-link")).to_have_count(1)
+    expect(page.locator("#regional-analysis-detail-actions")).to_be_visible()
+    expect(page.locator("#soil-availability-light")).to_have_class(
+        "soil-traffic-signal soil-signal-unregistered"
+    )
+    expect(page.locator("#soil-availability-light .soil-signal-lamp")).to_have_count(3)
+    expect(page.locator("#soil-availability-label")).to_have_text(
+        "土壌データ: 市区町村境界データ未登録"
+    )
+    legend = page.locator("#soil-availability-legend")
+    expect(legend).to_contain_text("凡例：")
+    expect(legend).to_have_css("font-size", "12px")
+    expect(legend.locator(".soil-availability-legend-item")).to_have_count(3)
+    expect(legend.locator(".soil-availability-legend-item").first).to_have_css(
+        "font-size", "12px"
+    )
+    expect(legend.locator(".soil-availability-legend-item")).to_have_text(
+        ["未登録", "準備中", "利用可"]
+    )
+    expect(legend.locator(".soil-signal-red")).to_be_visible()
+    expect(legend.locator(".soil-signal-yellow")).to_be_visible()
+    expect(legend.locator(".soil-signal-green")).to_be_visible()
+    expect(page.locator("#regional-analysis-detail-link")).to_have_attribute(
+        "href", "/soil_analysis/prefecture/11/detail#regional-analysis"
+    )
+    expect(page.locator("#soil-analysis-detail-link")).to_have_attribute(
+        "href", "/soil_analysis/prefecture/11/detail#soil-analysis"
+    )
+    expect(page.locator("#regional-analysis-detail-link")).to_have_class(
+        "btn btn-sm btn-outline-primary"
+    )
+    expect(page.locator("#soil-analysis-detail-link")).to_have_class(
+        "btn btn-sm btn-outline-primary"
+    )
+    page.evaluate("window.__japanMapOptions.onSelect({code: 11})")
+    page.wait_for_function("""() => {
+            const context = window.__mapCanvas.getContext("2d");
+            const isRed = (x) => {
+                const [red, green, blue] = context.getImageData(x, 5, 1, 1).data;
+                return red > 200 && green < 100 && blue < 100;
+            };
+            return isRed(1) && !isRed(10);
+        }""")
+    page.evaluate("window.__japanMapOptions.onSelect({code: 12})")
+    expect(page.locator("#commercial-area-map-detail-title")).to_have_text("千葉県")
+    page.wait_for_function("""() => {
+            const context = window.__mapCanvas.getContext("2d");
+            const isRed = (x) => {
+                const [red, green, blue] = context.getImageData(x, 5, 1, 1).data;
+                return red > 200 && green < 100 && blue < 100;
+            };
+            return !isRed(1) && isRed(10);
+        }""")
+    assert page.url == path
     expect(page.get_by_role("button", name="地図データを管理")).to_be_disabled()
     context.add_cookies(
         [

@@ -68,6 +68,11 @@
     font-size: 0.82rem;
 }
 
+#soil-availability-detail[hidden],
+#regional-analysis-detail-actions[hidden] {
+    display: none;
+}
+
 .legend-dot {
     display: inline-block;
     width: 10px;
@@ -135,9 +140,130 @@
     background: #f1f5f9;
 }
 
+.soil-traffic-signal {
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    padding: 4px 5px;
+    border-radius: 999px;
+    background: #334155;
+}
+
+.soil-signal-lamp {
+    width: 9px;
+    height: 9px;
+    border: 1px solid rgb(255 255 255 / 55%);
+    border-radius: 50%;
+    opacity: 0.35;
+}
+
+.soil-signal-red {
+    background: #ef4444;
+}
+
+.soil-signal-yellow {
+    background: #facc15;
+}
+
+.soil-signal-green {
+    background: #22c55e;
+}
+
+.soil-signal-unregistered .soil-signal-red {
+    opacity: 1;
+    box-shadow: 0 0 6px #ef4444;
+}
+
+.soil-signal-caution .soil-signal-yellow {
+    opacity: 1;
+    box-shadow: 0 0 6px #facc15;
+}
+
+.soil-signal-ready .soil-signal-green {
+    opacity: 1;
+    box-shadow: 0 0 6px #22c55e;
+}
+
+.soil-availability-detail {
+    display: grid;
+    gap: 6px;
+}
+
+.soil-availability-summary {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.market-map-detail-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-left: auto;
+}
+
+.market-map-detail-section {
+    display: grid;
+    gap: 6px;
+}
+
+.market-map-detail-section + .market-map-detail-section {
+    margin-top: 2px;
+    padding-top: 10px;
+    border-top: 1px solid #e4ebf1;
+}
+
+.market-map-detail-section-title {
+    margin: 0;
+    color: #52616f;
+    font-size: 0.85rem;
+    font-weight: 700;
+}
+
+.market-map-detail-section-content {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.market-map-detail-copy {
+    display: grid;
+    min-width: 0;
+    gap: 4px;
+}
+
+.soil-availability-legend {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    color: #627d98;
+    font-size: 0.75rem;
+    line-height: 1.2;
+}
+
+.soil-availability-legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.soil-legend-mark {
+    display: inline-block;
+    flex: 0 0 auto;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+}
+
 .market-map-detail {
     display: grid;
-    gap: 4px;
+    gap: 10px;
     padding: 12px 14px;
     border: 1px solid #d9e2ec;
     border-radius: 8px;
@@ -145,7 +271,14 @@
     color: #102a43;
 }
 
-.market-map-detail span {
+.market-map-detail-caption {
+    color: #102a43;
+    font-size: 1rem;
+    line-height: 1.25;
+}
+
+.market-map-detail-copy > span,
+.soil-availability-summary > span {
     color: #52616f;
     font-size: 0.9rem;
 }

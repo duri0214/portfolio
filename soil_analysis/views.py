@@ -1,6 +1,7 @@
 import dataclasses
 import glob
 import io
+import json
 import logging
 import os
 import re
@@ -20,6 +21,7 @@ from django.http import (
     HttpResponse,
     HttpResponseRedirect,
     JsonResponse,
+    StreamingHttpResponse,
     Http404,
 )
 from django.shortcuts import get_object_or_404, redirect, render
@@ -60,6 +62,9 @@ from soil_analysis.domain.repository.land_ledger import LandLedgerRepository
 from soil_analysis.domain.repository.land_review import LandReviewRepository
 from soil_analysis.domain.repository.land_review_template import (
     LandReviewTemplateRepository,
+)
+from soil_analysis.domain.repository.municipality_soil import (
+    MunicipalitySoilRepository,
 )
 from soil_analysis.domain.service.chemical_import_service import (
     ChemicalImportService,
@@ -185,6 +190,9 @@ class Home(TemplateView):
         context["prefecture_area_dashboard"] = prefecture_area_dashboard
         context["commercial_areas"] = prefecture_area_dashboard.areas
         context["commercial_area_map_data"] = prefecture_area_dashboard.map_payload
+        context["soil_availability_by_prefecture"] = (
+            MunicipalitySoilMapService.build_prefecture_availability()
+        )
         return context
 
 
@@ -323,13 +331,13 @@ class MunicipalityBoundaryUploadView(LoginRequiredMixin, UserPassesTestMixin, Fo
 
         messages.success(
             self.request,
-            f"{dataset.municipality_count:,}市区町村・{dataset.feature_count:,}地物の境界を取り込みました。土壌面積を更新してください。",
+            f"{dataset.municipality_count:,}市区町村・{dataset.feature_count:,}地物の境界を取り込みました。「土壌構成を再計算」を実行してください。",
         )
         return super().form_valid(form)
 
 
-class ShapeImportJobContextMixin:
-    """取込画面のURLで指定されたジョブをテンプレートへ渡す。"""
+class SoilMapManagementContextMixin:
+    """地図データ管理画面の取込ジョブと土壌分析への戻り先を組み立てる。"""
 
     def _import_job(self):
         job_id = self.request.GET.get("import_job")
@@ -337,9 +345,52 @@ class ShapeImportJobContextMixin:
             return None
         return ShapeImportJob.objects.filter(pk=job_id).first()
 
+    def _return_prefecture_id(self) -> int | None:
+        raw_prefecture_id = self.request.GET.get("return_prefecture")
+        if not raw_prefecture_id or not raw_prefecture_id.isdecimal():
+            return None
+        prefecture_id = int(raw_prefecture_id)
+        return prefecture_id if 1 <= prefecture_id <= 47 else None
+
+    def _return_url(self) -> str | None:
+        prefecture_id = self._return_prefecture_id()
+        if prefecture_id is None:
+            return None
+        return (
+            f"{reverse('soil:prefecture_detail', kwargs={'prefecture_id': prefecture_id})}"
+            "#soil-analysis"
+        )
+
+    def _management_url(self, import_job_id=None) -> str:
+        query = {}
+        if import_job_id:
+            query["import_job"] = import_job_id
+        prefecture_id = self._return_prefecture_id()
+        if prefecture_id is not None:
+            query["return_prefecture"] = prefecture_id
+        management_url = reverse("soil:soil_map_upload")
+        if query:
+            return f"{management_url}?{urlencode(query)}"
+        return management_url
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["return_prefecture"] = self._return_prefecture_id()
+        context["return_url"] = self._return_url()
+        soil_dataset, boundary_dataset = (
+            MunicipalitySoilAggregationService.get_active_datasets_for_recalculation()
+        )
+        missing_datasets = []
+        if soil_dataset is None:
+            missing_datasets.append("全国土壌図")
+        if boundary_dataset is None:
+            missing_datasets.append("市区町村境界")
+        context["missing_recalculation_datasets"] = missing_datasets
+        return context
+
 
 class SoilMapImportJobUploadView(
-    ShapeImportJobContextMixin, LoginRequiredMixin, UserPassesTestMixin, FormView
+    SoilMapManagementContextMixin, LoginRequiredMixin, UserPassesTestMixin, FormView
 ):
     """土壌図ZIPの保存と取込ジョブの開始を担当する。"""
 
@@ -365,11 +416,11 @@ class SoilMapImportJobUploadView(
             form.add_error("file", str(error))
             return self.form_invalid(form)
         messages.success(self.request, "土壌図ZIPの取込ジョブを開始しました。")
-        return redirect(f"{reverse('soil:soil_map_upload')}?import_job={job.pk}")
+        return redirect(self._management_url(import_job_id=job.pk))
 
 
 class MunicipalityBoundaryImportJobUploadView(
-    ShapeImportJobContextMixin, LoginRequiredMixin, UserPassesTestMixin, FormView
+    SoilMapManagementContextMixin, LoginRequiredMixin, UserPassesTestMixin, FormView
 ):
     """市区町村境界ZIPの保存と取込ジョブの開始を担当する。"""
 
@@ -396,7 +447,7 @@ class MunicipalityBoundaryImportJobUploadView(
             form.add_error("file", str(error))
             return self.form_invalid(form)
         messages.success(self.request, "市区町村境界ZIPの取込ジョブを開始しました。")
-        return redirect(f"{reverse('soil:soil_map_upload')}?import_job={job.pk}")
+        return redirect(self._management_url(import_job_id=job.pk))
 
 
 class ShapeImportJobStepView(LoginRequiredMixin, UserPassesTestMixin, View):
@@ -426,27 +477,129 @@ class ShapeImportJobStepView(LoginRequiredMixin, UserPassesTestMixin, View):
         }
 
 
-class MunicipalitySoilAggregationView(LoginRequiredMixin, UserPassesTestMixin, View):
+class MunicipalitySoilAggregationView(
+    SoilMapManagementContextMixin, LoginRequiredMixin, UserPassesTestMixin, View
+):
     """有効な土壌図と市区町村境界から面積集計を再作成する。"""
 
     def test_func(self):
         """長時間の面積集計実行をスーパーユーザーに限定する。"""
         return self.request.user.is_superuser
 
+    @staticmethod
+    def _redirect_response(request, url):
+        """通常送信はリダイレクトし、AJAX送信は遷移先をJSONで返す。"""
+        if request.headers.get("x-requested-with") == "XMLHttpRequest":
+            return JsonResponse({"redirect_url": url})
+        return redirect(url)
+
     def post(self, request, *args, **kwargs):
-        """面積集計を実行し、ホームへ結果を表示する。"""
+        """面積集計の進捗を配信し、成功・失敗を画面へ返す。"""
+        if request.headers.get("x-requested-with") == "XMLHttpRequest":
+            return self._stream_recalculation(request)
+
         try:
             municipality_count = (
                 MunicipalitySoilAggregationService.recalculate_active_datasets()
             )
         except MunicipalitySoilAggregationError as error:
             messages.error(request, str(error))
+            return self._redirect_response(request, self._management_url())
         else:
             messages.success(
                 request,
                 f"{municipality_count:,}市区町村の土壌面積・構成比を更新しました。",
             )
-        return redirect("soil:home")
+        return self._redirect_response(
+            request, self._return_url() or reverse("soil:home")
+        )
+
+    def _stream_recalculation(self, request):
+        soil_dataset, boundary_dataset = (
+            MunicipalitySoilAggregationService.get_active_datasets_for_recalculation()
+        )
+        if not soil_dataset or not boundary_dataset:
+            missing_datasets = []
+            if not soil_dataset:
+                missing_datasets.append("全国土壌図")
+            if not boundary_dataset:
+                missing_datasets.append("市区町村境界データ")
+            message = f"再計算に必要なデータがありません: {'、'.join(missing_datasets)}"
+            return JsonResponse({"status": "failed", "message": message}, status=400)
+
+        total_count = MunicipalitySoilRepository.get_municipality_count(
+            boundary_dataset
+        )
+
+        def progress_stream():
+            yield json.dumps(
+                {
+                    "status": "running",
+                    "processed_count": 0,
+                    "total_count": total_count,
+                }
+            ) + "\n"
+            try:
+                for (
+                    processed_count,
+                    current_total_count,
+                ) in MunicipalitySoilAggregationService.recalculate_with_progress(
+                    soil_dataset, boundary_dataset
+                ):
+                    yield json.dumps(
+                        {
+                            "status": "running",
+                            "processed_count": processed_count,
+                            "total_count": current_total_count,
+                        }
+                    ) + "\n"
+            except MunicipalitySoilAggregationError as error:
+                yield json.dumps(
+                    {
+                        "status": "failed",
+                        "processed_count": 0,
+                        "total_count": total_count,
+                        "message": str(error),
+                    }
+                ) + "\n"
+            except Exception:
+                logging.getLogger(__name__).exception(
+                    "市区町村別の土壌構成再計算に失敗しました。"
+                )
+                yield json.dumps(
+                    {
+                        "status": "failed",
+                        "processed_count": 0,
+                        "total_count": total_count,
+                        "message": "サーバーエラーで再計算を停止しました。時間をおいて再実行してください。",
+                    }
+                ) + "\n"
+            else:
+                success_message = (
+                    f"{total_count:,}市区町村の土壌面積・構成比を更新しました。"
+                )
+                redirect_url = self._return_url() or reverse("soil:home")
+                if "#soil-analysis" in redirect_url:
+                    redirect_url = redirect_url.replace(
+                        "#soil-analysis",
+                        f"?soil_recalculated={total_count}#soil-analysis",
+                    )
+                yield json.dumps(
+                    {
+                        "status": "completed",
+                        "processed_count": total_count,
+                        "total_count": total_count,
+                        "redirect_url": redirect_url,
+                        "message": success_message,
+                    }
+                ) + "\n"
+
+        response = StreamingHttpResponse(
+            progress_stream(), content_type="application/x-ndjson; charset=utf-8"
+        )
+        response["Cache-Control"] = "no-cache"
+        response["X-Accel-Buffering"] = "no"
+        return response
 
 
 class MunicipalitySoilDetailView(TemplateView):
@@ -460,7 +613,8 @@ class MunicipalitySoilDetailView(TemplateView):
         if not municipality_code.isdigit() or len(municipality_code) != 5:
             raise Http404("Municipality does not exist.")
         municipality_context = MunicipalitySoilMapService.build_municipality_context(
-            municipality_code
+            municipality_code,
+            self.request.GET.get("similarity_level"),
         )
         if not municipality_context:
             raise Http404("Municipality does not exist.")
@@ -472,6 +626,21 @@ class PrefectureDetailView(ListView):
     model = Company
     template_name = "soil_analysis/prefecture/detail.html"
     context_object_name = "companies"
+
+    def get(self, request, *args, **kwargs):
+        """再計算完了の件数を通知して、都道府県詳細URLを正規化する。"""
+        recalculated_count = request.GET.get("soil_recalculated")
+        if (
+            recalculated_count
+            and recalculated_count.isdecimal()
+            and len(recalculated_count) <= 8
+        ):
+            messages.success(
+                request,
+                f"{int(recalculated_count):,}市区町村の土壌面積・構成比を更新しました。",
+            )
+            return redirect(f"{request.path}#soil-analysis")
+        return super().get(request, *args, **kwargs)
 
     def get_queryset(self):
         prefecture_id = self.kwargs["prefecture_id"]

@@ -2,7 +2,7 @@
 {% load static %}
 
 {% block extra_css %}
-    <link rel="stylesheet" href="{% static 'soil_analysis/css/home.css' %}">
+    <link rel="stylesheet" href="{% static 'soil_analysis/css/home.css' %}?v=1011-selected-prefecture-highlight">
 {% endblock %}
 
 {% block content %}
@@ -99,14 +99,47 @@
                                 </a>
                             </div>
                             {{ commercial_area_map_data|json_script:"commercial-area-map-data" }}
+                            {{ soil_availability_by_prefecture|json_script:"soil-availability-map-data" }}
                             <div class="japan-market-map">
                                 <div id="commercial-area-map"
                                      class="commercial-area-map-canvas"
-                                     aria-label="47都道府県の商圏マップ"
-                                     data-detail-url-template="{% url 'soil:prefecture_detail' 999 %}"></div>
+                                     aria-label="47都道府県の天気マップ"
+                                     data-regional-detail-url-template="{% url 'soil:prefecture_detail' 999 %}#regional-analysis"
+                                     data-soil-detail-url-template="{% url 'soil:prefecture_detail' 999 %}#soil-analysis"></div>
                                 <div class="market-map-detail" id="commercial-area-map-detail" aria-live="polite">
-                                    <strong>地図から都道府県を選択</strong>
-                                    <span>地域分析と土壌分析を確認できます。</span>
+                                    <strong class="market-map-detail-caption" id="commercial-area-map-detail-title">地図から都道府県を選択</strong>
+                                    <section class="market-map-detail-section market-map-regional-section" id="regional-analysis-detail-section" aria-labelledby="regional-analysis-section-title">
+                                        <h3 class="market-map-detail-section-title" id="regional-analysis-section-title">地域分析</h3>
+                                        <div class="market-map-detail-section-content">
+                                            <div class="market-map-detail-copy">
+                                                <span id="commercial-area-map-detail-description">都道府県をクリックすると天気を確認できます。</span>
+                                                <span id="commercial-area-map-regional-summary">圃場・企業・主な作物の情報を表示します。</span>
+                                            </div>
+                                            <div class="market-map-detail-actions" id="regional-analysis-detail-actions" hidden>
+                                                <a class="btn btn-sm btn-outline-primary" id="regional-analysis-detail-link" href="#">地域分析を見る</a>
+                                            </div>
+                                        </div>
+                                    </section>
+                                    <section class="soil-availability-detail market-map-detail-section market-map-soil-section" id="soil-availability-detail" aria-labelledby="soil-analysis-section-title" hidden>
+                                        <h3 class="market-map-detail-section-title" id="soil-analysis-section-title">土壌分析</h3>
+                                        <div class="soil-availability-summary">
+                                            <div class="soil-traffic-signal soil-signal-unregistered" id="soil-availability-light" role="img" aria-label="土壌データの利用状況">
+                                                <i class="soil-signal-lamp soil-signal-red"></i>
+                                                <i class="soil-signal-lamp soil-signal-yellow"></i>
+                                                <i class="soil-signal-lamp soil-signal-green"></i>
+                                            </div>
+                                            <span id="soil-availability-label"></span>
+                                            <div class="market-map-detail-actions">
+                                                <a class="btn btn-sm btn-outline-primary" id="soil-analysis-detail-link" href="#">土壌分析を見る</a>
+                                            </div>
+                                        </div>
+                                        <small class="soil-availability-legend" id="soil-availability-legend">
+                                            <span class="soil-availability-legend-title">凡例：</span>
+                                            <span class="soil-availability-legend-item"><i class="soil-legend-mark soil-signal-red" aria-hidden="true"></i>未登録</span>
+                                            <span class="soil-availability-legend-item"><i class="soil-legend-mark soil-signal-yellow" aria-hidden="true"></i>準備中</span>
+                                            <span class="soil-availability-legend-item"><i class="soil-legend-mark soil-signal-green" aria-hidden="true"></i>利用可</span>
+                                        </small>
+                                    </section>
                                 </div>
                                 <div class="market-legend" id="weather-map-legend">
                                     <span><i class="legend-dot weather-sunny"></i>晴れ系</span>
@@ -192,5 +225,5 @@
         window.jpmapInternalMap = window.Map;
         window.Map = window.nativeMapBeforeJpmap;
     </script>
-    <script src="{% static 'soil_analysis/js/home.js' %}?v=1013-regional-analysis"></script>
+    <script src="{% static 'soil_analysis/js/home.js' %}?v=1011-selected-prefecture-highlight"></script>
 {% endblock %}

@@ -16,20 +16,25 @@
 
         <div class="row justify-content-center">
             <div class="col-xl-10">
-                <h1 class="h3 mb-2"><i class="fas fa-layer-group me-2 text-primary"></i>地図データを管理</h1>
-                <p class="text-muted mb-4">市区町村別の土壌構成を表示するには、全国土壌図と市区町村境界を登録してから面積を更新します。</p>
+                <div class="d-flex flex-column flex-md-row align-items-md-start justify-content-between gap-2">
+                    <h1 class="h3 mb-0"><i class="fas fa-layer-group me-2 text-primary"></i>地図データを管理</h1>
+                    {% if return_url %}
+                        <a class="btn btn-outline-primary flex-shrink-0{% if import_job.status == 'pending' or import_job.status == 'running' %} d-none{% endif %}" id="return-to-soil-analysis" href="{{ return_url }}">土壌分析に戻る</a>
+                    {% endif %}
+                </div>
+                <p class="text-muted mb-4">市区町村ごとの土壌構成を確認するには、全国土壌図と市区町村境界を重ね、土壌種別ごとの面積・構成比を計算します。</p>
 
                 <div class="row g-4">
                     <div class="col-md-6">
                         <div class="card h-100 shadow-sm">
                             <div class="card-body">
-                                <h2 class="h5">全国土壌図</h2>
+                                <h2 class="h5"><span class="badge text-bg-primary me-1">STEP 1</span><i class="fas fa-layer-group me-1 text-primary" aria-hidden="true"></i>全国土壌図</h2>
                                 <p class="small text-muted">農研機構「縮尺20万分の1土壌図」の全国Shape ZIPを登録します。</p>
                                 <div class="alert alert-primary small py-2">
                                     <div><strong>指定するファイル:</strong> <code>全国_20.zip</code></div>
                                     <div><a href="https://soil-inventory.rad.naro.go.jp/download20.html" target="_blank" rel="noopener noreferrer">配布ページを開く</a></div>
                                 </div>
-                                <form method="post" action="{% url 'soil:soil_map_upload' %}" enctype="multipart/form-data">
+                                <form method="post" action="{% url 'soil:soil_map_upload' %}{% if return_prefecture %}?return_prefecture={{ return_prefecture }}{% endif %}" enctype="multipart/form-data">
                                     {% csrf_token %}
                                     <div class="mb-3">
                                         {{ soil_map_form.file.label_tag }}
@@ -45,13 +50,13 @@
                     <div class="col-md-6">
                         <div class="card h-100 shadow-sm">
                             <div class="card-body">
-                                <h2 class="h5">市区町村境界</h2>
+                                <h2 class="h5"><span class="badge text-bg-primary me-1">STEP 1</span><i class="fas fa-map me-1 text-primary" aria-hidden="true"></i>市区町村境界</h2>
                                 <p class="small text-muted">国土交通省「行政区域データ（N03）」の全国Shape ZIPを登録します。</p>
                                 <div class="alert alert-primary small py-2">
                                     <div><strong>指定するファイル:</strong> <code>N03-YYYY0101_GML.zip</code></div>
                                     <div><a href="https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N03-2026.html" target="_blank" rel="noopener noreferrer">配布ページを開く</a></div>
                                 </div>
-                                <form method="post" action="{% url 'soil:municipality_boundary_upload' %}" enctype="multipart/form-data">
+                                <form method="post" action="{% url 'soil:municipality_boundary_upload' %}{% if return_prefecture %}?return_prefecture={{ return_prefecture }}{% endif %}" enctype="multipart/form-data">
                                     {% csrf_token %}
                                     <div class="mb-3">
                                         {{ boundary_form.file.label_tag }}
@@ -65,48 +70,148 @@
                         </div>
                     </div>
                     <div class="col-12">
-                        <div class="card border-primary shadow-sm">
+                        <div class="card shadow-sm">
                             <div class="card-body d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
                                 <div>
-                                    <h2 class="h5 mb-1">市区町村別の土壌面積を更新</h2>
-                                    <p class="small text-muted mb-0">両方のデータを登録・更新した後に実行します。土壌図と行政区域の交差面積を再計算します。</p>
+                                    <h2 class="h5 mb-1"><span class="badge text-bg-primary me-2">STEP 2</span>市区町村別の土壌構成を再計算</h2>
+                                    <p class="small text-muted mb-0"><strong><i class="fas fa-layer-group me-1 text-primary" aria-hidden="true"></i>全国土壌図</strong> と <strong><i class="fas fa-map me-1 text-primary" aria-hidden="true"></i>市区町村境界</strong> を重ね、市区町村ごとの土壌種別面積と構成比を再計算します。必要なデータを登録・更新してから実行してください。</p>
+                                    <p class="small text-muted mt-2 mb-0">初回はSTEP 1の二つを順に登録してから実行します。全国土壌図が登録済みなら、最新の全国版 <code>N03-YYYY0101_GML.zip</code> だけを登録して再計算します。</p>
+                                    {% if missing_recalculation_datasets %}
+                                        <p class="small text-muted mt-1 mb-0" id="recalculation-prerequisites">不足している有効データ: {{ missing_recalculation_datasets|join:"、" }}。登録が完了すると実行できます。</p>
+                                    {% endif %}
                                 </div>
-                                <form method="post" action="{% url 'soil:municipality_soil_recalculate' %}">
+                                <form id="municipality-soil-recalculation-form" method="post" action="{% url 'soil:municipality_soil_recalculate' %}{% if return_prefecture %}?return_prefecture={{ return_prefecture }}{% endif %}">
                                     {% csrf_token %}
-                                    <button class="btn btn-primary text-nowrap" type="submit"><i class="fas fa-calculator me-1"></i>面積を更新</button>
+                                    <button class="btn btn-primary text-nowrap" type="submit"{% if missing_recalculation_datasets %} disabled aria-describedby="recalculation-prerequisites"{% endif %}><i class="fas fa-calculator me-1"></i>土壌構成を再計算</button>
                                 </form>
                             </div>
                         </div>
                     </div>
                 </div>
-
-                <p class="small text-muted mt-4 mb-0">初回は上記の二つを順に登録してから「面積を更新」を実行します。土壌図が既に登録済みの場合は、最新の全国版 <code>N03-YYYY0101_GML.zip</code> だけを登録して面積を更新します。</p>
+                    <section
+                        class="mt-4 mb-4{% if not import_job %} d-none{% endif %}"
+                        id="shape-import-progress"
+                        aria-live="polite"
+                        {% if import_job %}data-step-url="{% url 'soil:shape_import_job_step' import_job.pk %}" data-refresh-after-complete="{% if import_job.status != 'completed' %}true{% else %}false{% endif %}"{% endif %}>
+                        <div class="card border-primary shadow-sm">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between align-items-center gap-3 mb-2">
+                                    <h2 class="h5 mb-0" id="shape-import-title">{% if import_job %}{{ import_job.get_dataset_type_display }}の取込状況{% else %}処理状況{% endif %}</h2>
+                                    <span class="badge text-bg-primary{% if not import_job %} d-none{% endif %}" id="shape-import-status">{% if import_job %}{{ import_job.get_status_display }}{% endif %}</span>
+                                </div>
+                                <p class="mb-2" id="shape-import-phase">{% if import_job %}{{ import_job.get_phase_display }}{% endif %}</p>
+                                <div class="progress mb-2" role="progressbar" aria-label="処理進捗" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                                    <div class="progress-bar" id="shape-import-bar" style="width: {% if import_job and import_job.total_record_count %}{% widthratio import_job.processed_record_count import_job.total_record_count 100 %}{% else %}0{% endif %}%"></div>
+                                </div>
+                                <p class="small text-muted mb-3{% if not import_job %} d-none{% endif %}" id="shape-import-count">{% if import_job %}{{ import_job.processed_record_count }} / {{ import_job.total_record_count }} レコード{% endif %}</p>
+                                <div class="alert alert-danger d-none" id="shape-import-error" role="alert">{% if import_job %}{{ import_job.error_message }}{% endif %}</div>
+                                <button class="btn btn-outline-primary d-none" type="button" id="shape-import-retry">再開する</button>
+                            </div>
+                        </div>
+                    </section>
             </div>
         </div>
     </div>
-    {% if import_job %}
-        <section class="container mb-4" id="shape-import-progress"
-                 data-step-url="{% url 'soil:shape_import_job_step' import_job.pk %}">
-            <div class="card border-primary shadow-sm">
-                <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-center gap-3 mb-2">
-                        <h2 class="h5 mb-0">{{ import_job.get_dataset_type_display }}の取込状況</h2>
-                        <span class="badge text-bg-primary" id="shape-import-status">{{ import_job.get_status_display }}</span>
-                    </div>
-                    <p class="mb-2" id="shape-import-phase">{{ import_job.get_phase_display }}</p>
-                    <div class="progress mb-2" role="progressbar" aria-label="取込進捗">
-                        <div class="progress-bar" id="shape-import-bar" style="width: {% if import_job.total_record_count %}{% widthratio import_job.processed_record_count import_job.total_record_count 100 %}{% else %}0{% endif %}%"></div>
-                    </div>
-                    <p class="small text-muted mb-3" id="shape-import-count">{{ import_job.processed_record_count }} / {{ import_job.total_record_count }} レコード</p>
-                    <div class="alert alert-warning {% if import_job.status != 'failed' %}d-none{% endif %}" id="shape-import-error" role="alert">{{ import_job.error_message }}</div>
-                    <button class="btn btn-outline-primary d-none" type="button" id="shape-import-retry">再開する</button>
-                </div>
-            </div>
-        </section>
-    {% endif %}
 {% endblock %}
 
 {% block extra_js %}
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const form = document.getElementById("municipality-soil-recalculation-form");
+            const progress = document.getElementById("shape-import-progress");
+            const title = document.getElementById("shape-import-title");
+            const status = document.getElementById("shape-import-status");
+            const phase = document.getElementById("shape-import-phase");
+            const bar = document.getElementById("shape-import-bar");
+            const count = document.getElementById("shape-import-count");
+            const error = document.getElementById("shape-import-error");
+            if (!form || !progress) return;
+
+            form.addEventListener("submit", async function (event) {
+                event.preventDefault();
+                const button = form.querySelector('button[type="submit"]');
+                button.disabled = true;
+                progress.classList.remove("d-none");
+                title.textContent = "市区町村別の土壌構成の再計算状況";
+                status.textContent = "計算中";
+                status.className = "badge text-bg-primary";
+                status.classList.remove("d-none");
+                phase.textContent = "集計しています。";
+                count.textContent = "0 / 0 市区町村";
+                count.classList.remove("d-none");
+                error.classList.add("d-none");
+                bar.className = "progress-bar progress-bar-striped";
+                bar.style.width = "0%";
+                bar.parentElement.setAttribute("aria-label", "土壌構成の再計算状況");
+                bar.parentElement.setAttribute("aria-valuenow", "0");
+                progress.scrollIntoView({behavior: "smooth", block: "nearest"});
+
+                try {
+                    const response = await fetch(form.action, {
+                        method: "POST",
+                        body: new FormData(form),
+                        headers: {"X-Requested-With": "XMLHttpRequest"},
+                        credentials: "same-origin"
+                    });
+                    if (!response.ok) {
+                        const result = await response.json().catch(() => ({}));
+                        throw new Error(result.message || "サーバーエラーで再計算を停止しました。");
+                    }
+                    if (!response.body) throw new Error("進捗を受信できませんでした。");
+
+                    const reader = response.body.getReader();
+                    const decoder = new TextDecoder();
+                    let buffered = "";
+                    let completed = false;
+
+                    function renderProgress(result) {
+                        const processed = result.processed_count || 0;
+                        const total = result.total_count || 0;
+                        const percentage = total ? Math.min(100, processed / total * 100) : 0;
+                        count.textContent = processed.toLocaleString() + " / " + total.toLocaleString() + " 市区町村";
+                        bar.style.width = percentage + "%";
+                        bar.parentElement.setAttribute("aria-valuenow", String(Math.round(percentage)));
+
+                        if (result.status === "failed") throw new Error(result.message);
+                        if (result.status === "completed") {
+                            status.textContent = "完了";
+                            status.className = "badge text-bg-success";
+                            phase.textContent = result.message;
+                            bar.className = "progress-bar bg-success";
+                            window.location.assign(result.redirect_url);
+                            return true;
+                        }
+                        return false;
+                    }
+
+                    while (true) {
+                        const chunk = await reader.read();
+                        buffered += decoder.decode(chunk.value || new Uint8Array(), {stream: !chunk.done});
+                        const lines = buffered.split("\n");
+                        buffered = lines.pop();
+                        for (const line of lines) {
+                            if (line && renderProgress(JSON.parse(line))) {
+                                completed = true;
+                                return;
+                            }
+                        }
+                        if (chunk.done) break;
+                    }
+                    if (buffered && renderProgress(JSON.parse(buffered))) completed = true;
+                    if (!completed) throw new Error("再計算の完了状態を受信できませんでした。");
+                } catch (requestError) {
+                    status.textContent = "停止";
+                    status.className = "badge text-bg-danger";
+                    phase.textContent = "再計算を停止しました。原因を確認してから再実行してください。";
+                    bar.className = "progress-bar bg-danger";
+                    error.textContent = requestError.message || "通信が途切れたため、再計算を停止しました。";
+                    error.classList.remove("d-none");
+                    button.disabled = false;
+                    button.focus();
+                }
+            });
+        });
+    </script>
     {% if import_job %}
         <script src="{% static 'home/js/error-feedback.js' %}"></script>
         <script>
@@ -118,6 +223,7 @@
                 const count = document.getElementById("shape-import-count");
                 const error = document.getElementById("shape-import-error");
                 const retry = document.getElementById("shape-import-retry");
+                const returnLink = document.getElementById("return-to-soil-analysis");
                 const csrfToken = document.querySelector("input[name=csrfmiddlewaretoken]").value;
 
                 function showRetry() {
@@ -168,6 +274,11 @@
                         if (data.status === "completed") {
                             status.className = "badge text-bg-success";
                             phase.textContent = "取込が完了しました。";
+                            returnLink?.classList.remove("d-none");
+                            if (panel.dataset.refreshAfterComplete === "true") {
+                                window.location.reload();
+                                return;
+                            }
                             return;
                         }
                         await new Promise(function (resolve) { window.setTimeout(resolve, 1000); });
