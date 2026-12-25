@@ -55,10 +55,12 @@
                             <table class="table table-sm table-hover align-middle mb-0">
                                 <thead class="table-light">
                                     <tr>
-                                        <th scope="col">順位</th>
-                                        <th scope="col">市区町村</th>
+                                        <th scope="col">順位・市区町村</th>
                                         <th scope="col" class="text-end">類似度</th>
-                                        <th scope="col">主な構成比の差（{{ municipality.name }} → 比較先、{{ soil_similarity_level_label }}）</th>
+                                        <th scope="col">土壌分類（{{ soil_similarity_level_label }}）</th>
+                                        <th scope="col" class="text-end">{{ municipality.name }}（%）</th>
+                                        <th scope="col" class="text-end">比較先（%）</th>
+                                        <th scope="col" class="text-end">差（pt）</th>
                                         <th scope="col" class="text-end">分類済面積</th>
                                         <th scope="col" class="text-end">未分類率</th>
                                         <th scope="col">比較上の注意</th>
@@ -66,27 +68,34 @@
                                 </thead>
                                 <tbody>
                                     {% for comparison in comparisons %}
-                                        <tr>
-                                            <td>{{ forloop.counter }}</td>
-                                            <td><a href="{% url 'soil:soil_map_municipality' comparison.municipality_code %}">{{ comparison.municipality_name }}</a></td>
-                                            <td class="text-end fw-semibold">{{ comparison.similarity_percent|floatformat:1 }}%</td>
-                                            <td>
-                                                {% for difference in comparison.composition_differences %}
-                                                    <div>{{ difference.label }}: {{ difference.target_ratio|floatformat:1 }}% → {{ difference.municipality_ratio|floatformat:1 }}%（差 {{ difference.difference_points|floatformat:1 }} ポイント）</div>
-                                                {% empty %}
-                                                    構成比の差はありません
-                                                {% endfor %}
-                                            </td>
-                                            <td class="text-end">{{ comparison.classified_area_sq_m|floatformat:0|intcomma }} ㎡</td>
-                                            <td class="text-end">{{ comparison.unclassified_ratio_percent|floatformat:1 }}%</td>
-                                            <td>
-                                                {% for warning in comparison.reliability_warnings %}
-                                                    <span class="badge text-bg-warning">{{ warning }}</span>
-                                                {% empty %}
-                                                    <span class="text-muted">なし</span>
-                                                {% endfor %}
-                                            </td>
-                                        </tr>
+                                        {% for difference in comparison.composition_differences %}
+                                            <tr>
+                                                {% if forloop.first %}
+                                                    <td rowspan="{{ comparison.composition_differences|length }}" class="text-nowrap"><span class="small text-muted">{{ forloop.parentloop.counter }}位</span><br><a href="{% url 'soil:soil_map_municipality' comparison.municipality_code %}">{{ comparison.municipality_name }}</a></td>
+                                                    <td rowspan="{{ comparison.composition_differences|length }}" class="text-end fw-semibold">{{ comparison.similarity_percent|floatformat:1 }}%</td>
+                                                {% endif %}
+                                                <td>{{ difference.label }}</td>
+                                                <td class="text-end text-nowrap">{{ difference.target_ratio|floatformat:1 }}%</td>
+                                                <td class="text-end text-nowrap">{{ difference.municipality_ratio|floatformat:1 }}%</td>
+                                                <td class="text-end text-nowrap">{% if difference.difference_points > 0 %}+{% endif %}{{ difference.difference_points|floatformat:1 }}</td>
+                                                {% if forloop.first %}
+                                                    <td rowspan="{{ comparison.composition_differences|length }}" class="text-end text-nowrap">{{ comparison.classified_area_sq_m|floatformat:0|intcomma }} ㎡</td>
+                                                    <td rowspan="{{ comparison.composition_differences|length }}" class="text-end">{{ comparison.unclassified_ratio_percent|floatformat:1 }}%</td>
+                                                    <td rowspan="{{ comparison.composition_differences|length }}">
+                                                        {% for warning in comparison.reliability_warnings %}<span class="badge text-bg-warning">{{ warning }}</span>{% empty %}<span class="text-muted">なし</span>{% endfor %}
+                                                    </td>
+                                                {% endif %}
+                                            </tr>
+                                        {% empty %}
+                                            <tr>
+                                                <td class="text-nowrap"><span class="small text-muted">{{ forloop.counter }}位</span><br><a href="{% url 'soil:soil_map_municipality' comparison.municipality_code %}">{{ comparison.municipality_name }}</a></td>
+                                                <td class="text-end fw-semibold">{{ comparison.similarity_percent|floatformat:1 }}%</td>
+                                                <td colspan="4" class="text-muted">構成比の差はありません</td>
+                                                <td class="text-end text-nowrap">{{ comparison.classified_area_sq_m|floatformat:0|intcomma }} ㎡</td>
+                                                <td class="text-end">{{ comparison.unclassified_ratio_percent|floatformat:1 }}%</td>
+                                                <td>{% for warning in comparison.reliability_warnings %}<span class="badge text-bg-warning">{{ warning }}</span>{% empty %}<span class="text-muted">なし</span>{% endfor %}</td>
+                                            </tr>
+                                        {% endfor %}
                                     {% endfor %}
                                 </tbody>
                             </table>

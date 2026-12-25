@@ -282,6 +282,10 @@ class MunicipalitySoilAggregationServiceTest(TestCase):
         )
         self.assertContains(prefecture_response, "地域分析")
         self.assertContains(prefecture_response, "土壌分析")
+        self.assertContains(
+            prefecture_response,
+            '<button class="btn btn-sm btn-outline-secondary" type="button" disabled>地図データを管理</button>',
+        )
         self.assertContains(prefecture_response, "青森市")
         self.assertContains(
             prefecture_response,
@@ -302,11 +306,27 @@ class MunicipalitySoilAggregationServiceTest(TestCase):
         self.assertContains(municipality_response, "土壌構成が近い他都道府県の市区町村")
         self.assertContains(municipality_response, "市区町村3")
         self.assertContains(municipality_response, "類似度")
+        self.assertContains(municipality_response, "青森市（%）")
+        self.assertContains(municipality_response, "比較先（%）")
+        self.assertContains(municipality_response, "差（pt）")
         self.assertContains(municipality_response, "青森市の未分類率: 0.0%")
         self.assertNotContains(municipality_response, "弘前市")
         self.assertContains(
             municipality_response,
             f"{reverse('soil:prefecture_detail', kwargs={'prefecture_id': 2})}#soil-analysis",
+        )
+        administrator = get_user_model().objects.create_superuser(
+            username="soil-prefecture-admin",
+            password="password",
+            email="soil-prefecture-admin@example.com",
+        )
+        self.client.force_login(administrator)
+        admin_prefecture_response = self.client.get(
+            reverse("soil:prefecture_detail", kwargs={"prefecture_id": 2})
+        )
+        self.assertContains(
+            admin_prefecture_response,
+            f'href="{reverse("soil:soil_map_upload")}?return_prefecture=2">地図データを管理</a>',
         )
         name_comparison_response = self.client.get(
             reverse(
