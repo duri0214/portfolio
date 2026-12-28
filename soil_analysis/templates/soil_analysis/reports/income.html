@@ -22,50 +22,94 @@
     </div>
   </header>
 
-  <section class="income-comparison" aria-labelledby="income-comparison-title">
-    <div class="income-section-heading">
-      <p class="income-kicker">KEY FINDING / 2007 → 2018 → 2024</p>
-      <h2 id="income-comparison-title">1経営体当たりの平均農業所得</h2>
-      <p>全体平均と、農業を主な収入源とする経営体の平均を、各年で同じ並び・同じ目盛りにしました。</p>
+  <section class="income-overview" aria-labelledby="income-overview-title">
+    <div class="income-section-heading income-overview-heading">
+      <p class="income-kicker">AVERAGE &amp; DISTRIBUTION / 2007 → 2024</p>
+      <h2 id="income-overview-title">平均額と所得階層の分布を並べて読む</h2>
+      <p>平均は2007・2018・2024年の万円／経営体、分布は2007・2018年の所得階層割合です。単位が異なるため、棒の長さは各パネル内で比較します。</p>
     </div>
-    <figure class="income-panel income-comparison-panel mb-0">
-      <div class="income-chart-heading">
-        <div><p class="income-kicker">全国・1経営体当たり</p><h3>平均農業所得</h3></div>
-        <span class="income-chart-unit">万円 / 経営体</span>
-      </div>
-      <div class="income-chart-legend" aria-label="年の凡例">
-        <span><i class="income-legend-swatch income-legend-2007"></i>2007年</span>
-        <span><i class="income-legend-swatch income-legend-2018"></i>2018年</span>
-        <span><i class="income-legend-swatch income-legend-2024"></i>2024年</span>
-      </div>
-      <div class="income-comparison-rows">
-        <section class="income-comparison-row" aria-label="全体平均の2007年・2018年・2024年比較">
-          <h4>全体平均</h4>
-          <div class="income-comparison-bars">
-            <div class="income-comparison-bar"><span class="income-comparison-year">2007</span><div class="income-track" role="img" aria-label="119.5万円、共通目盛り700万円"><span class="income-fill primary" style="width:17.07%"></span></div><strong>119.5万円</strong></div>
-            <div class="income-comparison-bar"><span class="income-comparison-year">2018</span><div class="income-track" role="img" aria-label="174.1万円、共通目盛り700万円"><span class="income-fill income-fill-2018" style="width:24.87%"></span></div><strong>174.1万円</strong></div>
-            <div class="income-comparison-bar"><span class="income-comparison-year">2024</span><div class="income-track" role="img" aria-label="169.4万円、共通目盛り700万円"><span class="income-fill gold" style="width:24.2%"></span></div><strong>169.4万円</strong></div>
+    <div class="income-overview-grid">
+      <section class="income-comparison" aria-labelledby="income-comparison-title">
+        <div class="income-section-heading">
+          <p class="income-kicker">農林水産省 / 1経営体当たり平均</p>
+          <h3 id="income-comparison-title">1経営体当たりの平均農業所得</h3>
+          <p>全体平均と主業経営体を、同じ年・同じ目盛りで比較しています。</p>
+        </div>
+        <figure class="income-panel income-comparison-panel mb-0">
+          <div class="income-chart-heading">
+            <div><p class="income-kicker">全国・1経営体当たり</p><h3>平均農業所得</h3></div>
+            <span class="income-chart-unit">万円 / 経営体</span>
           </div>
-        </section>
-        <section class="income-comparison-row" aria-label="農業が主な経営体の平均農業所得">
-          <h4>農業が主な経営体</h4>
-          <div class="income-comparison-bars">
-            <div class="income-comparison-bar"><span class="income-comparison-year">2007</span><div class="income-track" role="img" aria-label="425万円、共通目盛り700万円"><span class="income-fill primary" style="width:60.71%"></span></div><strong>425万円</strong></div>
-            <div class="income-comparison-bar"><span class="income-comparison-year">2018</span><div class="income-track" role="img" aria-label="661.6万円、共通目盛り700万円"><span class="income-fill income-fill-2018" style="width:94.51%"></span></div><strong>661.6万円</strong></div>
-            <div class="income-comparison-bar"><span class="income-comparison-year">2024</span><div class="income-track" role="img" aria-label="494.2万円、共通目盛り700万円"><span class="income-fill gold" style="width:70.6%"></span></div><strong>494.2万円</strong></div>
+          <div class="income-chart-legend" aria-label="年の凡例">
+            <span><i class="income-legend-swatch income-legend-2007"></i>2007年</span>
+            <span><i class="income-legend-swatch income-legend-2018"></i>2018年</span>
+            <span><i class="income-legend-swatch income-legend-2024"></i>2024年</span>
           </div>
-        </section>
-      </div>
-      <div class="income-scale"><span>0万円</span><span>共通目盛：700万円</span></div>
-      <div class="income-formula-note">
-        <strong>どちらも計算式は同じ</strong>
-        <span>農業粗収益 − 農業経営費 ＝ 農業所得</span>
-        <p>違うのは平均する相手です。「全体平均」はその年の統計対象全体、「農業が主な経営体」はその年の主業区分に当てはまる経営体を集計しています。定義は2019年の調査見直し前後で異なります。</p>
-      </div>
-      <figcaption>金額は各年の名目値です。2007・2018年の「個別経営」と2024年の「個人経営体」では調査体系・対象定義が異なり、2019年に調査方法と表章項目も見直されています。長期の厳密な同一条件比較ではありません。<a href="https://www.e-stat.go.jp/dbview?sid=0003415921">2018年 e-Stat（主業経営体）</a> ／ <a href="https://www.maff.go.jp/j/wpaper/w_maff/h27/pdf/27_sankou.pdf#page=121">2007年の平均</a> ／ <a href="https://www.maff.go.jp/j/tokei/kouhyou/noukei/einou/pdf/einou_24.pdf#page=2">2024年の農業経営収支</a> ／ <a href="https://www.maff.go.jp/j/tokei/sihyo/data/12-1.html">2024年の個人経営体平均</a></figcaption>
-    </figure>
+          <div class="income-comparison-rows">
+            <section class="income-comparison-row" aria-label="全体平均の2007年・2018年・2024年比較">
+              <h4>全体平均</h4>
+              <div class="income-comparison-bars">
+                <div class="income-comparison-bar"><span class="income-comparison-year">2007</span><div class="income-track" role="img" aria-label="119.5万円、共通目盛り700万円"><span class="income-fill primary" style="width:17.07%"></span></div><strong>119.5万円</strong></div>
+                <div class="income-comparison-bar"><span class="income-comparison-year">2018</span><div class="income-track" role="img" aria-label="174.1万円、共通目盛り700万円"><span class="income-fill income-fill-2018" style="width:24.87%"></span></div><strong>174.1万円</strong></div>
+                <div class="income-comparison-bar"><span class="income-comparison-year">2024</span><div class="income-track" role="img" aria-label="169.4万円、共通目盛り700万円"><span class="income-fill gold" style="width:24.2%"></span></div><strong>169.4万円</strong></div>
+              </div>
+            </section>
+            <section class="income-comparison-row" aria-label="農業が主な経営体の平均農業所得">
+              <h4>農業が主な経営体</h4>
+              <div class="income-comparison-bars">
+                <div class="income-comparison-bar"><span class="income-comparison-year">2007</span><div class="income-track" role="img" aria-label="425万円、共通目盛り700万円"><span class="income-fill primary" style="width:60.71%"></span></div><strong>425万円</strong></div>
+                <div class="income-comparison-bar"><span class="income-comparison-year">2018</span><div class="income-track" role="img" aria-label="661.6万円、共通目盛り700万円"><span class="income-fill income-fill-2018" style="width:94.51%"></span></div><strong>661.6万円</strong></div>
+                <div class="income-comparison-bar"><span class="income-comparison-year">2024</span><div class="income-track" role="img" aria-label="494.2万円、共通目盛り700万円"><span class="income-fill gold" style="width:70.6%"></span></div><strong>494.2万円</strong></div>
+              </div>
+            </section>
+          </div>
+          <div class="income-scale"><span>0万円</span><span>共通目盛：700万円</span></div>
+          <div class="income-formula-note">
+            <strong>どちらも計算式は同じ</strong>
+            <span>農業粗収益 − 農業経営費 ＝ 農業所得</span>
+            <p>違うのは平均する相手です。「全体平均」はその年の統計対象全体、「農業が主な経営体」はその年の主業区分に当てはまる経営体を集計しています。定義は2019年の調査見直し前後で異なります。</p>
+          </div>
+          <figcaption>金額は各年の名目値です。2007・2018年の「個別経営」と2024年の「個人経営体」では調査体系・対象定義が異なり、2019年に調査方法と表章項目も見直されています。長期の厳密な同一条件比較ではありません。<a href="https://www.e-stat.go.jp/dbview?sid=0003415921">2018年 e-Stat（主業経営体）</a> ／ <a href="https://www.maff.go.jp/j/wpaper/w_maff/h27/pdf/27_sankou.pdf#page=121">2007年の平均</a> ／ <a href="https://www.maff.go.jp/j/tokei/kouhyou/noukei/einou/pdf/einou_24.pdf#page=2">2024年の農業経営収支</a> ／ <a href="https://www.maff.go.jp/j/tokei/sihyo/data/12-1.html">2024年の個人経営体平均</a></figcaption>
+        </figure>
+      </section>
+      <section class="income-distribution" aria-labelledby="income-distribution-title">
+        <div class="income-section-heading">
+          <p class="income-kicker">e-Stat / 推定経営体数分布</p>
+          <h3 id="income-distribution-title">所得200万円未満は79.9%から75.6%へ</h3>
+          <p>2007年から2018年に4.3ポイント低下。それでも2018年は約4人に3人が200万円未満です。</p>
+        </div>
+        <figure class="income-panel mb-0">
+          <div class="income-chart-heading">
+            <div><p class="income-kicker">e-Stat / 推定経営体数分布</p><h3>農業所得階層別の構成比</h3></div>
+            <span class="income-chart-unit">割合（％）</span>
+          </div>
+          <div class="income-chart-legend" aria-label="年の凡例">
+            <span><i class="income-legend-swatch income-legend-2007"></i>2007年</span>
+            <span><i class="income-legend-swatch income-legend-2018"></i>2018年</span>
+          </div>
+          <div class="income-bars income-distribution-bars">
+            <div class="income-distribution-row">
+              <h4>100万円未満</h4>
+              <div class="income-distribution-value"><span>2007</span><div class="income-track"><span class="income-fill primary" style="width:68.5%"></span></div><strong>68.5%</strong></div>
+              <div class="income-distribution-value"><span>2018</span><div class="income-track"><span class="income-fill income-fill-2018" style="width:64.1%"></span></div><strong>64.1%</strong></div>
+            </div>
+            <div class="income-distribution-row">
+              <h4>100〜200万円未満</h4>
+              <div class="income-distribution-value"><span>2007</span><div class="income-track"><span class="income-fill primary" style="width:11.4%"></span></div><strong>11.4%</strong></div>
+              <div class="income-distribution-value"><span>2018</span><div class="income-track"><span class="income-fill income-fill-2018" style="width:11.5%"></span></div><strong>11.5%</strong></div>
+            </div>
+            <div class="income-distribution-row">
+              <h4>200万円以上</h4>
+              <div class="income-distribution-value"><span>2007</span><div class="income-track"><span class="income-fill primary" style="width:20.1%"></span></div><strong>20.1%</strong></div>
+              <div class="income-distribution-value"><span>2018</span><div class="income-track"><span class="income-fill income-fill-2018" style="width:24.4%"></span></div><strong>24.4%</strong></div>
+            </div>
+          </div>
+          <figcaption>所得分布表の「万分比」を割合に換算し、50万円区分を合算しています。比較年の2007年・2018年に加え、2016年・2017年の年次表も公開されています。<a href="https://www.e-stat.go.jp/dbview?sid=0003313421">2007年 e-Stat</a> ／ <a href="https://www.e-stat.go.jp/dbview?sid=0003274899">2016年 e-Stat</a> ／ <a href="https://www.e-stat.go.jp/dbview?sid=0001700091">2017年 e-Stat</a> ／ <a href="https://www.e-stat.go.jp/dbview?sid=0003416017">2018年 e-Stat</a></figcaption>
+        </figure>
+        <p class="income-year-note">推定経営体数分布表は年次で公表されています。ここでは2007年と2018年を比較年として表示しています。2019年の調査体系・表章見直し後は、同じ階層区分で連続比較できる形では確認できません。この表示から次回が2028年になるとは言えません。</p>
+      </section>
+    </div>
   </section>
-
   <section class="income-price-context" aria-labelledby="income-price-title">
     <div class="income-section-heading">
       <p class="income-kicker">PRICE &amp; PURCHASING POWER</p>
@@ -133,50 +177,6 @@
       </article>
     </div>
     <p class="income-points-conclusion"><strong>読み取り：</strong>2022年の資材費高騰による落ち込みと、その後の回復は公表値で確認できます。ただし、2018年との差全体を特定の価格や費用だけで説明することはできません。調査基準の変更もあり、これは同じ経営体を追跡した結果ではなく、各年の平均値の比較です。</p>
-  </section>
-
-  <section class="income-distribution" aria-labelledby="income-distribution-title">
-    <div class="income-section-heading">
-      <p class="income-kicker">INCOME DISTRIBUTION / 2007 &amp; 2018</p>
-      <h2 id="income-distribution-title">所得200万円未満は79.9%から75.6%へ</h2>
-      <p>2007年から2018年に4.3ポイント低下。それでも2018年は約4人に3人が200万円未満です。</p>
-    </div>
-    <div class="income-year-layout">
-      <aside class="income-year-takeaway">
-        <span>200万円未満の割合</span>
-        <div class="income-takeaway-years"><strong>79.9<small>%</small></strong><i aria-hidden="true">→</i><strong>75.6<small>%</small></strong></div>
-        <span>2007年から2018年に4.3ポイント低下</span>
-      </aside>
-      <figure class="income-panel mb-0">
-        <div class="income-chart-heading">
-          <div><p class="income-kicker">e-Stat / 推定経営体数分布</p><h3>農業所得階層別の構成比</h3></div>
-          <span class="income-chart-unit">割合（％）</span>
-        </div>
-        <div class="income-chart-legend" aria-label="年の凡例">
-          <span><i class="income-legend-swatch income-legend-2007"></i>2007年</span>
-          <span><i class="income-legend-swatch income-legend-2018"></i>2018年</span>
-        </div>
-        <div class="income-bars income-distribution-bars">
-          <div class="income-distribution-row">
-            <h4>100万円未満</h4>
-            <div class="income-distribution-value"><span>2007</span><div class="income-track"><span class="income-fill primary" style="width:68.5%"></span></div><strong>68.5%</strong></div>
-            <div class="income-distribution-value"><span>2018</span><div class="income-track"><span class="income-fill income-fill-2018" style="width:64.1%"></span></div><strong>64.1%</strong></div>
-          </div>
-          <div class="income-distribution-row">
-            <h4>100〜200万円未満</h4>
-            <div class="income-distribution-value"><span>2007</span><div class="income-track"><span class="income-fill primary" style="width:11.4%"></span></div><strong>11.4%</strong></div>
-            <div class="income-distribution-value"><span>2018</span><div class="income-track"><span class="income-fill income-fill-2018" style="width:11.5%"></span></div><strong>11.5%</strong></div>
-          </div>
-          <div class="income-distribution-row">
-            <h4>200万円以上</h4>
-            <div class="income-distribution-value"><span>2007</span><div class="income-track"><span class="income-fill primary" style="width:20.1%"></span></div><strong>20.1%</strong></div>
-            <div class="income-distribution-value"><span>2018</span><div class="income-track"><span class="income-fill income-fill-2018" style="width:24.4%"></span></div><strong>24.4%</strong></div>
-          </div>
-        </div>
-        <figcaption>所得分布表の「万分比」を割合に換算し、50万円区分を合算しています。2007・2018年は2019年の調査見直し前の系列です。<a href="https://www.e-stat.go.jp/dbview?sid=0003313421">2007年 e-Stat</a> ／ <a href="https://www.e-stat.go.jp/dbview?sid=0003416017">2018年 e-Stat</a></figcaption>
-      </figure>
-    </div>
-    <p class="income-year-note">2019年から経営体の区分、調査項目、税務申告資料からの転記方法などが見直され、平成30年以前と接続しにくい項目が生じました。2024年の現行表では同じ所得階層の構成比を確認できません。平均値だけから200万円未満の割合を推定することもできません。</p>
   </section>
 
   <section class="income-reading" aria-labelledby="income-reading-title">
