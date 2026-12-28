@@ -1,0 +1,145 @@
+.report-index {
+    --report-ink: #263d32;
+    --report-muted: #65776b;
+    --report-border: #dce7dc;
+    color: var(--report-ink);
+    padding-bottom: 48px;
+}
+
+.report-index-intro {
+    padding: 12px 0 22px;
+    border-bottom: 1px solid var(--report-border);
+}
+
+.report-index-eyebrow {
+    margin: 0 0 8px;
+    color: #68815c;
+    font-size: .72rem;
+    font-weight: 800;
+    letter-spacing: .12em;
+}
+
+.report-index-intro h1 {
+    margin-bottom: 8px;
+    font-weight: 700;
+}
+
+.report-index-intro > p:last-child {
+    margin-bottom: 0;
+    color: var(--report-muted);
+}
+
+.report-card-grid {
+    margin-top: 8px;
+}
+
+.report-card {
+    display: grid;
+    grid-template-columns: minmax(150px, 36%) minmax(0, 1fr);
+    align-items: center;
+    overflow: hidden;
+    border: 1px solid var(--report-border);
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: 0 5px 18px #263d320a;
+}
+
+.report-card-image {
+    display: block;
+    width: calc(100% - 24px);
+    aspect-ratio: 3 / 2;
+    height: auto;
+    margin: 12px;
+    border-radius: 11px;
+    background: #f2f4eb;
+    object-fit: cover;
+}
+
+.report-card-income .report-card-image { object-position: 28% center; }
+.report-card-farmland .report-card-image { object-position: 30% center; }
+.report-card-forest .report-card-image { object-position: 32% center; }
+.report-card-ja .report-card-image { object-position: center; }
+
+.report-card-body {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 20px 22px 20px 12px;
+}
+
+.report-card-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 12px;
+}
+
+.report-card-meta span {
+    padding: 4px 8px;
+    border-radius: 999px;
+    background: #f2f6ef;
+    color: #55735a;
+    font-size: .68rem;
+    font-weight: 700;
+    line-height: 1.3;
+}
+
+.report-card h2 {
+    margin-bottom: 8px;
+    font-size: 1.12rem;
+    font-weight: 750;
+    line-height: 1.4;
+}
+
+.report-card-summary {
+    margin-bottom: 16px;
+    color: var(--report-muted);
+    font-size: .86rem;
+    line-height: 1.7;
+}
+
+.report-card-link {
+    display: inline-flex;
+    align-items: center;
+    margin-top: auto;
+    color: #28643f;
+    font-size: .86rem;
+    font-weight: 750;
+    text-decoration: none;
+}
+
+.report-card-link:hover,
+.report-card-link:focus-visible {
+    color: #17492c;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.report-card:focus-within {
+    border-color: #8eae91;
+    box-shadow: 0 8px 22px #263d3218;
+}
+
+@media (max-width: 575px) {
+    .report-card {
+        grid-template-columns: 1fr;
+        grid-template-rows: 125px auto;
+    }
+
+    .report-card-image {
+        width: 100%;
+        height: 125px;
+        margin: 0;
+        border-radius: 0;
+        object-position: center 44%;
+    }
+
+    .report-card-body {
+        padding: 17px 18px 18px;
+    }
+
+    .report-card-summary {
+        font-size: .84rem;
+    }
+}

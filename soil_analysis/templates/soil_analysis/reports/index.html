@@ -1,14 +1,60 @@
-﻿{% extends "soil_analysis/base.html" %}
+{% extends "soil_analysis/base.html" %}
+{% load static %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'soil_analysis/css/reports/index.css' %}">{% endblock %}
 {% block content %}
-<div class="container my-4">
-  <nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="{% url 'soil:home' %}">土壌分析CRM</a></li><li class="breadcrumb-item active" aria-current="page">調査・分析レポート</li></ol></nav>
-  <h1 class="h2 mb-2">調査・分析レポート</h1>
-  <p class="text-muted mb-4">農業・森林・地域に関する統計や調査を紹介します。</p>
-  <div class="row row-cols-1 row-cols-md-2 g-4">
-    <div class="col"><article class="card h-100"><div class="card-body d-flex flex-column"><h2 class="h5">農業所得の分布</h2><p class="card-text">農業所得200万円以下の割合を統計の対象と定義から検討します。</p><a class="btn btn-outline-primary align-self-start mt-auto" href="{% url 'soil:agricultural_income_report' %}">レポートを見る</a></div></article></div>
-    <div class="col"><article class="card h-100"><div class="card-body d-flex flex-column"><h2 class="h5">離農・管理不能農地</h2><p class="card-text">離農と管理が難しい農地の状況を確認します。</p><a class="btn btn-outline-primary align-self-start mt-auto" href="{% url 'soil:farmland_risk' %}">レポートを見る</a></div></article></div>
-    <div class="col"><article class="card h-100"><div class="card-body d-flex flex-column"><h2 class="h5">森林経営・収益分析</h2><p class="card-text">森林経営と収益に関する調査を確認します。</p><a class="btn btn-outline-primary align-self-start mt-auto" href="{% url 'soil:forest_business_report' %}">レポートを見る</a></div></article></div>
-    <div class="col"><article class="card h-100"><div class="card-body d-flex flex-column"><h2 class="h5">JA収支構造分析</h2><p class="card-text">JAの事業別の収支構造を確認します。</p><a class="btn btn-outline-primary align-self-start mt-auto" href="{% url 'soil:ja_financial_structure' %}">レポートを見る</a></div></article></div>
+<main class="container my-4 report-index">
+  <nav aria-label="breadcrumb" class="mb-4 border-bottom pb-2"><ol class="breadcrumb mb-0 small"><li class="breadcrumb-item"><a href="{% url 'soil:home' %}">土壌分析CRM</a></li><li class="breadcrumb-item active" aria-current="page">調査・分析レポート</li></ol></nav>
+  <header class="report-index-intro">
+    <p class="report-index-eyebrow">SOIL ANALYSIS / REPORTS</p>
+    <h1 class="h2">調査・分析レポート</h1>
+    <p>農業・森林・地域のデータから、いま見えている課題と判断の材料をまとめています。</p>
+  </header>
+
+  <div class="row row-cols-1 row-cols-md-2 g-4 report-card-grid">
+    <div class="col">
+      <article class="card report-card report-card-income h-100">
+        <img class="report-card-image" src="{% static 'soil_analysis/images/reports/agricultural-income.jpg' %}" alt="" loading="lazy">
+        <div class="card-body report-card-body">
+          <div class="report-card-meta"><span>所得の分布・平均</span><span>2007 / 2024</span></div>
+          <h2 class="h5">農業所得の分布</h2>
+          <p class="card-text report-card-summary">2007年の所得階層分布と、2007・2024年の平均所得を同じ尺度で比較。統計の対象や定義を踏まえ、「200万円以下が多い」という見立てを検証します。</p>
+          <a class="report-card-link" href="{% url 'soil:agricultural_income_report' %}">レポートを読む <i class="fas fa-arrow-right ms-1" aria-hidden="true"></i></a>
+        </div>
+      </article>
+    </div>
+    <div class="col">
+      <article class="card report-card report-card-farmland h-100">
+        <img class="report-card-image" src="{% static 'soil_analysis/images/reports/farmland-risk.jpg' %}" alt="" loading="lazy">
+        <div class="card-body report-card-body">
+          <div class="report-card-meta"><span>担い手・農地</span><span>地域統計</span></div>
+          <h2 class="h5">離農・管理不能農地</h2>
+          <p class="card-text report-card-summary">経営主の高齢化、後継者の不在、耕作放棄地面積から、地域の農地維持リスクを確認。10年後の維持率や全国傾向を、対象地域の統計で見ます。</p>
+          <a class="report-card-link" href="{% url 'soil:farmland_risk' %}">レポートを読む <i class="fas fa-arrow-right ms-1" aria-hidden="true"></i></a>
+        </div>
+      </article>
+    </div>
+    <div class="col">
+      <article class="card report-card report-card-forest h-100">
+        <img class="report-card-image" src="{% static 'soil_analysis/images/reports/forest-business.jpg' %}" alt="" loading="lazy">
+        <div class="card-body report-card-body">
+          <div class="report-card-meta"><span>森林の状態・収益判断</span><span>六戸町・青森県</span></div>
+          <h2 class="h5">森林経営・収益分析</h2>
+          <p class="card-text report-card-summary">六戸町の森林整備計画を地域例に、公的統計と市場資料を整理。樹種や林齢、搬出条件など、個別林地の採算判断に必要な材料と未確認点を示します。</p>
+          <a class="report-card-link" href="{% url 'soil:forest_business_report' %}">レポートを読む <i class="fas fa-arrow-right ms-1" aria-hidden="true"></i></a>
+        </div>
+      </article>
+    </div>
+    <div class="col">
+      <article class="card report-card report-card-ja h-100">
+        <img class="report-card-image" src="{% static 'soil_analysis/images/reports/ja-financial-structure.jpg' %}" alt="" loading="lazy">
+        <div class="card-body report-card-body">
+          <div class="report-card-meta"><span>部門別の収支</span><span>全国総合農協</span></div>
+          <h2 class="h5">JA収支構造分析</h2>
+          <p class="card-text report-card-summary">全国の総合農協を部門ごとに集計し、金融（信用・共済）、経済、営農指導の損益を整理。事業利益から経常利益までの流れや、年度推移も追えます。</p>
+          <a class="report-card-link" href="{% url 'soil:ja_financial_structure' %}">レポートを読む <i class="fas fa-arrow-right ms-1" aria-hidden="true"></i></a>
+        </div>
+      </article>
+    </div>
   </div>
-</div>
+</main>
 {% endblock %}
