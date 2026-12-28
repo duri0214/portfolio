@@ -178,15 +178,7 @@
                     </div>
 
                     <div class="col-12">
-                        <div class="accordion" id="prefecture-land-accordion">
-                        <div class="accordion-item">
-                        <h2 class="accordion-header" id="prefecture-land-heading">
-                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#prefecture-land-list" aria-expanded="false" aria-controls="prefecture-land-list">
-                                {{ area.prefecture_name }} の企業別圃場一覧
-                            </button>
-                        </h2>
-                        <div id="prefecture-land-list" class="accordion-collapse collapse" aria-labelledby="prefecture-land-heading" data-bs-parent="#prefecture-land-accordion">
-                        <div class="accordion-body">
+                        <h2 class="h4 mb-3"><i class="fas fa-list me-2 text-muted" aria-hidden="true"></i>{{ area.prefecture_name }} の企業別圃場一覧</h2>
                         {% if companies %}
                             <div class="card border-0 shadow-sm">
                                 <div class="table-responsive" tabindex="0" role="region" aria-label="企業別圃場一覧" style="max-height: 20rem; overflow: auto;">
@@ -226,10 +218,6 @@
                                 <p class="small text-muted mb-0">{{ area.prefecture_name }} に登録済みの圃場はありません。</p>
                             </div>
                         {% endif %}
-                        </div>
-                        </div>
-                        </div>
-                        </div>
                     </div>
                 </div>
             </section>
