@@ -17,7 +17,7 @@
     <p class="income-lead">2007年・2018年・2024年の平均を同じ目盛りで比較。所得階層の分布と、物価や農産物価格が数字に与える影響も確認します。</p>
     <div class="income-meta">
       <span>平均：2007年・2018年・2024年</span>
-      <span>所得分布：2007年・2018年</span>
+      <span>所得分布：2007〜2018年（年次）</span>
       <span>出典：農林水産省・e-Stat</span>
     </div>
   </header>
@@ -26,7 +26,7 @@
     <div class="income-section-heading income-overview-heading">
       <p class="income-kicker">AVERAGE &amp; DISTRIBUTION / 2007 → 2024</p>
       <h2 id="income-overview-title">平均額と所得階層の分布を並べて読む</h2>
-      <p>平均は2007・2018・2024年の万円／経営体、分布は2007・2018年の所得階層割合です。単位が異なるため、棒の長さは各パネル内で比較します。</p>
+      <p>平均は2007・2018・2024年の万円／経営体、分布は2007〜2018年の所得階層割合です。単位が異なるため、棒の長さは各パネル内で比較します。</p>
     </div>
     <div class="income-overview-grid">
       <section class="income-comparison" aria-labelledby="income-comparison-title">
@@ -83,41 +83,67 @@
       <section class="income-distribution" aria-labelledby="income-distribution-title">
         <div class="income-section-heading">
           <p class="income-kicker">e-Stat / 推定経営体数分布</p>
-          <h3 id="income-distribution-title">所得200万円未満は79.9%から75.6%へ</h3>
-          <p>2007年から2018年に4.3ポイント低下。それでも2018年は約4人に3人が200万円未満です。</p>
+          <h3 id="income-distribution-title">200万円未満の割合は79.9%から75.6%へ</h3>
+          <p>2007〜2018年の年次推移では、2016年に74.6%まで下がった後、2018年は75.6%です。</p>
         </div>
         <figure class="income-panel mb-0">
           <div class="income-chart-heading">
-            <div><p class="income-kicker">e-Stat / 推定経営体数分布</p><h3>農業所得階層別の構成比</h3></div>
+            <div><p class="income-kicker">e-Stat / 2007〜2018年・年次</p><h3>農業所得階層別の構成比</h3></div>
             <span class="income-chart-unit">割合（％）</span>
           </div>
-          <div class="income-chart-legend" aria-label="年の凡例">
-            <span><i class="income-legend-swatch income-legend-2007"></i>2007年</span>
-            <span><i class="income-legend-swatch income-legend-2018"></i>2018年</span>
+          <div class="income-distribution-legend" aria-label="所得階層の凡例">
+            <span><i class="income-distribution-swatch income-distribution-low"></i>100万円未満（マイナス含む）</span>
+            <span><i class="income-distribution-swatch income-distribution-middle"></i>100〜200万円未満</span>
+            <span><i class="income-distribution-swatch income-distribution-high"></i>200万円以上</span>
           </div>
-          <div class="income-pie-years" role="group" aria-label="所得階層の構成比を円グラフで比較">
-            <div class="income-pie-year" role="group" aria-labelledby="income-pie-2007-title">
-              <h4 id="income-pie-2007-title">2007年</h4>
-              <div class="income-pie-chart income-pie-2007" role="img" aria-label="2007年。100万円未満68.5%、100万円以上200万円未満11.4%、200万円以上20.1%"></div>
-            </div>
-            <div class="income-pie-year" role="group" aria-labelledby="income-pie-2018-title">
-              <h4 id="income-pie-2018-title">2018年</h4>
-              <div class="income-pie-chart income-pie-2018" role="img" aria-label="2018年。100万円未満64.1%、100万円以上200万円未満11.5%、200万円以上24.4%"></div>
+          <div class="income-distribution-chart-scroll" role="region" aria-label="所得階層別の年次推移グラフ。画面幅が狭い場合は横にスクロールできます" tabindex="0">
+            <div class="income-distribution-chart">
+              <div class="income-distribution-y-axis" aria-hidden="true"><span>100%</span><span>50%</span><span>0%</span></div>
+              <div class="income-distribution-series">
+                <div class="income-distribution-bars">
+                  <div class="income-distribution-column" role="img" aria-label="2007年。100万円未満68.5%、100〜200万円未満11.4%、200万円以上20.1%"><div class="income-distribution-stack"><span class="income-distribution-segment income-distribution-low" style="height:68.5%"></span><span class="income-distribution-segment income-distribution-middle" style="height:11.4%"></span><span class="income-distribution-segment income-distribution-high" style="height:20.1%"></span></div></div>
+                  <div class="income-distribution-column" role="img" aria-label="2008年。100万円未満72.7%、100〜200万円未満10.3%、200万円以上17.0%"><div class="income-distribution-stack"><span class="income-distribution-segment income-distribution-low" style="height:72.7%"></span><span class="income-distribution-segment income-distribution-middle" style="height:10.3%"></span><span class="income-distribution-segment income-distribution-high" style="height:17.0%"></span></div></div>
+                  <div class="income-distribution-column" role="img" aria-label="2009年。100万円未満73.3%、100〜200万円未満10.0%、200万円以上16.7%"><div class="income-distribution-stack"><span class="income-distribution-segment income-distribution-low" style="height:73.3%"></span><span class="income-distribution-segment income-distribution-middle" style="height:10.0%"></span><span class="income-distribution-segment income-distribution-high" style="height:16.7%"></span></div></div>
+                  <div class="income-distribution-column" role="img" aria-label="2010年。100万円未満70.3%、100〜200万円未満10.3%、200万円以上19.4%"><div class="income-distribution-stack"><span class="income-distribution-segment income-distribution-low" style="height:70.3%"></span><span class="income-distribution-segment income-distribution-middle" style="height:10.3%"></span><span class="income-distribution-segment income-distribution-high" style="height:19.4%"></span></div></div>
+                  <div class="income-distribution-column" role="img" aria-label="2011年。100万円未満70.2%、100〜200万円未満11.1%、200万円以上18.7%"><div class="income-distribution-stack"><span class="income-distribution-segment income-distribution-low" style="height:70.2%"></span><span class="income-distribution-segment income-distribution-middle" style="height:11.1%"></span><span class="income-distribution-segment income-distribution-high" style="height:18.7%"></span></div></div>
+                  <div class="income-distribution-column" role="img" aria-label="2012年。100万円未満66.9%、100〜200万円未満12.1%、200万円以上21.0%"><div class="income-distribution-stack"><span class="income-distribution-segment income-distribution-low" style="height:66.9%"></span><span class="income-distribution-segment income-distribution-middle" style="height:12.1%"></span><span class="income-distribution-segment income-distribution-high" style="height:21%"></span></div></div>
+                  <div class="income-distribution-column" role="img" aria-label="2013年。100万円未満67.7%、100〜200万円未満12.1%、200万円以上20.2%"><div class="income-distribution-stack"><span class="income-distribution-segment income-distribution-low" style="height:67.7%"></span><span class="income-distribution-segment income-distribution-middle" style="height:12.1%"></span><span class="income-distribution-segment income-distribution-high" style="height:20.2%"></span></div></div>
+                  <div class="income-distribution-column" role="img" aria-label="2014年。100万円未満72.4%、100〜200万円未満8.9%、200万円以上18.7%"><div class="income-distribution-stack"><span class="income-distribution-segment income-distribution-low" style="height:72.4%"></span><span class="income-distribution-segment income-distribution-middle" style="height:8.9%"></span><span class="income-distribution-segment income-distribution-high" style="height:18.7%"></span></div></div>
+                  <div class="income-distribution-column" role="img" aria-label="2015年。100万円未満68.2%、100〜200万円未満10.0%、200万円以上21.8%"><div class="income-distribution-stack"><span class="income-distribution-segment income-distribution-low" style="height:68.2%"></span><span class="income-distribution-segment income-distribution-middle" style="height:10.0%"></span><span class="income-distribution-segment income-distribution-high" style="height:21.8%"></span></div></div>
+                  <div class="income-distribution-column" role="img" aria-label="2016年。100万円未満64.0%、100〜200万円未満10.6%、200万円以上25.4%"><div class="income-distribution-stack"><span class="income-distribution-segment income-distribution-low" style="height:64.0%"></span><span class="income-distribution-segment income-distribution-middle" style="height:10.6%"></span><span class="income-distribution-segment income-distribution-high" style="height:25.4%"></span></div></div>
+                  <div class="income-distribution-column" role="img" aria-label="2017年。100万円未満62.9%、100〜200万円未満12.1%、200万円以上25.0%"><div class="income-distribution-stack"><span class="income-distribution-segment income-distribution-low" style="height:62.9%"></span><span class="income-distribution-segment income-distribution-middle" style="height:12.1%"></span><span class="income-distribution-segment income-distribution-high" style="height:25.0%"></span></div></div>
+                  <div class="income-distribution-column" role="img" aria-label="2018年。100万円未満64.1%、100〜200万円未満11.5%、200万円以上24.4%"><div class="income-distribution-stack"><span class="income-distribution-segment income-distribution-low" style="height:64.1%"></span><span class="income-distribution-segment income-distribution-middle" style="height:11.5%"></span><span class="income-distribution-segment income-distribution-high" style="height:24.4%"></span></div></div>
+                </div>
+                <div class="income-distribution-years" aria-hidden="true"><span>2007</span><span>2008</span><span>2009</span><span>2010</span><span>2011</span><span>2012</span><span>2013</span><span>2014</span><span>2015</span><span>2016</span><span>2017</span><span>2018</span></div>
+              </div>
             </div>
           </div>
-          <table class="income-pie-values" aria-label="年別・所得階層別の構成比">
-            <thead>
-              <tr><th scope="col">所得階層</th><th scope="col">2007年</th><th scope="col">2018年</th></tr>
-            </thead>
-            <tbody>
-              <tr><th scope="row"><span class="income-pie-swatch income-pie-swatch-low"></span>100万円未満</th><td>68.5%</td><td>64.1%</td></tr>
-              <tr><th scope="row"><span class="income-pie-swatch income-pie-swatch-mid"></span>100〜200万円未満</th><td>11.4%</td><td>11.5%</td></tr>
-              <tr><th scope="row"><span class="income-pie-swatch income-pie-swatch-high"></span>200万円以上</th><td>20.1%</td><td>24.4%</td></tr>
-            </tbody>
-          </table>
-          <figcaption>所得分布表の「万分比」を割合に換算し、50万円区分を合算しています。各年の3区分の合計は100.0%です。比較年の2007年・2018年に加え、2016年・2017年の年次表も公開されています。<a href="https://www.e-stat.go.jp/dbview?sid=0003313421">2007年 e-Stat</a> ／ <a href="https://www.e-stat.go.jp/dbview?sid=0003274899">2016年 e-Stat</a> ／ <a href="https://www.e-stat.go.jp/dbview?sid=0001700091">2017年 e-Stat</a> ／ <a href="https://www.e-stat.go.jp/dbview?sid=0003416017">2018年 e-Stat</a></figcaption>
+          <details class="income-distribution-data">
+            <summary>年次の割合とe-Stat出典を確認</summary>
+            <div class="income-distribution-table-scroll">
+              <table class="income-distribution-table" aria-label="年別・所得階層別の構成比と出典">
+                <thead>
+                  <tr><th scope="col">年</th><th scope="col">100万円未満</th><th scope="col">100〜200万円未満</th><th scope="col">200万円以上</th><th scope="col">出典</th></tr>
+                </thead>
+                <tbody>
+                  <tr><th scope="row">2007</th><td>68.5%</td><td>11.4%</td><td>20.1%</td><td><a href="https://www.e-stat.go.jp/dbview?sid=0003313421">e-Stat</a></td></tr>
+                  <tr><th scope="row">2008</th><td>72.7%</td><td>10.3%</td><td>17.0%</td><td><a href="https://www.e-stat.go.jp/dbview?sid=0003313421">e-Stat</a></td></tr>
+                  <tr><th scope="row">2009</th><td>73.3%</td><td>10.0%</td><td>16.7%</td><td><a href="https://www.e-stat.go.jp/dbview?sid=0003057180">e-Stat</a></td></tr>
+                  <tr><th scope="row">2010</th><td>70.3%</td><td>10.3%</td><td>19.4%</td><td><a href="https://www.e-stat.go.jp/dbview?sid=0003067857">e-Stat</a></td></tr>
+                  <tr><th scope="row">2011</th><td>70.2%</td><td>11.1%</td><td>18.7%</td><td><a href="https://www.e-stat.go.jp/dbview?sid=0003090895">e-Stat</a></td></tr>
+                  <tr><th scope="row">2012</th><td>66.9%</td><td>12.1%</td><td>21.0%</td><td><a href="https://www.e-stat.go.jp/dbview?sid=0003097415">e-Stat</a></td></tr>
+                  <tr><th scope="row">2013</th><td>67.7%</td><td>12.1%</td><td>20.2%</td><td><a href="https://www.e-stat.go.jp/dbview?sid=0003108507">e-Stat</a></td></tr>
+                  <tr><th scope="row">2014</th><td>72.4%</td><td>8.9%</td><td>18.7%</td><td><a href="https://www.e-stat.go.jp/dbview?sid=0003148391">e-Stat</a></td></tr>
+                  <tr><th scope="row">2015</th><td>68.2%</td><td>10.0%</td><td>21.8%</td><td><a href="https://www.e-stat.go.jp/dbview?sid=0003208815">e-Stat</a></td></tr>
+                  <tr><th scope="row">2016</th><td>64.0%</td><td>10.6%</td><td>25.4%</td><td><a href="https://www.e-stat.go.jp/dbview?sid=0003274899">e-Stat</a></td></tr>
+                  <tr><th scope="row">2017</th><td>62.9%</td><td>12.1%</td><td>25.0%</td><td><a href="https://www.e-stat.go.jp/dbview?sid=0001700091">e-Stat</a></td></tr>
+                  <tr><th scope="row">2018</th><td>64.1%</td><td>11.5%</td><td>24.4%</td><td><a href="https://www.e-stat.go.jp/dbview?sid=0003416017">e-Stat</a></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </details>
+          <figcaption>各年の「万分比」を割合に換算して、100万円未満（農業所得マイナスを含む）・100〜200万円未満・200万円以上に合算しています。各年の区分合計を100%にした積み上げグラフです。出典確認日：2026年12月28日。画面幅が狭い場合は、グラフを横にスクロールできます。</figcaption>
         </figure>
-        <p class="income-year-note">推定経営体数分布表は年次で公表されています。ここでは2007年と2018年を比較年として表示しています。2019年の調査体系・表章見直し後は、同じ階層区分で連続比較できる形では確認できません。この表示から次回が2028年になるとは言えません。</p>
       </section>
     </div>
     <aside class="income-composition-insight" aria-labelledby="income-composition-insight-title">
