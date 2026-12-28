@@ -109,8 +109,20 @@
 .income-takeaway-years > strong { color: #316944; font-size: clamp(2.4rem, 4vw, 3.5rem); line-height: 1; letter-spacing: -.04em; }
 .income-takeaway-years > strong small { margin-left: 2px; font-size: .4em; }
 .income-takeaway-years > i { color: #91a28b; font-size: .9rem; }
+.income-points { margin-top: 52px; }
+.income-point-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.income-point { padding: clamp(18px, 2.5vw, 25px); border: 1px solid var(--border); border-radius: 13px; background: #fff; box-shadow: 0 4px 18px #263d3208; }
+.income-point:nth-child(2n) { background: #f8faf6; }
+.income-point-number { margin: 0 0 9px; color: #527957; font-size: .7rem; font-weight: 800; letter-spacing: .08em; }
+.income-point-number span { margin-left: 6px; color: var(--muted); font-weight: 600; letter-spacing: 0; }
+.income-point h3 { margin-bottom: 10px; font-size: 1.02rem; font-weight: 750; line-height: 1.5; }
+.income-point > p:not(.income-point-number) { margin-bottom: 14px; color: #536658; font-size: .84rem; line-height: 1.75; }
+.income-point > small { display: block; color: var(--muted); font-size: .72rem; line-height: 1.6; }
+.income-points-conclusion { margin: 18px 0 0; padding: 16px 18px; border-left: 3px solid #6e956d; border-radius: 8px; background: #f4f7f1; color: #536658; font-size: .84rem; line-height: 1.75; }
+.income-points-conclusion strong { color: #315f3e; }
 @media (max-width: 767px) {
     .income-context-grid { grid-template-columns: 1fr; }
+    .income-point-grid { grid-template-columns: 1fr; }
     .income-comparison-bar { grid-template-columns: 42px minmax(0, 1fr) 88px; gap: 7px; }
     .income-distribution-row { grid-template-columns: 1fr; gap: 9px; }
     .income-distribution-value { grid-template-columns: 40px minmax(0, 1fr) 55px; }
