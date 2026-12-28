@@ -112,11 +112,13 @@
                             </div>
                             {% if crop_candidates %}
                             <p class="small text-muted mb-2">「有利」は、自県が他の登録県より近い試算です。</p>
-                            <div class="nav nav-pills gap-2 mb-3" role="tablist" aria-label="作物を選択">
+                            <ul class="nav nav-tabs mb-3" role="tablist" aria-label="作物を選択">
                                 {% for crop in crop_candidates %}
+                                    <li class="nav-item" role="presentation">
                                     <button class="nav-link{% if forloop.first %} active{% endif %}" id="crop-tab-{{ forloop.counter }}" data-bs-toggle="tab" data-bs-target="#crop-result-{{ forloop.counter }}" type="button" role="tab" aria-controls="crop-result-{{ forloop.counter }}" aria-selected="{% if forloop.first %}true{% else %}false{% endif %}">{{ crop.name }}{% if crop.is_favorable %} <span class="badge bg-danger-subtle text-danger-emphasis">有利</span>{% endif %}</button>
+                                    </li>
                                 {% endfor %}
-                            </div>
+                            </ul>
                             <div class="tab-content">
                             {% for crop in crop_candidates %}
                                 <div class="tab-pane fade{% if forloop.first %} show active{% endif %}" id="crop-result-{{ forloop.counter }}" role="tabpanel" aria-labelledby="crop-tab-{{ forloop.counter }}" tabindex="0">
