@@ -85,6 +85,7 @@ from soil_analysis.domain.service.ja_financial_structure import (
     JaFinancialStructureService,
 )
 from soil_analysis.domain.service.kml import KmlService
+from soil_analysis.domain.service.rain_price_simulation import simulate
 from soil_analysis.domain.service.prefecture_commercial_area import (
     PrefectureCommercialAreaService,
 )
@@ -681,6 +682,36 @@ class PrefectureDetailView(ListView):
             raise Http404("Prefecture does not exist.")
 
         context["area"] = area
+        context["simulation_areas"] = [
+            item
+            for item in prefecture_area_dashboard.areas
+            if item.japan_map_code != prefecture_id
+        ]
+        target_code = self.request.GET.get("rain_prefecture", "")
+        price_text = self.request.GET.get("normal_price", "")
+        if target_code or price_text:
+            target = next(
+                (
+                    item
+                    for item in context["simulation_areas"]
+                    if str(item.japan_map_code) == target_code
+                ),
+                None,
+            )
+            if (
+                target is None
+                or not price_text.isascii()
+                or not price_text.isdecimal()
+                or len(price_text) > 8
+                or not 1 <= int(price_text) <= 10000000
+            ):
+                context["simulation_error"] = (
+                    "雨の都道府県と、1〜10,000,000円の通常価格を入力してください。"
+                )
+            else:
+                context["simulation_target"] = target
+                context["simulation_price"] = int(price_text)
+                context["simulation_result"] = simulate(area, target, int(price_text))
         context["sales_opportunity_candidates"] = [
             candidate
             for candidate in prefecture_area_dashboard.all_sales_opportunity_candidates

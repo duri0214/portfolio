@@ -881,12 +881,25 @@ class PrefectureCommercialAreaDashboardTest(TestCase):
         self.assertContains(response, "market-weather-value")
         self.assertContains(response, "market-kpi-meta")
         self.assertContains(response, "天気リスク指数")
-        self.assertContains(response, "静岡県→千葉県")
-        self.assertContains(response, "愛知県→千葉県")
+        self.assertContains(response, "雨降り農作物単価向上シミュレーター")
+        self.assertNotContains(response, "静岡県→千葉県")
         self.assertContains(response, "千葉トマト圃場")
         self.assertNotContains(response, "静岡トマト圃場")
         self.assertNotContains(response, "愛知トマト圃場")
         self.assertNotContains(response, "配車候補キュー")
+
+        simulated = self.client.get(
+            reverse("soil:prefecture_detail", args=[22]),
+            {"rain_prefecture": "12", "normal_price": "1000"},
+        )
+        self.assertContains(simulated, "静岡県から 千葉県 へ売り込む機会")
+        self.assertContains(simulated, "トマト")
+        self.assertContains(simulated, "実際の価格や輸送費を予測するものではありません")
+        invalid = self.client.get(
+            reverse("soil:prefecture_detail", args=[22]),
+            {"rain_prefecture": "22", "normal_price": "0"},
+        )
+        self.assertContains(invalid, "通常価格を入力してください")
 
     def test_prefecture_detail_view_displays_empty_state_without_land(self):
         """
@@ -899,7 +912,7 @@ class PrefectureCommercialAreaDashboardTest(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "沖縄県の地域分析詳細")
-        self.assertContains(response, "沖縄県 に関係する売り込み候補はありません。")
+        self.assertContains(response, "雨降り農作物単価向上シミュレーター")
         self.assertContains(response, "沖縄県 に登録済みの圃場はありません。")
 
     @staticmethod

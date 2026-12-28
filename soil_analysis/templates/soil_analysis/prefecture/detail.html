@@ -82,24 +82,26 @@
                     </div>
 
                     <div class="col-12 col-xl-5">
-                        <h2 class="h4 mb-3"><i class="fas fa-bullhorn me-2 text-muted"></i>天気リスク県への売り込み候補</h2>
-                        {% if sales_opportunity_candidates %}
-                            <div class="sales-opportunity-list">
-                                {% for candidate in sales_opportunity_candidates %}
-                                    <div class="sales-opportunity-item">
-                                        <div class="d-flex justify-content-between gap-2">
-                                            <strong>{{ candidate.relation_label }}</strong>
-                                            <span class="badge bg-danger">リスク {{ candidate.weather_risk_index }}</span>
-                                        </div>
-                                        <div class="small text-muted mt-1">{{ candidate.main_crop_name }}</div>
-                                        <p class="small mb-0 mt-2">{{ candidate.reason }}</p>
-                                    </div>
-                                {% endfor %}
-                            </div>
-                        {% else %}
-                            <div class="empty-dashboard">
-                                <i class="fas fa-cloud-sun-rain text-muted mb-2"></i>
-                                <p class="small text-muted mb-0">{{ area.prefecture_name }} に関係する売り込み候補はありません。</p>
+                        <h2 class="h4 mb-3">雨降り農作物単価向上シミュレーター</h2>
+                        <p>{{ area.prefecture_name }}から売り込む場合の仮定です。実際の天気・市場価格・通知ではありません。</p>
+                        <form method="get" action="#regional-analysis">
+                            <label for="rain-prefecture" class="form-label">雨を仮定する売り込み先</label>
+                            <select class="form-select mb-2" id="rain-prefecture" name="rain_prefecture" required>
+                                <option value="">選択してください</option>
+                                {% for item in simulation_areas %}<option value="{{ item.japan_map_code }}" {% if item.japan_map_code == simulation_target.japan_map_code %}selected{% endif %}>{{ item.prefecture_name }}</option>{% endfor %}
+                            </select>
+                            <label for="normal-price" class="form-label">通常価格（円）</label>
+                            <input class="form-control mb-2" id="normal-price" name="normal_price" type="number" min="1" max="10000000" value="{{ simulation_price|default:'' }}" required>
+                            <button class="btn btn-primary" type="submit">試算する</button>
+                        </form>
+                        {% if simulation_error %}<p class="alert alert-danger mt-3" role="alert">{{ simulation_error }}</p>{% endif %}
+                        {% if simulation_target %}
+                            <div class="alert alert-info mt-3" role="status">
+                                {% if simulation_result %}
+                                    <p>{{ simulation_target.prefecture_name }}が雨の場合、{{ area.prefecture_name }}から {{ simulation_target.prefecture_name }} へ売り込む機会があると仮定します。両県の登録作物: {{ simulation_result.crops|join:"、" }}。</p>
+                                    <p>通常 {{ simulation_price|intcomma }}円 → 試算 {{ simulation_result.price|floatformat:0|intcomma }}円（+{{ simulation_result.increase|floatformat:0|intcomma }}円、+{{ simulation_result.rate|floatformat:1 }}%）</p>
+                                    <p class="small mb-0">仮の計算式: 通常価格 × (1 + 20% ÷ (1 + 直線距離 ÷ 500km))。県庁所在地間の直線距離は約{{ simulation_result.distance }}kmです。係数は説明用の仮定であり、実際の価格や輸送費を予測するものではありません。</p>
+                                {% else %}<p class="mb-0">両県に共通する登録作物がないため試算できません。</p>{% endif %}
                             </div>
                         {% endif %}
                     </div>
