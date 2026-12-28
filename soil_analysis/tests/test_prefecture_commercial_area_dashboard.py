@@ -900,22 +900,6 @@ class PrefectureCommercialAreaDashboardTest(TestCase):
         self.assertContains(response, "天気リスク指数")
         self.assertContains(response, "雨降り農作物単価向上シミュレーター")
         self.assertNotContains(response, "静岡県→千葉県")
-        tomato = next(
-            item
-            for item in response.context["crop_candidates"]
-            if item["name"] == "トマト"
-        )
-        self.assertEqual(set(tomato["prefectures"]), {"静岡県", "愛知県"})
-        nira = next(
-            item
-            for item in response.context["crop_candidates"]
-            if item["name"] == "にら"
-        )
-        self.assertEqual(nira["prefectures"], [])
-        self.assertContains(response, "共通作物の登録がある他県はありません。")
-        self.assertContains(response, "静岡県（共通: トマト）")
-        self.assertContains(response, "共通作物の登録なし")
-        self.assertContains(response, "実際の競合や供給量を示すものではありません")
         self.assertContains(response, "千葉トマト圃場")
         self.assertNotContains(response, "静岡トマト圃場")
         self.assertNotContains(response, "愛知トマト圃場")
@@ -925,9 +909,34 @@ class PrefectureCommercialAreaDashboardTest(TestCase):
             reverse("soil:prefecture_detail", args=[22]),
             {"rain_prefecture": "12", "normal_price": "1000"},
         )
-        self.assertContains(simulated, "静岡県から 千葉県 へ売り込む機会")
+        self.assertContains(simulated, "千葉県が雨の仮定で")
         self.assertContains(simulated, "トマト")
+        tomato = next(
+            item
+            for item in simulated.context["crop_candidates"]
+            if item["name"] == "トマト"
+        )
+        self.assertEqual(
+            {item["area"].prefecture_name for item in tomato["suppliers"]},
+            {"静岡県", "愛知県"},
+        )
+        self.assertEqual(
+            [item["area"].prefecture_name for item in tomato["suppliers"]],
+            ["静岡県", "愛知県"],
+        )
+        self.assertGreater(
+            tomato["suppliers"][0]["result"]["price"],
+            tomato["suppliers"][1]["result"]["price"],
+        )
+        self.assertContains(simulated, "売り込み元 2県")
         self.assertContains(simulated, "実際の価格や輸送費を予測するものではありません")
+        no_target_crop = self.client.get(
+            reverse("soil:prefecture_detail", args=[12]),
+            {"rain_prefecture": "11", "normal_price": "1000"},
+        )
+        self.assertContains(no_target_crop, "にら")
+        self.assertContains(no_target_crop, "千葉県（自県）")
+        self.assertContains(no_target_crop, "概略図")
         invalid = self.client.get(
             reverse("soil:prefecture_detail", args=[22]),
             {"rain_prefecture": "22", "normal_price": "0"},

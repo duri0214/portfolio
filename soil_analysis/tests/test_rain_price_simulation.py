@@ -16,8 +16,8 @@ class RainPriceSimulationTests(SimpleTestCase):
         self.assertGreater(near_result["price"], far_result["price"])
         self.assertEqual(near_result["crops"], ["トマト"])
 
-    def test_no_common_crop_or_same_prefecture(self):
+    def test_target_crop_registration_is_not_required(self):
         origin = SimpleNamespace(japan_map_code=9, crop_names=["米"])
         target = SimpleNamespace(japan_map_code=43, crop_names=["トマト"])
-        self.assertIsNone(simulate(origin, target, 1000))
+        self.assertIsNotNone(simulate(origin, target, 1000))
         self.assertIsNone(simulate(origin, origin, 1000))

@@ -85,7 +85,7 @@ from soil_analysis.domain.service.ja_financial_structure import (
     JaFinancialStructureService,
 )
 from soil_analysis.domain.service.kml import KmlService
-from soil_analysis.domain.service.rain_price_simulation import simulate
+from soil_analysis.domain.service.rain_price_simulation import COORDINATES, simulate
 from soil_analysis.domain.service.prefecture_commercial_area import (
     PrefectureCommercialAreaService,
 )
@@ -623,6 +623,15 @@ class MunicipalitySoilDetailView(TemplateView):
         return context
 
 
+def _simulation_map_point(prefecture_code):
+    """県庁所在地を小さな概略図の座標へ変換する。"""
+    latitude, longitude = COORDINATES[prefecture_code - 1]
+    return {
+        "x": round((longitude - 127) * 20 + 15, 1),
+        "y": round((44 - latitude) * 20 + 15, 1),
+    }
+
+
 class PrefectureDetailView(ListView):
     model = Company
     template_name = "soil_analysis/prefecture/detail.html"
@@ -687,24 +696,6 @@ class PrefectureDetailView(ListView):
             for item in prefecture_area_dashboard.areas
             if item.japan_map_code != prefecture_id
         ]
-        context["crop_candidates"] = [
-            {
-                "name": crop,
-                "prefectures": [
-                    item.prefecture_name
-                    for item in context["simulation_areas"]
-                    if crop in item.crop_names
-                ],
-            }
-            for crop in area.crop_names
-        ]
-        context["simulation_options"] = [
-            {
-                "area": item,
-                "crops": sorted(set(area.crop_names) & set(item.crop_names)),
-            }
-            for item in context["simulation_areas"]
-        ]
         target_code = self.request.GET.get("rain_prefecture", "")
         price_text = self.request.GET.get("normal_price", "")
         if target_code or price_text:
@@ -729,7 +720,38 @@ class PrefectureDetailView(ListView):
             else:
                 context["simulation_target"] = target
                 context["simulation_price"] = int(price_text)
-                context["simulation_result"] = simulate(area, target, int(price_text))
+                candidates = []
+                for crop in area.crop_names:
+                    suppliers = []
+                    for supplier in prefecture_area_dashboard.areas:
+                        if crop not in supplier.crop_names:
+                            continue
+                        result = simulate(supplier, target, int(price_text))
+                        if result:
+                            suppliers.append(
+                                {
+                                    "area": supplier,
+                                    "result": result,
+                                    "point": _simulation_map_point(
+                                        supplier.japan_map_code
+                                    ),
+                                }
+                            )
+                    suppliers.sort(
+                        key=lambda item: (
+                            -item["result"]["rate"],
+                            item["area"].japan_map_code,
+                        )
+                    )
+                    candidates.append({"name": crop, "suppliers": suppliers})
+                context["crop_candidates"] = candidates
+                context["simulation_map_target"] = _simulation_map_point(
+                    target.japan_map_code
+                )
+                context["simulation_map_points"] = [
+                    _simulation_map_point(item.japan_map_code)
+                    for item in prefecture_area_dashboard.areas
+                ]
         context["sales_opportunity_candidates"] = [
             candidate
             for candidate in prefecture_area_dashboard.all_sales_opportunity_candidates

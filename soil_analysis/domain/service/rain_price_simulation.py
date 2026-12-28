@@ -55,9 +55,8 @@ COORDINATES = (
 
 
 def simulate(origin, target, price):
-    """共通作物がある場合、雨による仮の上昇と距離減衰を計算する。"""
-    crops = sorted(set(origin.crop_names) & set(target.crop_names))
-    if not crops or origin.japan_map_code == target.japan_map_code:
+    """売り込み元の登録作物と距離に基づいて仮の価格を計算する。"""
+    if not origin.crop_names or origin.japan_map_code == target.japan_map_code:
         return None
     lat1, lon1 = map(radians, COORDINATES[origin.japan_map_code - 1])
     lat2, lon2 = map(radians, COORDINATES[target.japan_map_code - 1])
@@ -68,7 +67,7 @@ def simulate(origin, target, price):
     distance = 12742 * asin(sqrt(min(1, a)))
     rate = 0.2 / (1 + distance / 500)
     return {
-        "crops": crops,
+        "crops": origin.crop_names,
         "distance": round(distance),
         "rate": rate * 100,
         "price": price * (1 + rate),
