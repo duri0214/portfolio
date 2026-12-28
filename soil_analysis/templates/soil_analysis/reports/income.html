@@ -1,14 +1,58 @@
 ﻿{% extends "soil_analysis/base.html" %}
+{% load static %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'soil_analysis/css/reports/income.css' %}">{% endblock %}
 {% block content %}
-<div class="container my-4">
+<main class="container my-4 income-report">
   <nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="{% url 'soil:home' %}">土壌分析CRM</a></li><li class="breadcrumb-item"><a href="{% url 'soil:reports' %}">調査・分析レポート</a></li><li class="breadcrumb-item active" aria-current="page">農業所得の分布</li></ol></nav>
-  <h1 class="h2">農業所得200万円以下の農家は多数か</h1>
-  <p class="lead">公的統計で確認できる範囲と、結論を出すために必要なデータを整理します。</p>
+  <header class="income-hero mb-4">
+    <p class="income-eyebrow"><i class="fas fa-chart-bar me-2"></i>農業所得 / 統計レポート</p>
+    <h1 class="display-6 mb-2">農業所得200万円以下の農家は多数か</h1>
+    <p class="income-lead">公的統計から、農業所得の分布と平均を読み解きます。</p>
+    <div class="income-meta"><span>分布：2007年・販売農家</span><span>平均：2024年・農業経営体</span><span>出典：農林水産省</span></div>
+  </header>
+  <aside class="income-note mb-4"><strong>年代・対象・指標を分けて読みます。</strong><span>2007年は所得階層ごとの割合、2024年は１経営体当たりの平均額です。平均から200万円以下の割合は分かりません。</span></aside>
+  <div class="income-section-heading"><p class="income-eyebrow">01 / INCOME OVERVIEW</p><h2>農業所得の分布と平均</h2></div>
+  <div class="row g-4 mb-4">
+    <div class="col-lg-6">
+      <figure class="income-panel h-100 mb-0"><div>
+        <p class="income-kicker">2007年 ／ 販売農家 ／ 推計</p>
+        <h3 class="h4">農業所得の分布</h3>
+        <p class="text-muted">販売農家約181万戸に占める所得階層の割合</p>
+        <p class="mb-1"><strong>100万円未満</strong> <span class="float-end fw-bold">68.5%</span></p>
+        <div class="progress mb-3" aria-hidden="true"><div class="progress-bar bg-primary" style="width:68.5%"></div></div>
+        <p class="mb-1">100～200万円 <span class="float-end fw-bold">11.4%</span></p>
+        <div class="progress mb-3" aria-hidden="true"><div class="progress-bar bg-info" style="width:11.4%"></div></div>
+        <p class="mb-1">200～300万円 <span class="float-end fw-bold">6.3%</span></p>
+        <div class="progress mb-3" aria-hidden="true"><div class="progress-bar bg-secondary" style="width:6.3%"></div></div>
+        <p class="mb-1">300～500万円 <span class="float-end fw-bold">7.1%</span></p>
+        <div class="progress mb-3" aria-hidden="true"><div class="progress-bar bg-secondary" style="width:7.1%"></div></div>
+        <p class="mb-1">500～1,000万円 <span class="float-end fw-bold">5.1%</span></p>
+        <div class="progress mb-3" aria-hidden="true"><div class="progress-bar bg-secondary" style="width:5.1%"></div></div>
+        <p class="mb-1">1,000万円以上 <span class="float-end fw-bold">1.6%</span></p>
+        <div class="progress mb-3" aria-hidden="true"><div class="progress-bar bg-secondary" style="width:1.6%"></div></div>
+        <figcaption class="small text-muted">農水省の推計。各階層の棒は0～100%の同じ尺度です。200万円ちょうどの扱いは未確認。販売農家は当時、経営耕地30a以上または農産物販売金額が年間50万円以上の農家で、一戸一法人以外の法人組織・任意組織は含みません。構成比は農水省の公表値で、戸数は丸められています。<br><a href="https://www.maff.go.jp/j/council/seisaku/kikaku/bukai/24/pdf/data-1.pdf#page=34">出典：農林水産省 図3-16</a> ／ <a href="https://www.maff.go.jp/j/nousei_kaikaku/n_kaigou/02/pdf/data1.pdf#page=9">販売農家の定義</a></figcaption>
+      </div></figure>
+    </div>
+    <div class="col-lg-6">
+      <figure class="income-panel h-100 mb-0"><div>
+        <p class="income-kicker">2024年 ／ 農業経営体 ／ 平均</p>
+        <h3 class="h4">１経営体当たりの農業所得</h3>
+        <p class="text-muted">対象区分ごとの平均額（万円）</p>
+        <p class="mb-1">全農業経営体 <span class="float-end fw-bold">168.6万円</span></p>
+        <div class="progress mb-4" aria-hidden="true"><div class="progress-bar bg-primary" style="width:33.72%"></div></div>
+        <p class="mb-1">個人経営体のうち主業経営体 <span class="float-end fw-bold">494.2万円</span></p>
+        <div class="progress mb-3" aria-hidden="true"><div class="progress-bar bg-success" style="width:98.84%"></div></div>
+        <div class="d-flex justify-content-between small text-muted mb-4"><span>0万円</span><span>500万円</span></div>
+        <div class="alert alert-light border">主業経営体は全農業経営体の内数です。平均額から200万円以下の割合は分かりません。</div>
+        <figcaption class="small text-muted"><a href="https://www.maff.go.jp/j/tokei/sihyo/data/12-1.html">出典：農林水産省 農業経営に関する統計（1）</a></figcaption>
+      </div></figure>
+    </div>
+  </div>
   <section class="card mb-3"><div class="card-body"><h2 class="h4">2007年の販売農家では過半数</h2><p>農林水産省の推計では、2007年の販売農家のうち、農業所得100万円未満は68.5％でした。100万円未満は200万円以下に含まれるため、200万円以下も少なくとも68.5％で、過半数です。ただし古い推計であり、現在の農家全体にそのまま当てはめることはできません。</p><p>資料の「100～200万円」は11.4％で、100万円未満と合わせると79.9％です。ただし200万円ちょうどの扱いを資料から確認できないため、79.9％を厳密な「200万円以下」の割合とはしていません。</p></div></section>
-  <section class="card mb-3"><div class="card-body"><h2 class="h4">推計の対象と出典</h2><p>対象は2007年の販売農家約181万戸です。農林水産省は「経営形態別経営統計（個別経営）」の組替集計と「農業構造動態調査」を基に所得階層の割合を推計しています。販売農家は当時、経営耕地30a以上または農産物販売金額が年間50万円以上の農家で、一戸一法人以外の法人組織・任意組織は含みません。100万円未満は約124万戸ですが、戸数は丸められています。68.5％は資料に掲載された構成比です。</p><p><a href="https://www.maff.go.jp/j/council/seisaku/kikaku/bukai/24/pdf/data-1.pdf#page=34">農林水産省「販売農家の農業所得階層別の割合」（図3-16）</a> ／ <a href="https://www.maff.go.jp/j/nousei_kaikaku/n_kaigou/02/pdf/data1.pdf#page=9">販売農家の定義</a> ／ <a href="https://www.e-stat.go.jp/stat-search/files?cycle=7&amp;layout=datalist&amp;month=0&amp;page=1&amp;tclass1=000001033169&amp;tclass2=000001033170&amp;tclass3=000001034991&amp;tclass4val=0&amp;toukei=00500201&amp;tstat=000001013460&amp;year=20070">e-Stat：平成19年経営形態別経営統計</a> ／ <a href="https://www.e-stat.go.jp/stat-search/files?cycle=7&amp;layout=datalist&amp;tclass1=000001019791&amp;tclass2=000001032284&amp;tclass3val=0&amp;toukei=00500211&amp;tstat=000001015214">e-Stat：平成19年農業構造動態調査</a></p></div></section>
+  <p class="small text-muted mb-4">2007年の推計は経営形態別経営統計の組替集計と農業構造動態調査に基づきます。<a href="https://www.e-stat.go.jp/stat-search/files?cycle=7&amp;layout=datalist&amp;month=0&amp;page=1&amp;tclass1=000001033169&amp;tclass2=000001033170&amp;tclass3=000001034991&amp;tclass4val=0&amp;toukei=00500201&amp;tstat=000001013460&amp;year=20070">e-Stat：経営形態別経営統計</a> ／ <a href="https://www.e-stat.go.jp/stat-search/files?cycle=7&amp;layout=datalist&amp;tclass1=000001019791&amp;tclass2=000001032284&amp;tclass3val=0&amp;toukei=00500211&amp;tstat=000001015214">e-Stat：農業構造動態調査</a></p>
   <section class="card mb-3"><div class="card-body"><h2 class="h4">2024年の農業所得：平均値</h2><p>農林水産省の農業経営統計調査では、2024年の農業所得は１経営体当たり、全農業経営体の平均が168.6万円、個人経営体のうち主業経営体の平均が494.2万円です。主業経営体は、農業所得が主で、年間60日以上自営農業に従事する65歳未満の世帯員がいる個人経営体です。</p><p>これらは区分ごとの平均であり、200万円以下の経営体の割合は分かりません。2007年の販売農家の分布とも対象が異なり、直接比較できません。</p><p><a href="https://www.maff.go.jp/j/tokei/sihyo/data/12-1.html">農林水産省「農業経営に関する統計（1）」</a> ／ <a href="https://www.e-stat.go.jp/stat-search/file-download?fileKind=2&amp;statInfId=000040429833">e-Stat：令和6年農業経営統計調査</a> ／ <a href="https://www.maff.go.jp/j/tokei/kouhyou/noukei/einou/gaiyou/index.html">調査の対象と用語</a></p></div></section>
   <section class="card mb-3"><div class="card-body"><h2 class="h4">参考となる資料と限界</h2><p>農林水産省の資料では、水田作の作付延べ面積が10ha未満の区分は、2020年農林業センサスの水稲作付経営体数の97%を占め、区分別の年間農業所得は令和元年から４年まで200万円を下回っています。これは規模区分ごとの平均と経営体割合を組み合わせたものです。個々の経営体の所得分布を示さず、農家全体の200万円以下の割合は算出できません。所得と経営体数は同じ年の数値でもありません。</p><p><a href="https://www.maff.go.jp/j/shokusan/kikaku/kakaku_keisei/attach/pdf/imdex-85.pdf#page=8">農林水産省「面積規模別の農業所得及び経営体割合」</a> ／ <a href="https://www.maff.go.jp/j/tokei/kouhyou/noukei/einou/">農業経営統計調査（営農類型別経営統計）</a></p></div></section>
   <section class="card mb-3"><div class="card-body"><h2 class="h4">数字を比べるときの単位</h2><p>年収は通常、費用を引く前の収入を指します。農業所得は農業収入から農業経営費を差し引いた値であり、給与などを含む世帯全体の所得とは異なります。個人、世帯、農業経営体も集計単位が異なるため、対象を揃えずに比較できません。</p></div></section>
   <section class="card mb-3"><div class="card-body"><h2 class="h4">JAバンクの利用者について</h2><p>JAバンクはJA・信連・農林中金からなるグループで、農家以外も利用できます。確認した公式資料では個人利用者の人数とその定義を特定できませんでした。個人貯金残高や口座数を利用者数や農家数と同一視できず、農業所得との因果関係も導けません。</p><p><a href="https://www.jabank.org/faq/service/">JAバンク：よくあるご質問</a> ／ <a href="https://www.jabank.org/about/jyokyo/">JAバンク：貯貸金動向等</a> ／ <a href="{% url 'soil:ja_financial_structure' %}">関連レポート：JA収支構造分析</a></p></div></section>
-</div>
+</main>
 {% endblock %}
