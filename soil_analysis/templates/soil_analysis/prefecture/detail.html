@@ -88,7 +88,7 @@
                             <p class="small text-muted">この県には作付台帳の作物が登録されていません。</p>
                         {% endif %}
                         <p class="small">対象作物: {{ area.crop_names|join:"、"|default:"登録なし" }}</p>
-                        <form method="get" action="#regional-analysis" class="row g-3 align-items-end">
+                        <form id="rain-simulation-form" method="get" action="#regional-analysis" class="row g-3 align-items-end">
                             <div class="col-12 col-sm-5 col-lg-4">
                             <label for="rain-prefecture" class="form-label">雨を仮定する売り込み先</label>
                             <select class="form-select" id="rain-prefecture" name="rain_prefecture" required>
@@ -101,7 +101,11 @@
                             <input class="form-control" id="normal-price" name="normal_price" type="number" min="1" max="10000000" value="{{ simulation_price|default:'' }}" required>
                             </div>
                             <div class="col-12 col-sm-auto">
-                            <button class="btn btn-primary" type="submit">試算する</button>
+                            <button class="btn btn-primary" id="rain-simulation-submit" type="submit">
+                                <span id="rain-simulation-spinner" class="spinner-border spinner-border-sm me-1 d-none" aria-hidden="true"></span>
+                                <span id="rain-simulation-label">試算する</span>
+                            </button>
+                            <span id="rain-simulation-status" class="visually-hidden" role="status" aria-live="polite"></span>
                             </div>
                         </form>
                         {% if simulation_error %}<p class="alert alert-danger mt-3" role="alert">{{ simulation_error }}</p>{% endif %}
@@ -286,6 +290,27 @@
 {% block extra_js %}
     <script>
         document.addEventListener("DOMContentLoaded", () => {
+            const form = document.getElementById("rain-simulation-form");
+            const submitButton = document.getElementById("rain-simulation-submit");
+            const spinner = document.getElementById("rain-simulation-spinner");
+            const label = document.getElementById("rain-simulation-label");
+            const status = document.getElementById("rain-simulation-status");
+            const resetSimulationButton = () => {
+                submitButton.disabled = false;
+                submitButton.removeAttribute("aria-busy");
+                spinner.classList.add("d-none");
+                label.textContent = "試算する";
+                status.textContent = "";
+            };
+            form.addEventListener("submit", () => {
+                submitButton.disabled = true;
+                submitButton.setAttribute("aria-busy", "true");
+                spinner.classList.remove("d-none");
+                label.textContent = "試算中…";
+                status.textContent = "試算中です。";
+            });
+            window.addEventListener("pageshow", resetSimulationButton);
+
             const tab = document.querySelector(`#prefecture-analysis-tabs a[href="${window.location.hash}"]`);
             if (tab) bootstrap.Tab.getOrCreateInstance(tab).show();
             document.querySelectorAll("#prefecture-analysis-tabs a[data-bs-toggle='tab']").forEach((item) => {
