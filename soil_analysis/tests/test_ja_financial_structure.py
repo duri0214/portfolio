@@ -384,7 +384,7 @@ class JaFinancialStructureReportViewTests(SimpleTestCase):
         シナリオ:
         - 入力: 地域ダッシュボードを空データで代替した土壌分析ホーム画面。
         - 処理: 既存レポートと同じホームのボタン群を表示する。
-        - 期待値: JA収支構造分析ボタンが新しいレポートURLへつながること。
+        - 期待値: 調査・分析レポート一覧への導線が表示されること。
         """
         build_dashboard.return_value = SimpleNamespace(
             areas=(),
@@ -399,5 +399,5 @@ class JaFinancialStructureReportViewTests(SimpleTestCase):
         response = self.client.get(reverse("soil:home"))
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "JA収支構造分析")
-        self.assertContains(response, reverse("soil:ja_financial_structure"))
+        self.assertContains(response, "調査・分析レポート")
+        self.assertContains(response, reverse("soil:reports"))

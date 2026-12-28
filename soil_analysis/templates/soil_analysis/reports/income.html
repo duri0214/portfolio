@@ -1,0 +1,421 @@
+{% extends "soil_analysis/base.html" %}
+{% load static %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'soil_analysis/css/reports/income.css' %}">{% endblock %}
+{% block content %}
+<main class="container my-4 income-report">
+  <nav aria-label="breadcrumb" class="mb-4 border-bottom pb-2">
+    <ol class="breadcrumb mb-0 small">
+      <li class="breadcrumb-item"><a href="{% url 'soil:home' %}">土壌分析CRM</a></li>
+      <li class="breadcrumb-item"><a href="{% url 'soil:reports' %}">調査・分析レポート</a></li>
+      <li class="breadcrumb-item active" aria-current="page">農業所得の分布</li>
+    </ol>
+  </nav>
+
+  <header class="income-hero">
+    <p class="income-eyebrow"><i class="fas fa-chart-bar me-2"></i>農業所得 / 統計レポート</p>
+    <h1 class="display-6">平均だけでは見えない<br>農業所得の実像</h1>
+    <p class="income-lead">農業所得は年によって大きく動き、2019年に調査体系も変わりました。平均の年次推移と、2007〜2018年に公表された所得階層分布を、出典を分けて確認します。</p>
+    <div class="income-meta">
+      <span>平均農業所得：2007〜2024年（年次）</span>
+      <span>所得階層分布：2007〜2018年（年次）</span>
+      <span>出典：農林水産省・e-Stat</span>
+    </div>
+  </header>
+
+  <section class="income-overview" aria-labelledby="income-overview-title">
+    <div class="income-section-heading income-overview-heading">
+      <p class="income-kicker">AVERAGE &amp; DISTRIBUTION / 2007 → 2024</p>
+      <h2 id="income-overview-title">平均農業所得の推移と所得階層の分布</h2>
+      <p>平均農業所得は2007〜2024年、所得階層分布は2007〜2018年の年次データです。平均値は2019年に調査体系が変わったため、グラフ上に境界を示します。</p>
+    </div>
+    <div class="income-overview-grid">
+      <section class="income-comparison" aria-labelledby="income-comparison-title">
+        <div class="income-section-heading">
+          <p class="income-kicker">農林水産省・e-Stat / 全国</p>
+          <h3 id="income-comparison-title">1経営体当たり平均農業所得の年次推移</h3>
+          <p>主業経営体の平均を、準主業・副業的な経営体も含む全体平均と比べます。2024年は主業494.2万円、全体169.4万円。全体平均は主業以外の経営体も含むため、主業平均を下回っています。</p>
+        </div>
+        <figure class="income-panel income-comparison-panel mb-0">
+          <div class="income-chart-heading">
+            <div><p class="income-kicker">全国・1経営体当たり</p><h3>主業経営体と全体平均</h3></div>
+            <span class="income-chart-unit">万円 / 経営体</span>
+          </div>
+          <div class="income-average-legend" aria-label="グラフの凡例">
+            <span><i class="income-average-swatch income-average-swatch-overall"></i>全体平均</span>
+            <span><i class="income-average-swatch income-average-swatch-main"></i>主業経営体平均</span>
+          </div>
+          <div class="income-average-chart-scroll" role="region" aria-label="2007年から2024年までの全体平均と主業経営体平均の折れ線グラフ。縦軸は0から800万円までの共通目盛りです。2019年に調査体系が見直されています。横幅が足りない場合は横にスクロールできます。" tabindex="0">
+            <svg class="income-average-chart" viewBox="0 0 800 300" role="img" aria-labelledby="income-average-svg-title income-average-svg-desc">
+              <title id="income-average-svg-title">全体平均と主業経営体の平均農業所得の年次推移</title>
+              <desc id="income-average-svg-desc">全体平均は2007年119.5万円、2018年174.1万円、2019年113.6万円、2024年169.4万円。主業経営体は2007年425万円、2018年661.6万円、2019年418.5万円、2024年494.2万円です。縦軸は共通の0から800万円。2019年に調査体系が見直されたため、年の境界を点線で示しています。</desc>
+              <rect class="income-average-break-band" x="530" y="42" width="14" height="208" aria-hidden="true"></rect>
+              <line class="income-average-gridline" x1="52" y1="48" x2="768" y2="48"></line>
+              <line class="income-average-gridline" x1="52" y1="98.5" x2="768" y2="98.5"></line>
+              <line class="income-average-gridline" x1="52" y1="149" x2="768" y2="149"></line>
+              <line class="income-average-gridline" x1="52" y1="199.5" x2="768" y2="199.5"></line>
+              <line class="income-average-gridline" x1="52" y1="250" x2="768" y2="250"></line>
+              <text class="income-average-axis-label" x="42" y="52" text-anchor="end">800</text>
+              <text class="income-average-axis-label" x="42" y="102.5" text-anchor="end">600</text>
+              <text class="income-average-axis-label" x="42" y="153" text-anchor="end">400</text>
+              <text class="income-average-axis-label" x="42" y="203.5" text-anchor="end">200</text>
+              <text class="income-average-axis-label" x="42" y="254" text-anchor="end">0</text>
+              <text class="income-average-break-label" x="537" y="24" text-anchor="middle">2019 調査体系見直し</text>
+              <line class="income-average-break-line" x1="537" y1="42" x2="537" y2="250"></line>
+              <path class="income-average-line income-average-line-overall" d="M 52 219.8 L 94.1 222.7 L 136.2 223.7 L 178.4 219.1 L 220.5 219.8 L 262.6 216 L 304.7 216.6 L 346.8 220.1 L 388.9 211.4 L 431.1 203.3 L 473.2 201.8 L 515.3 206"></path>
+              <path class="income-average-line income-average-line-overall" d="M 557.4 221.3 L 599.5 220.3 L 641.6 220.9 L 683.8 224 L 725.9 221 L 768 207.2"></path>
+              <path class="income-average-line income-average-line-main-old" d="M 52 142.7 L 94.1 143.9 L 136.2 139.4 L 178.4 130.1 L 220.5 132.6 L 262.6 123.2 L 304.7 122.5 L 346.8 124 L 388.9 109 L 431.1 86.1 L 473.2 81.4 L 515.3 82.9"></path>
+              <path class="income-average-line income-average-line-main-new" d="M 557.4 144.3 L 599.5 145.1 L 641.6 140.5 L 683.8 158.4 L 725.9 147.9 L 768 125.2"></path>
+              <g class="income-average-points income-average-points-overall" aria-hidden="true">
+                <circle cx="52" cy="219.8" r="3.3"></circle><circle cx="94.1" cy="222.7" r="3.3"></circle><circle cx="136.2" cy="223.7" r="3.3"></circle><circle cx="178.4" cy="219.1" r="3.3"></circle><circle cx="220.5" cy="219.8" r="3.3"></circle><circle cx="262.6" cy="216" r="3.3"></circle><circle cx="304.7" cy="216.6" r="3.3"></circle><circle cx="346.8" cy="220.1" r="3.3"></circle><circle cx="388.9" cy="211.4" r="3.3"></circle><circle cx="431.1" cy="203.3" r="3.3"></circle><circle cx="473.2" cy="201.8" r="3.3"></circle><circle cx="515.3" cy="206" r="3.3"></circle><circle cx="557.4" cy="221.3" r="3.3"></circle><circle cx="599.5" cy="220.3" r="3.3"></circle><circle cx="641.6" cy="220.9" r="3.3"></circle><circle cx="683.8" cy="224" r="3.3"></circle><circle cx="725.9" cy="221" r="3.3"></circle><circle cx="768" cy="207.2" r="3.3"></circle>
+              </g>
+              <g class="income-average-points income-average-points-main-old" aria-hidden="true">
+                <circle cx="52" cy="142.7" r="3.8"></circle><circle cx="94.1" cy="143.9" r="3.8"></circle><circle cx="136.2" cy="139.4" r="3.8"></circle><circle cx="178.4" cy="130.1" r="3.8"></circle><circle cx="220.5" cy="132.6" r="3.8"></circle><circle cx="262.6" cy="123.2" r="3.8"></circle><circle cx="304.7" cy="122.5" r="3.8"></circle><circle cx="346.8" cy="124" r="3.8"></circle><circle cx="388.9" cy="109" r="3.8"></circle><circle cx="431.1" cy="86.1" r="3.8"></circle><circle cx="473.2" cy="81.4" r="3.8"></circle><circle cx="515.3" cy="82.9" r="3.8"></circle>
+              </g>
+              <g class="income-average-points income-average-points-main-new" aria-hidden="true">
+                <circle cx="557.4" cy="144.3" r="3.8"></circle><circle cx="599.5" cy="145.1" r="3.8"></circle><circle cx="641.6" cy="140.5" r="3.8"></circle><circle cx="683.8" cy="158.4" r="3.8"></circle><circle cx="725.9" cy="147.9" r="3.8"></circle><circle cx="768" cy="125.2" r="3.8"></circle>
+              </g>
+              <text class="income-average-year-label" x="52" y="276" text-anchor="middle">2007</text>
+              <text class="income-average-year-label" x="178.4" y="276" text-anchor="middle">2010</text>
+              <text class="income-average-year-label" x="304.7" y="276" text-anchor="middle">2013</text>
+              <text class="income-average-year-label" x="431.1" y="276" text-anchor="middle">2016</text>
+              <text class="income-average-year-label" x="515.3" y="276" text-anchor="end">2018</text>
+              <text class="income-average-year-label" x="557.4" y="276" text-anchor="start">2019</text>
+              <text class="income-average-year-label" x="641.6" y="276" text-anchor="middle">2021</text>
+              <text class="income-average-year-label" x="768" y="276" text-anchor="middle">2024</text>
+            </svg>
+          </div>
+          <details class="income-average-data">
+            <summary>年別の数値と集計区分を見る</summary>
+            <div class="income-average-table-scroll">
+              <table class="income-average-table" aria-label="年別・1経営体当たりの全体平均と主業経営体平均農業所得">
+                <thead><tr><th scope="col">年</th><th scope="col">全体平均</th><th scope="col">主業平均</th><th scope="col">集計区分</th></tr></thead>
+                <tbody>
+                  <tr><th scope="row">2007</th><td>119.5万円</td><td>425万円</td><td>個別経営</td></tr>
+                  <tr><th scope="row">2008</th><td>108.2万円</td><td>420万円</td><td>個別経営</td></tr>
+                  <tr><th scope="row">2009</th><td>104.2万円</td><td>438万円</td><td>個別経営</td></tr>
+                  <tr><th scope="row">2010</th><td>122.3万円</td><td>475万円</td><td>個別経営</td></tr>
+                  <tr><th scope="row">2011</th><td>119.6万円</td><td>465万円</td><td>個別経営</td></tr>
+                  <tr><th scope="row">2012</th><td>134.7万円</td><td>502万円</td><td>個別経営</td></tr>
+                  <tr><th scope="row">2013</th><td>132.1万円</td><td>505万円</td><td>個別経営</td></tr>
+                  <tr><th scope="row">2014</th><td>118.6万円</td><td>499万円</td><td>個別経営</td></tr>
+                  <tr><th scope="row">2015</th><td>152.7万円</td><td>558.3万円</td><td>個別経営</td></tr>
+                  <tr><th scope="row">2016</th><td>185.1万円</td><td>649.2万円</td><td>個別経営</td></tr>
+                  <tr><th scope="row">2017</th><td>190.7万円</td><td>667.7万円</td><td>個別経営</td></tr>
+                  <tr><th scope="row">2018</th><td>174.1万円</td><td>661.6万円</td><td>個別経営</td></tr>
+                  <tr><th scope="row">2019</th><td>113.6万円</td><td>418.5万円</td><td>個人経営体</td></tr>
+                  <tr><th scope="row">2020</th><td>117.5万円</td><td>415.6万円</td><td>個人経営体</td></tr>
+                  <tr><th scope="row">2021</th><td>115.2万円</td><td>433.5万円</td><td>個人経営体</td></tr>
+                  <tr><th scope="row">2022</th><td>103.1万円</td><td>362.9万円</td><td>個人経営体</td></tr>
+                  <tr><th scope="row">2023</th><td>114.7万円</td><td>404.2万円</td><td>個人経営体</td></tr>
+                  <tr><th scope="row">2024</th><td>169.4万円</td><td>494.2万円</td><td>個人経営体</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </details>
+          <figcaption>縦軸は共通の0〜800万円です。グレーの破線は主業・準主業・副業的経営体を含む全体平均、緑の実線は主業経営体平均です。縦の点線は2019年の調査体系見直しを示します。2007〜2014年の主業値は公表資料の1万円単位です。<br>全体平均：<a href="https://www.e-stat.go.jp/stat-search/file-download?fileKind=0&amp;statInfId=000031978010" target="_blank" rel="noopener noreferrer">e-Stat・個別経営（平成16〜30年）<i class="fas fa-download ms-1" aria-hidden="true"></i></a> ／ <a href="https://www.e-stat.go.jp/stat-search/file-download?fileKind=0&amp;statInfId=000040430053" target="_blank" rel="noopener noreferrer">e-Stat・個人経営体（令和元〜6年）<i class="fas fa-download ms-1" aria-hidden="true"></i></a> ／ <a href="https://www.e-stat.go.jp/stat-search/file-download?fileKind=2&amp;statInfId=000032109586#page=40" target="_blank" rel="noopener noreferrer">e-Stat・調査体系見直し<i class="fas fa-download ms-1" aria-hidden="true"></i></a><br>主業平均：<a href="https://www.maff.go.jp/j/wpaper/w_maff/h27/pdf/27_sankou.pdf#page=121" target="_blank" rel="noopener noreferrer">農水省・所得推移（2007〜2014年） <i class="fas fa-external-link-alt ms-1" aria-hidden="true"></i></a> ／ <a href="https://www.e-stat.go.jp/dbview?sid=0003208667" target="_blank" rel="noopener noreferrer">e-Stat・2015年 <i class="fas fa-external-link-alt ms-1" aria-hidden="true"></i></a> ／ <a href="https://www.e-stat.go.jp/dbview?sid=0003274712" target="_blank" rel="noopener noreferrer">e-Stat・2016年 <i class="fas fa-external-link-alt ms-1" aria-hidden="true"></i></a> ／ <a href="https://www.e-stat.go.jp/dbview?sid=0001699958" target="_blank" rel="noopener noreferrer">e-Stat・2017年 <i class="fas fa-external-link-alt ms-1" aria-hidden="true"></i></a> ／ <a href="https://www.e-stat.go.jp/dbview?sid=0003415921" target="_blank" rel="noopener noreferrer">e-Stat・2018年 <i class="fas fa-external-link-alt ms-1" aria-hidden="true"></i></a> ／ <a href="https://www.e-stat.go.jp/stat-search/files?data=1&amp;layout=dataset&amp;metadata=1&amp;stat_infid=000040430054&amp;toukei=00500201&amp;toukei_kind=6" target="_blank" rel="noopener noreferrer">e-Stat・個人経営体のうち主業経営体（2019〜2024年） <i class="fas fa-external-link-alt ms-1" aria-hidden="true"></i></a></figcaption>
+        </figure>
+      </section>
+      <section class="income-distribution" aria-labelledby="income-distribution-title">
+        <div class="income-section-heading">
+          <p class="income-kicker">e-Stat / 推定経営体数分布</p>
+          <h3 id="income-distribution-title">農業所得階層別構成比の年次推移</h3>
+          <p>2007〜2018年は農業所得200万円未満が各年7割以上でした。e-Statで確認できる農業所得額別の構成表は2018年までです。2019年以降も平均農業所得や主副業別の経営体数は公表されていますが、主副業は所得額階層とは別の区分です。</p>
+          <p class="income-distribution-source-note">2019年の公表表一覧：<a href="https://www.e-stat.go.jp/stat-search/files?layout=datalist&amp;lid=000001278206&amp;page=1" target="_blank" rel="noopener noreferrer">e-Stat・令和元年営農類型別経営統計 <i class="fas fa-external-link-alt ms-1" aria-hidden="true"></i></a></p>
+        </div>
+        <figure class="income-panel mb-0">
+          <div class="income-chart-heading">
+            <div><p class="income-kicker">e-Stat / 2007〜2018年・年次</p><h3>所得階層別の割合</h3></div>
+            <span class="income-chart-unit">割合（％）</span>
+          </div>
+          <div class="income-distribution-legend" aria-label="所得階層の凡例">
+            <span><i class="income-distribution-swatch income-distribution-low"></i>100万円未満（マイナス含む）</span>
+            <span><i class="income-distribution-swatch income-distribution-middle"></i>100〜200万円未満</span>
+            <span><i class="income-distribution-swatch income-distribution-high"></i>200万円以上</span>
+          </div>
+          <div class="income-distribution-chart-scroll" role="region" aria-label="所得階層別の年次推移グラフ。画面幅が狭い場合は横にスクロールできます" tabindex="0">
+            <div class="income-distribution-chart">
+              <div class="income-distribution-y-axis" aria-hidden="true"><span>100%</span><span>50%</span><span>0%</span></div>
+              <div class="income-distribution-series">
+                <div class="income-distribution-bars">
+                  <div class="income-distribution-column" role="img" aria-label="2007年。100万円未満68.5%、100〜200万円未満11.4%、200万円以上20.1%"><div class="income-distribution-stack"><span class="income-distribution-segment income-distribution-low" style="height:68.5%"></span><span class="income-distribution-segment income-distribution-middle" style="height:11.4%"></span><span class="income-distribution-segment income-distribution-high" style="height:20.1%"></span></div></div>
+                  <div class="income-distribution-column" role="img" aria-label="2008年。100万円未満72.7%、100〜200万円未満10.3%、200万円以上17.0%"><div class="income-distribution-stack"><span class="income-distribution-segment income-distribution-low" style="height:72.7%"></span><span class="income-distribution-segment income-distribution-middle" style="height:10.3%"></span><span class="income-distribution-segment income-distribution-high" style="height:17.0%"></span></div></div>
+                  <div class="income-distribution-column" role="img" aria-label="2009年。100万円未満73.3%、100〜200万円未満10.0%、200万円以上16.7%"><div class="income-distribution-stack"><span class="income-distribution-segment income-distribution-low" style="height:73.3%"></span><span class="income-distribution-segment income-distribution-middle" style="height:10.0%"></span><span class="income-distribution-segment income-distribution-high" style="height:16.7%"></span></div></div>
+                  <div class="income-distribution-column" role="img" aria-label="2010年。100万円未満70.3%、100〜200万円未満10.3%、200万円以上19.4%"><div class="income-distribution-stack"><span class="income-distribution-segment income-distribution-low" style="height:70.3%"></span><span class="income-distribution-segment income-distribution-middle" style="height:10.3%"></span><span class="income-distribution-segment income-distribution-high" style="height:19.4%"></span></div></div>
+                  <div class="income-distribution-column" role="img" aria-label="2011年。100万円未満70.2%、100〜200万円未満11.1%、200万円以上18.7%"><div class="income-distribution-stack"><span class="income-distribution-segment income-distribution-low" style="height:70.2%"></span><span class="income-distribution-segment income-distribution-middle" style="height:11.1%"></span><span class="income-distribution-segment income-distribution-high" style="height:18.7%"></span></div></div>
+                  <div class="income-distribution-column" role="img" aria-label="2012年。100万円未満66.9%、100〜200万円未満12.1%、200万円以上21.0%"><div class="income-distribution-stack"><span class="income-distribution-segment income-distribution-low" style="height:66.9%"></span><span class="income-distribution-segment income-distribution-middle" style="height:12.1%"></span><span class="income-distribution-segment income-distribution-high" style="height:21%"></span></div></div>
+                  <div class="income-distribution-column" role="img" aria-label="2013年。100万円未満67.7%、100〜200万円未満12.1%、200万円以上20.2%"><div class="income-distribution-stack"><span class="income-distribution-segment income-distribution-low" style="height:67.7%"></span><span class="income-distribution-segment income-distribution-middle" style="height:12.1%"></span><span class="income-distribution-segment income-distribution-high" style="height:20.2%"></span></div></div>
+                  <div class="income-distribution-column" role="img" aria-label="2014年。100万円未満72.4%、100〜200万円未満8.9%、200万円以上18.7%"><div class="income-distribution-stack"><span class="income-distribution-segment income-distribution-low" style="height:72.4%"></span><span class="income-distribution-segment income-distribution-middle" style="height:8.9%"></span><span class="income-distribution-segment income-distribution-high" style="height:18.7%"></span></div></div>
+                  <div class="income-distribution-column" role="img" aria-label="2015年。100万円未満68.2%、100〜200万円未満10.0%、200万円以上21.8%"><div class="income-distribution-stack"><span class="income-distribution-segment income-distribution-low" style="height:68.2%"></span><span class="income-distribution-segment income-distribution-middle" style="height:10.0%"></span><span class="income-distribution-segment income-distribution-high" style="height:21.8%"></span></div></div>
+                  <div class="income-distribution-column" role="img" aria-label="2016年。100万円未満64.0%、100〜200万円未満10.6%、200万円以上25.4%"><div class="income-distribution-stack"><span class="income-distribution-segment income-distribution-low" style="height:64.0%"></span><span class="income-distribution-segment income-distribution-middle" style="height:10.6%"></span><span class="income-distribution-segment income-distribution-high" style="height:25.4%"></span></div></div>
+                  <div class="income-distribution-column" role="img" aria-label="2017年。100万円未満62.9%、100〜200万円未満12.1%、200万円以上25.0%"><div class="income-distribution-stack"><span class="income-distribution-segment income-distribution-low" style="height:62.9%"></span><span class="income-distribution-segment income-distribution-middle" style="height:12.1%"></span><span class="income-distribution-segment income-distribution-high" style="height:25.0%"></span></div></div>
+                  <div class="income-distribution-column" role="img" aria-label="2018年。100万円未満64.1%、100〜200万円未満11.5%、200万円以上24.4%"><div class="income-distribution-stack"><span class="income-distribution-segment income-distribution-low" style="height:64.1%"></span><span class="income-distribution-segment income-distribution-middle" style="height:11.5%"></span><span class="income-distribution-segment income-distribution-high" style="height:24.4%"></span></div></div>
+                </div>
+                <div class="income-distribution-years" aria-hidden="true"><span>2007</span><span>2008</span><span>2009</span><span>2010</span><span>2011</span><span>2012</span><span>2013</span><span>2014</span><span>2015</span><span>2016</span><span>2017</span><span>2018</span></div>
+              </div>
+            </div>
+          </div>
+          <details class="income-distribution-data">
+            <summary>年次の割合とe-Stat出典を確認</summary>
+            <div class="income-distribution-table-scroll">
+              <table class="income-distribution-table" aria-label="年別・所得階層別の構成比と出典">
+                <thead>
+                  <tr><th scope="col">年</th><th scope="col">100万円未満</th><th scope="col">100〜200万円未満</th><th scope="col">200万円以上</th><th scope="col">出典</th></tr>
+                </thead>
+                <tbody>
+                  <tr><th scope="row">2007</th><td>68.5%</td><td>11.4%</td><td>20.1%</td><td><a href="https://www.e-stat.go.jp/dbview?sid=0003313421" target="_blank" rel="noopener noreferrer">e-Stat <i class="fas fa-external-link-alt ms-1" aria-hidden="true"></i></a></td></tr>
+                  <tr><th scope="row">2008</th><td>72.7%</td><td>10.3%</td><td>17.0%</td><td><a href="https://www.e-stat.go.jp/dbview?sid=0003313421" target="_blank" rel="noopener noreferrer">e-Stat <i class="fas fa-external-link-alt ms-1" aria-hidden="true"></i></a></td></tr>
+                  <tr><th scope="row">2009</th><td>73.3%</td><td>10.0%</td><td>16.7%</td><td><a href="https://www.e-stat.go.jp/dbview?sid=0003057180" target="_blank" rel="noopener noreferrer">e-Stat <i class="fas fa-external-link-alt ms-1" aria-hidden="true"></i></a></td></tr>
+                  <tr><th scope="row">2010</th><td>70.3%</td><td>10.3%</td><td>19.4%</td><td><a href="https://www.e-stat.go.jp/dbview?sid=0003067857" target="_blank" rel="noopener noreferrer">e-Stat <i class="fas fa-external-link-alt ms-1" aria-hidden="true"></i></a></td></tr>
+                  <tr><th scope="row">2011</th><td>70.2%</td><td>11.1%</td><td>18.7%</td><td><a href="https://www.e-stat.go.jp/dbview?sid=0003090895" target="_blank" rel="noopener noreferrer">e-Stat <i class="fas fa-external-link-alt ms-1" aria-hidden="true"></i></a></td></tr>
+                  <tr><th scope="row">2012</th><td>66.9%</td><td>12.1%</td><td>21.0%</td><td><a href="https://www.e-stat.go.jp/dbview?sid=0003097415" target="_blank" rel="noopener noreferrer">e-Stat <i class="fas fa-external-link-alt ms-1" aria-hidden="true"></i></a></td></tr>
+                  <tr><th scope="row">2013</th><td>67.7%</td><td>12.1%</td><td>20.2%</td><td><a href="https://www.e-stat.go.jp/dbview?sid=0003108507" target="_blank" rel="noopener noreferrer">e-Stat <i class="fas fa-external-link-alt ms-1" aria-hidden="true"></i></a></td></tr>
+                  <tr><th scope="row">2014</th><td>72.4%</td><td>8.9%</td><td>18.7%</td><td><a href="https://www.e-stat.go.jp/dbview?sid=0003148391" target="_blank" rel="noopener noreferrer">e-Stat <i class="fas fa-external-link-alt ms-1" aria-hidden="true"></i></a></td></tr>
+                  <tr><th scope="row">2015</th><td>68.2%</td><td>10.0%</td><td>21.8%</td><td><a href="https://www.e-stat.go.jp/dbview?sid=0003208815" target="_blank" rel="noopener noreferrer">e-Stat <i class="fas fa-external-link-alt ms-1" aria-hidden="true"></i></a></td></tr>
+                  <tr><th scope="row">2016</th><td>64.0%</td><td>10.6%</td><td>25.4%</td><td><a href="https://www.e-stat.go.jp/dbview?sid=0003274899" target="_blank" rel="noopener noreferrer">e-Stat <i class="fas fa-external-link-alt ms-1" aria-hidden="true"></i></a></td></tr>
+                  <tr><th scope="row">2017</th><td>62.9%</td><td>12.1%</td><td>25.0%</td><td><a href="https://www.e-stat.go.jp/dbview?sid=0001700091" target="_blank" rel="noopener noreferrer">e-Stat <i class="fas fa-external-link-alt ms-1" aria-hidden="true"></i></a></td></tr>
+                  <tr><th scope="row">2018</th><td>64.1%</td><td>11.5%</td><td>24.4%</td><td><a href="https://www.e-stat.go.jp/dbview?sid=0003416017" target="_blank" rel="noopener noreferrer">e-Stat <i class="fas fa-external-link-alt ms-1" aria-hidden="true"></i></a></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </details>
+          <figcaption>各年の「万分比」を割合に換算して、100万円未満（農業所得マイナスを含む）・100〜200万円未満・200万円以上に合算しています。各年の区分合計を100%にした積み上げグラフです。出典確認日：2026年12月28日。画面幅が狭い場合は、グラフを横にスクロールできます。</figcaption>
+        </figure>
+      </section>
+    </div>
+    <aside class="income-composition-insight" aria-labelledby="income-composition-insight-title">
+      <div class="income-composition-copy">
+        <p class="income-kicker">2024年 / 平均農業所得と経営体の内訳</p>
+        <h3 id="income-composition-insight-title">個人経営体では主業が約2割</h3>
+        <p>個人経営体全体の平均農業所得は169.4万円。主業経営体では494.2万円です。全体平均が低くなる背景には、準主業・副業的経営体が約8割を占める構成があります。</p>
+        <small>主業は農業所得が主で、65歳未満で自営農業に60日以上従事する人がいる経営体。準主業は農外所得が主、副業的は該当する65歳未満の従事者がいない経営体です。平均所得は営農類型別経営統計の値です。経営体数は農業構造動態調査の推定値です。主副業の構成比は所得階層の割合とは別の指標です。</small>
+      </div>
+      <div class="income-composition-visual">
+        <div class="income-average-comparison" role="img" aria-label="2024年の平均農業所得。共通目盛り0〜800万円。個人経営体全体169.4万円、主業経営体494.2万円。">
+          <p class="income-population-title">平均農業所得（1経営体当たり）</p>
+          <div class="income-average-bar-row">
+            <span class="income-average-bar-label">個人経営体全体</span>
+            <span class="income-average-track"><span class="income-average-fill" style="width:21.2%"></span></span>
+            <strong>169.4万円</strong>
+          </div>
+          <div class="income-average-bar-row">
+            <span class="income-average-bar-label">主業経営体</span>
+            <span class="income-average-track"><span class="income-average-fill income-average-fill-main" style="width:61.8%"></span></span>
+            <strong>494.2万円</strong>
+          </div>
+          <div class="income-average-scale" aria-hidden="true">
+            <span></span><span class="income-average-scale-labels"><span>0</span><span>400</span><span>800万円</span></span><span></span>
+          </div>
+        </div>
+        <div class="income-population">
+          <p class="income-population-title">個人経営体の内訳（2024年）</p>
+          <div class="income-population-bar" role="img" aria-label="主業21.0%、準主業12.1%、副業的66.9%">
+            <span class="income-population-main" style="width:21%"></span>
+            <span class="income-population-prep" style="width:12.1%"></span>
+            <span class="income-population-side" style="width:66.9%"></span>
+          </div>
+          <p class="income-population-caption">準主業・副業的経営体の合計 79.0%</p>
+          <ul class="income-population-legend">
+            <li><i class="income-population-swatch income-population-main"></i><span>主業</span><strong>21.0%（17.7万）</strong></li>
+            <li><i class="income-population-swatch income-population-prep"></i><span>準主業</span><strong>12.1%（10.2万）</strong></li>
+            <li><i class="income-population-swatch income-population-side"></i><span>副業的</span><strong>66.9%（56.4万）</strong></li>
+          </ul>
+        </div>
+      </div>
+      <p class="income-composition-sources"><a href="https://www.maff.go.jp/j/tokei/sihyo/data/12-1.html" target="_blank" rel="noopener noreferrer">農水省：個人経営体の平均農業所得 <i class="fas fa-external-link-alt ms-1" aria-hidden="true"></i></a> ／ <a href="https://www.maff.go.jp/j/tokei/kouhyou/noukei/einou/pdf/einou_24.pdf#page=10" target="_blank" rel="noopener noreferrer">農水省：主業経営体の平均農業所得 <i class="fas fa-external-link-alt ms-1" aria-hidden="true"></i></a> ／ <a href="https://www.e-stat.go.jp/dbview?sid=0004038506" target="_blank" rel="noopener noreferrer">e-Stat：2024年の主副業別経営体数 <i class="fas fa-external-link-alt ms-1" aria-hidden="true"></i></a></p>
+    </aside>
+  </section>
+  <section class="income-price-context" aria-labelledby="income-price-title">
+    <div class="income-section-heading">
+      <p class="income-kicker">PRICE &amp; PURCHASING POWER</p>
+      <h2 id="income-price-title">所得は購買力と農産物価格も合わせて読む</h2>
+      <p>総合CPIは家計の購買力を調整する目安。米類CPIは店頭価格、生産者価格指数は農家が販売する農産物価格の動きを示します。</p>
+    </div>
+    <div class="income-context-grid">
+      <article class="income-context-card income-context-cpi">
+        <p class="income-context-label">2007 → 2024 / 消費者物価指数</p>
+        <h3>名目 +42% の伸びも物価調整後は約 +25%</h3>
+        <div class="income-cpi-values"><span><small>2007年</small><strong>95.5</strong></span><i aria-hidden="true">→</i><span><small>2024年</small><strong>108.5</strong></span></div>
+        <p>全体平均は119.5万円から169.4万円へ増えました。総合CPIで単純に2007年価格へ置き直すと、2024年の169.4万円は約149万円相当です。</p>
+        <small>一般消費者物価による概算です。肥料・燃料などの農業資材価格や農産物の販売価格は別に動くため、農業経営の実質利益を示す値ではありません。</small>
+        <figure class="income-rice-cpi-figure" aria-labelledby="income-rice-cpi-title">
+          <div class="income-rice-cpi-heading">
+            <div>
+              <p class="income-context-label">2024 → 2025 / 米類CPI・月次</p>
+              <h4 id="income-rice-cpi-title">米類CPIは2024年夏から上がり、秋に加速</h4>
+            </div>
+            <span>2020年＝100</span>
+          </div>
+          <div class="income-rice-cpi-scroll" role="region" aria-label="2024年から2025年の米類CPIグラフ。狭い画面では横にスクロールできます。" tabindex="0">
+            <svg class="income-rice-cpi-chart" viewBox="0 0 620 275" role="img" aria-labelledby="income-rice-cpi-svg-title income-rice-cpi-svg-desc">
+              <title id="income-rice-cpi-svg-title">米類消費者物価指数の月次推移、2024年から2025年</title>
+              <desc id="income-rice-cpi-svg-desc">全国の米類CPIは2024年1月100.3、8月122.1、10月156.3、12月165.1。2025年1月171.3、5月209.7、12月221.9です。2024年8月の前年同月比は28.3%、10月は58.9%でした。指数は2020年平均を100としています。</desc>
+            <line class="income-rice-cpi-gridline" x1="50" y1="220" x2="598" y2="220"></line>
+            <line class="income-rice-cpi-gridline" x1="50" y1="169.1" x2="598" y2="169.1"></line>
+            <line class="income-rice-cpi-gridline" x1="50" y1="118.3" x2="598" y2="118.3"></line>
+            <line class="income-rice-cpi-gridline" x1="50" y1="67.4" x2="598" y2="67.4"></line>
+            <text class="income-rice-cpi-axis" x="43" y="224" text-anchor="end">100</text>
+            <text class="income-rice-cpi-axis" x="43" y="173" text-anchor="end">140</text>
+            <text class="income-rice-cpi-axis" x="43" y="122" text-anchor="end">180</text>
+            <text class="income-rice-cpi-axis" x="43" y="71" text-anchor="end">220</text>
+            <line class="income-rice-cpi-highlight-line" x1="219.3" y1="42" x2="219.3" y2="191.9"></line>
+            <text class="income-rice-cpi-annotation" x="226" y="34">2024年8月：前年同月比 +28.3%</text>
+            <polyline class="income-rice-cpi-line" points="58,219.6 81,218.9 104.1,217.8 127.1,217.2 150.2,215 173.2,211.5 196.3,205.6 219.3,191.9 242.3,169.7 265.4,148.4 288.4,140 311.5,137.2 334.5,129.3 357.6,115 380.6,98.8 403.7,89.3 426.7,80.5 449.7,75.7 472.8,77.3 495.8,83.6 518.9,82.4 541.9,68.6 565,63.1 588,65"></polyline>
+            <circle class="income-rice-cpi-point" cx="58" cy="219.6" r="3"></circle>
+            <circle class="income-rice-cpi-point" cx="81" cy="218.9" r="3"></circle>
+            <circle class="income-rice-cpi-point" cx="104.1" cy="217.8" r="3"></circle>
+            <circle class="income-rice-cpi-point" cx="127.1" cy="217.2" r="3"></circle>
+            <circle class="income-rice-cpi-point" cx="150.2" cy="215" r="3"></circle>
+            <circle class="income-rice-cpi-point" cx="173.2" cy="211.5" r="3"></circle>
+            <circle class="income-rice-cpi-point" cx="196.3" cy="205.6" r="3"></circle>
+            <circle class="income-rice-cpi-point income-rice-cpi-point-highlight" cx="219.3" cy="191.9" r="5"></circle>
+            <circle class="income-rice-cpi-point" cx="242.3" cy="169.7" r="3"></circle>
+            <circle class="income-rice-cpi-point" cx="265.4" cy="148.4" r="3"></circle>
+            <circle class="income-rice-cpi-point" cx="288.4" cy="140" r="3"></circle>
+            <circle class="income-rice-cpi-point" cx="311.5" cy="137.2" r="3"></circle>
+            <circle class="income-rice-cpi-point" cx="334.5" cy="129.3" r="3"></circle>
+            <circle class="income-rice-cpi-point" cx="357.6" cy="115" r="3"></circle>
+            <circle class="income-rice-cpi-point" cx="380.6" cy="98.8" r="3"></circle>
+            <circle class="income-rice-cpi-point" cx="403.7" cy="89.3" r="3"></circle>
+            <circle class="income-rice-cpi-point" cx="426.7" cy="80.5" r="3"></circle>
+            <circle class="income-rice-cpi-point" cx="449.7" cy="75.7" r="3"></circle>
+            <circle class="income-rice-cpi-point" cx="472.8" cy="77.3" r="3"></circle>
+            <circle class="income-rice-cpi-point" cx="495.8" cy="83.6" r="3"></circle>
+            <circle class="income-rice-cpi-point" cx="518.9" cy="82.4" r="3"></circle>
+            <circle class="income-rice-cpi-point" cx="541.9" cy="68.6" r="3"></circle>
+            <circle class="income-rice-cpi-point" cx="565" cy="63.1" r="3"></circle>
+            <circle class="income-rice-cpi-point" cx="588" cy="65" r="3"></circle>
+            <text class="income-rice-cpi-month" x="58" y="235" text-anchor="middle">1</text>
+            <text class="income-rice-cpi-month" x="127.1" y="235" text-anchor="middle">4</text>
+            <text class="income-rice-cpi-month" x="196.3" y="235" text-anchor="middle">7</text>
+            <text class="income-rice-cpi-month" x="265.4" y="235" text-anchor="middle">10</text>
+            <text class="income-rice-cpi-month" x="334.5" y="235" text-anchor="middle">1</text>
+            <text class="income-rice-cpi-month" x="403.7" y="235" text-anchor="middle">4</text>
+            <text class="income-rice-cpi-month" x="472.8" y="235" text-anchor="middle">7</text>
+            <text class="income-rice-cpi-month" x="541.9" y="235" text-anchor="middle">10</text>
+            <text class="income-rice-cpi-month" x="588" y="235" text-anchor="middle">12</text>
+            <text class="income-rice-cpi-year" x="196.3" y="257" text-anchor="middle">2024年</text>
+            <text class="income-rice-cpi-year" x="461.3" y="257" text-anchor="middle">2025年</text>
+            </svg>
+          </div>
+          <figcaption>前年同月比は2024年8月に28.3%、10月に58.9%。10〜12月は比較可能な1971年以降で最大の上昇幅でした。</figcaption>
+          <p class="income-rice-cpi-sources"><a href="https://www.e-stat.go.jp/stat-search/file-download?fileKind=2&amp;statInfId=000040263552#page=26" target="_blank" rel="noopener noreferrer">総務省：2024年CPI年報（月次）<i class="fas fa-download ms-1" aria-hidden="true"></i></a> ／ <a href="https://www.e-stat.go.jp/stat-search/file-download?fileKind=2&amp;statInfId=000040430821#page=26" target="_blank" rel="noopener noreferrer">総務省：2025年CPI年報（月次）<i class="fas fa-download ms-1" aria-hidden="true"></i></a></p>
+        </figure>
+      </article>
+      <article class="income-context-card income-context-2024">
+        <p class="income-context-label">2024 / 前年との比較・全農業経営体</p>
+        <h3>収入の伸びが費用の伸びを上回った</h3>
+        <dl class="income-context-ledger">
+          <div><dt>農業粗収益</dt><dd>1,369.9万円 <small>+9.8%</small></dd></div>
+          <div><dt>農業経営費</dt><dd>1,201.3万円 <small>+6.0%</small></dd></div>
+          <div class="income-context-result"><dt>農業所得</dt><dd>168.6万円 <small>+47.6%</small></dd></div>
+        </dl>
+        <div class="income-context-bridge" aria-label="前年からの金額差。粗収益は122.0万円増、経営費は67.6万円増え、農業所得は54.4万円増えました。">
+          <p>金額で見ると</p>
+          <strong>粗収益 +122.0万円 − 経営費 +67.6万円<br>＝ 所得 +54.4万円</strong>
+          <small>前年の所得114.2万円から168.6万円へ。増加額を前年所得で割るため、前年比は+47.6%です。</small>
+        </div>
+        <div class="income-price-evidence" aria-label="2024年の米価格指標">
+          <div><small>消費者物価指数 / 米類</small><strong>+27.7%</strong><span>2024年平均・前年比</span></div>
+          <div><small>農業物価指数 / 米</small><strong>+26.9%</strong><span>2024年・前年比</span></div>
+        </div>
+        <p>総務省の米類CPIは店頭価格、農水省の米の農業物価指数は生産者価格の動きです。両方が2024年に大きく上がり、農水省も米などの価格上昇を農業粗収益増の要因に挙げています。</p>
+        <small>米の農業物価指数は2020年=100で2024年114.5。価格指数は価格変動の根拠で、各経営体の所得増加率や米価の寄与額を直接示すものではありません。この収支前年比は全農業経営体の平均です。</small>
+        <p>総務省の月次CPIでは米類の上昇は2024年を通じて続き、8月に前年同月比20%を超え、秋に加速しました。農水省の小売価格指数（コシヒカリ、前年同月比）も2024年7月117.2、10月160.0、2025年1月171.5です。所得増と時期は重なりますが、米価だけで所得増全体は説明できません。</p>
+        <small><a href="https://www.maff.go.jp/j/tokei/kouhyou/noubukka/pdf/bukka_24.pdf#page=1" target="_blank" rel="noopener noreferrer">農水省：2024年農業物価指数（米） <i class="fas fa-external-link-alt ms-1" aria-hidden="true"></i></a> ／ <a href="https://www.maff.go.jp/j/wpaper/w_maff/r6/r6_h/trend/part1/pdf/c4_4_00.pdf#page=7" target="_blank" rel="noopener noreferrer">農水省：米の小売価格推移（白書） <i class="fas fa-external-link-alt ms-1" aria-hidden="true"></i></a></small>
+      </article>
+    </div>
+    <p class="income-year-note">読み方：2007年比では名目所得も物価調整後の目安も上ですが、全体平均は2018年の174.1万円から2024年の169.4万円へ下がっています。主業区分の平均も661.6万円から494.2万円へ下がりました。農産物価格、費用、経営体の構成や統計定義を分けて見る必要があります。</p>
+  </section>
+
+  <section class="income-points" aria-labelledby="income-points-title">
+    <div class="income-section-heading">
+      <p class="income-kicker">WHAT CHANGED / 2018 → 2024</p>
+      <h2 id="income-points-title">主業の平均所得が下がった背景を4つのPOINTで読む</h2>
+      <p>主業区分の平均は2018年の661.6万円から2024年の494.2万円へ名目で25.3%低下。一方、全体平均は174.1万円から169.4万円へ2.7%減です。統計の切れ目と途中の費用高騰、平均する対象の違いを分けて見ます。</p>
+    </div>
+    <div class="income-point-grid">
+      <article class="income-point">
+        <p class="income-point-number">POINT 01 <span>比較の前提</span></p>
+        <h3>2019年に調査のものさしが変わった</h3>
+        <p>税務申告資料からの転記に変わり、旧基準で計上対象外だった市場手数料などが経費に加わり、費用の扱いが変わりました。2018年と2024年の差には、実際の経営変化と集計基準の違いが混ざります。</p>
+        <small>同じ2019年には、厚労省「毎月勤労統計」の不適切調査も問題になりましたが、対象となる統計は別です。今回確認した資料では、農業統計の改定をその問題と結びつける根拠は見当たりません。</small>
+        <small><a href="https://www.e-stat.go.jp/stat-search/file-download?fileKind=2&amp;statInfId=000032109587#page=15" target="_blank" rel="noopener noreferrer">e-Stat：旧基準との比較に関する注記<i class="fas fa-download ms-1" aria-hidden="true"></i></a> ／ <a href="https://www.nochuri.co.jp/periodical/norin/contents/7689.html" target="_blank" rel="noopener noreferrer">農林中金総研：農業統計の変更手続 <i class="fas fa-external-link-alt ms-1" aria-hidden="true"></i></a> ／ <a href="https://www.mhlw.go.jp/stf/newpage_37456.html" target="_blank" rel="noopener noreferrer">厚労省：毎月勤労統計の不適切取扱い <i class="fas fa-external-link-alt ms-1" aria-hidden="true"></i></a> ／ <a href="https://news.tv-asahi.co.jp/news_society/articles/000145842.html" target="_blank" rel="noopener noreferrer">テレ朝：2019年の報道 <i class="fas fa-external-link-alt ms-1" aria-hidden="true"></i></a></small>
+      </article>
+      <article class="income-point">
+        <p class="income-point-number">POINT 02 <span>2018年の基準値</span></p>
+        <h3>主業所得は2008〜2018年に58%増</h3>
+        <p>主業農家の平均所得は2008年の420万円から2018年の662万円へ58%増加。政府資料は、規模拡大や農産物価格の上昇などが背景にあるとしています。2018年を起点にした比較は、上昇後の水準から始まります。</p>
+        <small><a href="https://www.mof.go.jp/about_mof/councils/fiscal_system_council/sub-of_fiscal_system/report/zaiseia20201125/03.pdf#page=159" target="_blank" rel="noopener noreferrer">財務省資料：主業農家の所得推移と背景 <i class="fas fa-external-link-alt ms-1" aria-hidden="true"></i></a></small>
+      </article>
+      <article class="income-point">
+        <p class="income-point-number">POINT 03 <span>2022年の落ち込み</span></p>
+        <h3>肥料・飼料・燃料などが利益を圧迫</h3>
+        <p>主業経営体の農業所得は2022年に362.9万円まで低下。前年より粗収益が36.4万円減る一方、肥料費・飼料費・動力光熱費などで経営費が34.2万円増えました。</p>
+        <small><a href="https://www.maff.go.jp/j/wpaper/w_maff/r5/r5_h/trend/part1/chap4/c4_4_00.html" target="_blank" rel="noopener noreferrer">農水省：2022年の主業経営体の経営収支 <i class="fas fa-external-link-alt ms-1" aria-hidden="true"></i></a></small>
+      </article>
+      <article class="income-point">
+        <p class="income-point-number">POINT 04 <span>2024年の持ち直し</span></p>
+        <h3>収入の伸びが費用を上回り所得回復</h3>
+        <p>主業経営体の所得は2024年に494.2万円となり、前年から22.3%増加。粗収益は7.5%増、経営費は4.1%増でした。2022年の底からは戻りましたが、2018年の値には届いていません。</p>
+        <small><a href="https://www.e-stat.go.jp/stat-search/file-download?fileKind=2&amp;statInfId=000040429833#page=2" target="_blank" rel="noopener noreferrer">e-Stat：2022〜2024年の主業経営体収支<i class="fas fa-download ms-1" aria-hidden="true"></i></a></small>
+      </article>
+    </div>
+    <p class="income-points-conclusion"><strong>読み取り：</strong>2022年の資材費高騰による落ち込みと、その後の回復は公表値で確認できます。ただし、2018年との差全体を特定の価格や費用だけで説明することはできません。調査基準の変更もあり、これは同じ経営体を追跡した結果ではなく、各年の平均値の比較です。</p>
+  </section>
+
+  <section class="income-reading" aria-labelledby="income-reading-title">
+    <div class="income-section-heading">
+      <p class="income-kicker">HOW TO READ</p>
+      <h2 id="income-reading-title">全体平均と主業平均は対象が違う</h2>
+      <p>計算式は同じです。平均する経営体の範囲が違います。</p>
+    </div>
+    <div class="income-reading-grid">
+      <article class="income-reading-main">
+        <span class="income-reading-icon"><i class="fas fa-seedling"></i></span>
+        <h3>農業所得の計算</h3>
+        <div class="income-equation">
+          <div><small>農業の収入</small><strong>農業粗収益</strong></div>
+          <span>−</span>
+          <div><small>生産・経営にかかる費用</small><strong>農業経営費</strong></div>
+          <span>＝</span>
+          <div><small>農業から得た所得</small><strong>農業所得</strong></div>
+        </div>
+        <p>全体平均はその年の調査対象全体の平均です。主業平均はその中で主業に分類された経営体だけの平均です。2024年は農業所得が世帯所得の50%以上で、農業に年60日以上従事する65歳未満の世帯員がいる経営体を主業と定義します。</p>
+      </article>
+      <article class="income-reading-side">
+        <span class="income-reading-icon"><i class="fas fa-home"></i></span>
+        <h3>農業所得は世帯所得の全部ではない</h3>
+        <p>兼業の給与や年金など、農業以外の収入がある世帯もあります。農業所得だけから世帯全体の生活水準は判断できません。</p>
+        <a href="https://nougyorieki-lab.or.jp/management/15499/" target="_blank" rel="noopener noreferrer">参考：民間の確定申告データ分析 <i class="fas fa-external-link-alt ms-1" aria-hidden="true"></i></a>
+        <small>農業簿記等の利用者を対象とした分析で、全国の農家を代表する統計ではありません。</small>
+      </article>
+    </div>
+  </section>
+
+  <section class="income-ja">
+    <div><p class="income-kicker">RELATED / JA BANK</p><h2>JAバンクの利用者と<br>農家は同じではない</h2></div>
+    <div>
+      <p>JAバンクは農家以外も利用できます。公式資料から個人利用者の人数と定義は特定できておらず、貯金残高や口座数を農家数と同一視することもできません。農業所得と利用者数の因果関係も、このデータからは分かりません。</p>
+      <a href="{% url 'soil:ja_financial_structure' %}">関連レポート：JA収支構造分析 <i class="fas fa-arrow-right ms-1"></i></a>
+    </div>
+  </section>
+
+  <footer class="income-sources" id="income-sources">
+    <h2>出典・対象について</h2>
+    <p>平均農業所得は、2007〜2018年は「個別経営」、2019〜2024年は「個人経営体」の全国年次データを掲載しています。2019年調査から対象区分を個人経営体・法人経営体に分け、調査票も税務申告資料を転記する方式に変更しました。2018年以前と2019年以降は調査体系が異なるため、グラフでは境界を点線で示しています。所得階層構成比は2007〜2018年の推定経営体数分布表を集計しています。</p>
+    <p>
+      <a href="https://www.e-stat.go.jp/dbview?sid=0003313421" target="_blank" rel="noopener noreferrer">e-Stat：2007年農業所得分布 <i class="fas fa-external-link-alt ms-1" aria-hidden="true"></i></a> ／
+      <a href="https://www.e-stat.go.jp/dbview?sid=0003416017" target="_blank" rel="noopener noreferrer">e-Stat：2018年農業所得分布 <i class="fas fa-external-link-alt ms-1" aria-hidden="true"></i></a> ／
+      <a href="https://www.e-stat.go.jp/stat-search/files?layout=datalist&amp;lid=000001278206&amp;page=1" target="_blank" rel="noopener noreferrer">e-Stat：2019年の公表表一覧 <i class="fas fa-external-link-alt ms-1" aria-hidden="true"></i></a> ／
+      <a href="https://www.e-stat.go.jp/stat-search/files?layout=datalist&amp;lid=000001479827&amp;page=1" target="_blank" rel="noopener noreferrer">e-Stat：2024年の公表表一覧 <i class="fas fa-external-link-alt ms-1" aria-hidden="true"></i></a> ／
+      <a href="https://www.e-stat.go.jp/dbview?sid=0003415921" target="_blank" rel="noopener noreferrer">e-Stat：2018年主業経営体 <i class="fas fa-external-link-alt ms-1" aria-hidden="true"></i></a> ／
+      <a href="https://www.e-stat.go.jp/stat-search/file-download?fileKind=0&amp;statInfId=000031978010" target="_blank" rel="noopener noreferrer">e-Stat：個別経営・全国年次別（平成16〜30年）<i class="fas fa-download ms-1" aria-hidden="true"></i></a> ／
+      <a href="https://www.e-stat.go.jp/stat-search/file-download?fileKind=0&amp;statInfId=000040430053" target="_blank" rel="noopener noreferrer">e-Stat：個人経営体・累年（令和元〜6年）<i class="fas fa-download ms-1" aria-hidden="true"></i></a> ／
+      <a href="https://www.e-stat.go.jp/stat-search/file-download?fileKind=2&amp;statInfId=000040036080#page=37" target="_blank" rel="noopener noreferrer">e-Stat：2019年の調査体系・表章項目見直し<i class="fas fa-download ms-1" aria-hidden="true"></i></a> ／
+      <a href="https://www.maff.go.jp/j/wpaper/w_maff/r7/pdf/zentaiban.pdf#page=104" target="_blank" rel="noopener noreferrer">農水省：2024年の経営収支と価格要因 <i class="fas fa-external-link-alt ms-1" aria-hidden="true"></i></a> ／
+      <a href="https://www.maff.go.jp/j/tokei/sihyo/data/12-1.html" target="_blank" rel="noopener noreferrer">農水省：2024年の個人経営体平均 <i class="fas fa-external-link-alt ms-1" aria-hidden="true"></i></a> ／
+      <a href="https://www.e-stat.go.jp/stat-search/file-download?fileKind=2&amp;statInfId=000040430821#page=5" target="_blank" rel="noopener noreferrer">e-Stat：消費者物価指数（2007・2018・2024年）<i class="fas fa-download ms-1" aria-hidden="true"></i></a>
+    </p>
+  </footer>
+</main>
+{% endblock %}

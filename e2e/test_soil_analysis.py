@@ -660,6 +660,8 @@ def test_soil_analysis_pages(live_server, e2e_data, settings):
         ("/soil_analysis/soil-map/municipality/01234", "page", 200, False),
         ("/soil_analysis/chemical/association/field_row/0", "page", 200, False),
         ("/soil_analysis/", "page", 200, False),
+        ("/soil_analysis/reports", "page", 200, False),
+        ("/soil_analysis/reports/agricultural-income", "page", 200, False),
         ("/soil_analysis/analysis-institutions/", "page", 200, False),
         ("/soil_analysis/analysis-institutions/create/", "page", 200, False),
         ("/soil_analysis/company-fields/", "page", 200, False),

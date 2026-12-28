@@ -261,6 +261,16 @@ urlpatterns = [
         name="forest_management_survey_csv",
     ),
     path(
+        "reports",
+        TemplateView.as_view(template_name="soil_analysis/reports/index.html"),
+        name="reports",
+    ),
+    path(
+        "reports/agricultural-income",
+        TemplateView.as_view(template_name="soil_analysis/reports/income.html"),
+        name="agricultural_income_report",
+    ),
+    path(
         "farmland-risk",
         views.FarmlandRiskView.as_view(),
         name="farmland_risk",
