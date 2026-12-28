@@ -1,0 +1,12 @@
+﻿{% extends "soil_analysis/base.html" %}
+{% block content %}
+<div class="container my-4">
+  <nav aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="{% url 'soil:home' %}">土壌分析CRM</a></li><li class="breadcrumb-item"><a href="{% url 'soil:reports' %}">調査・分析レポート</a></li><li class="breadcrumb-item active" aria-current="page">農業所得の分布</li></ol></nav>
+  <h1 class="h2">農業所得200万円以下の農家は多数か</h1>
+  <p class="lead">公的統計で確認できる範囲と、結論を出すために必要なデータを整理します。</p>
+  <section class="card mb-3"><div class="card-body"><h2 class="h4">結論：割合は確認できていません</h2><p>確認した資料には、農業所得が200万円以下の経営体数を全経営体数で割るための所得階層別の分布がありません。そのため、200万円以下が過半数かは判断できません。平均値が200万円以下でも、その集団の過半数が200万円以下とは限りません。</p></div></section>
+  <section class="card mb-3"><div class="card-body"><h2 class="h4">参考となる資料と限界</h2><p>農林水産省の資料では、水田作の作付延べ面積が10ha未満の区分は、2020年農林業センサスの水稲作付経営体数の97%を占め、区分別の年間農業所得は令和元年から４年まで200万円を下回っています。これは規模区分ごとの平均と経営体割合を組み合わせたものです。個々の経営体の所得分布を示さず、農家全体の200万円以下の割合は算出できません。所得と経営体数は同じ年の数値でもありません。</p><p><a href="https://www.maff.go.jp/j/shokusan/kikaku/kakaku_keisei/attach/pdf/imdex-85.pdf#page=8">農林水産省「面積規模別の農業所得及び経営体割合」</a> ／ <a href="https://www.maff.go.jp/j/tokei/kouhyou/noukei/einou/">農業経営統計調査（営農類型別経営統計）</a></p></div></section>
+  <section class="card mb-3"><div class="card-body"><h2 class="h4">数字を比べるときの単位</h2><p>年収は通常、費用を引く前の収入を指します。農業所得は農業収入から農業経営費を差し引いた値であり、給与などを含む世帯全体の所得とは異なります。個人、世帯、農業経営体も集計単位が異なるため、対象を揃えずに比較できません。</p></div></section>
+  <section class="card mb-3"><div class="card-body"><h2 class="h4">JAバンクの利用者について</h2><p>JAバンクはJA・信連・農林中金からなるグループで、農家以外も利用できます。確認した公式資料では個人利用者の人数とその定義を特定できませんでした。個人貯金残高や口座数を利用者数や農家数と同一視できず、農業所得との因果関係も導けません。</p><p><a href="https://www.jabank.org/faq/service/">JAバンク：よくあるご質問</a> ／ <a href="https://www.jabank.org/about/jyokyo/">JAバンク：貯貸金動向等</a> ／ <a href="{% url 'soil:ja_financial_structure' %}">関連レポート：JA収支構造分析</a></p></div></section>
+</div>
+{% endblock %}

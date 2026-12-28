@@ -36,14 +36,8 @@
                             <a class="btn btn-outline-primary" href="{% url 'soil:rokunohe_land_registry' %}">
                                 <i class="fas fa-map-marker-alt me-1"></i>六戸の登記簿一覧
                             </a>
-                            <a class="btn btn-outline-primary" href="{% url 'soil:farmland_risk' %}">
-                                <i class="fas fa-chart-line me-1"></i>離農・管理不能農地レポート
-                            </a>
-                            <a class="btn btn-outline-success" href="{% url 'soil:forest_business_report' %}">
-                                <i class="fas fa-tree me-1"></i>森林経営・収益分析
-                            </a>
-                            <a class="btn btn-outline-success" href="{% url 'soil:ja_financial_structure' %}">
-                                <i class="fas fa-chart-pie me-1"></i>JA収支構造分析
+                            <a class="btn btn-outline-primary" href="{% url 'soil:reports' %}">
+                                <i class="fas fa-chart-line me-1"></i>調査・分析レポート
                             </a>
                             {% if request.user.is_superuser %}
                                 <a class="btn btn-outline-primary" href="{% url 'soil:soil_map_upload' %}">

@@ -399,13 +399,13 @@ class AgriculturalRiskReportViewTest(TestCase):
         シナリオ:
         - 入力: soil_analysis ホーム画面へのアクセス。
         - 処理: ホーム画面を表示する。
-        - 期待値: 離農・管理不能農地レポートへの導線が表示されること。
+        - 期待値: 調査・分析レポート一覧への導線が表示されること。
         """
         response = self.client.get(reverse("soil:home"))
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "離農・管理不能農地レポート")
-        self.assertContains(response, reverse("soil:farmland_risk"))
+        self.assertContains(response, "調査・分析レポート")
+        self.assertContains(response, reverse("soil:reports"))
 
     def test_report_view_displays_empty_state(self):
         """
