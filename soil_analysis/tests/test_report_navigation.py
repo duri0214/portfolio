@@ -27,10 +27,15 @@ class ReportNavigationTests(SimpleTestCase):
         """
         response = self.client.get(reverse("soil:agricultural_income_report"))
         self.assertContains(response, "農業所得階層別構成比の年次推移")
-        self.assertContains(response, "農業所得200万円未満は各年7割以上です。")
-        self.assertContains(response, "所得額別の構成表は2018年までです。")
         self.assertContains(
-            response, "主副業別の経営体数は2019年以降も公表されています"
+            response, "2007〜2018年は農業所得200万円未満が各年7割以上でした。"
+        )
+        self.assertContains(
+            response, "e-Statで確認できる農業所得額別の構成表は2018年までです。"
+        )
+        self.assertContains(
+            response,
+            "2019年以降も平均農業所得や主副業別の経営体数は公表されています",
         )
         self.assertContains(response, "平均農業所得の推移と所得階層の分布")
         self.assertContains(response, "2007〜2024年")
@@ -55,7 +60,7 @@ class ReportNavigationTests(SimpleTestCase):
             response, "全体平均が低くなる背景には、準主業・副業的経営体が約8割"
         )
         self.assertContains(response, "準主業・副業的経営体の合計 79.0%")
-        self.assertContains(response, "共通目盛り0〜500万円")
+        self.assertContains(response, "共通目盛り0〜800万円")
         self.assertContains(response, "所得は購買力と農産物価格も合わせて読む")
         self.assertContains(response, "全体平均と主業平均は対象が違う")
         self.assertContains(response, "fa-download")
