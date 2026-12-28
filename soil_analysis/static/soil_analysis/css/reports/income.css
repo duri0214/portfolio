@@ -62,8 +62,8 @@
 .income-average-legend { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 18px; color: var(--muted); font-size: .8rem; }
 .income-average-legend > span { display: inline-flex; align-items: center; gap: 8px; }
 .income-average-swatch { width: 19px; height: 4px; border-radius: 99px; }
-.income-average-swatch-old { background: #467c58; }
-.income-average-swatch-new { background: #b38a49; }
+.income-average-swatch-overall { background: repeating-linear-gradient(to right, #7b8480 0 7px, transparent 7px 11px); }
+.income-average-swatch-main { background: #467c58; }
 .income-average-chart-scroll { margin-top: 10px; overflow-x: auto; padding: 2px 0 8px; overscroll-behavior-inline: contain; }
 .income-average-chart { display: block; width: 100%; min-width: 640px; max-width: 1000px; height: auto; margin-inline: auto; }
 .income-average-gridline { stroke: #dce6dc; stroke-width: 1; }
@@ -72,11 +72,10 @@
 .income-average-break-label { fill: #735f3f; font-size: 13px; font-weight: 700; }
 .income-average-break-line { stroke: #947e59; stroke-dasharray: 3 5; stroke-width: 1.5; }
 .income-average-line { fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-width: 3.5; }
-.income-average-line-old { stroke: #467c58; }
-.income-average-line-new { stroke: #b38a49; }
-.income-average-line-break { stroke: #697b6c; stroke-dasharray: 4 5; stroke-width: 2.5; }
-.income-average-points-old circle { fill: #467c58; stroke: #fff; stroke-width: 1.5; }
-.income-average-points-new circle { fill: #b38a49; stroke: #fff; stroke-width: 1.5; }
+.income-average-line-overall { stroke: #7b8480; stroke-dasharray: 7 5; stroke-width: 2.5; }
+.income-average-line-main-old, .income-average-line-main-new { stroke: #467c58; }
+.income-average-points-overall circle { fill: #7b8480; stroke: #fff; stroke-width: 1.5; }
+.income-average-points-main-old circle, .income-average-points-main-new circle { fill: #467c58; stroke: #fff; stroke-width: 1.5; }
 .income-average-data { margin-top: 14px; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); color: var(--ink); font-size: .77rem; }
 .income-average-data summary { padding: 10px 2px; color: #386347; cursor: pointer; font-weight: 700; }
 .income-average-table-scroll { overflow-x: auto; padding-bottom: 5px; }
