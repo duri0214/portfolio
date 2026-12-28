@@ -73,10 +73,27 @@
 .income-fill-2018 { background: #8daf83; }
 .income-comparison-bar { grid-template-columns: 48px minmax(0, 1fr) 98px; }
 .income-comparison-bar > strong { font-variant-numeric: tabular-nums; }
-.income-formula-note { display: grid; gap: 7px; margin-top: 22px; padding: 16px 18px; border-left: 3px solid #6e956d; border-radius: 8px; background: #f4f7f1; }
-.income-formula-note > strong { font-size: .84rem; }
-.income-formula-note > span { font-size: 1rem; font-weight: 750; }
-.income-formula-note > p { margin: 0; color: var(--muted); font-size: .8rem; line-height: 1.65; }
+.income-composition-insight { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 20px; align-items: center; margin-top: 18px; padding: clamp(18px, 2.5vw, 26px); border: 1px solid #d8e5d5; border-radius: 14px; background: #f3f7ef; }
+.income-composition-copy .income-kicker { margin-bottom: 7px; }
+.income-composition-copy h3 { margin: 0 0 10px; font-size: clamp(1.05rem, 1.8vw, 1.35rem); font-weight: 750; line-height: 1.45; }
+.income-composition-copy > p:not(.income-kicker) { margin: 0; color: #536658; font-size: .84rem; line-height: 1.75; }
+.income-composition-copy > small { display: block; margin-top: 10px; color: var(--muted); font-size: .72rem; line-height: 1.65; }
+.income-composition-visual { display: grid; grid-template-columns: minmax(100px, .7fr) minmax(0, 1.3fr); gap: 14px; align-items: center; }
+.income-gap-ratio { display: grid; justify-items: center; gap: 4px; padding: 15px 10px; border: 1px solid #d8e5d5; border-radius: 11px; background: #fff; text-align: center; }
+.income-gap-ratio > span { color: var(--muted); font-size: .7rem; line-height: 1.4; }
+.income-gap-ratio > strong { color: #315f3e; font-size: 2.4rem; font-variant-numeric: tabular-nums; line-height: 1; }
+.income-gap-ratio > strong small { margin-left: 3px; font-size: .42em; }
+.income-population-title { margin: 0 0 8px; font-size: .78rem; font-weight: 750; }
+.income-population-bar { display: flex; width: 100%; height: 18px; overflow: hidden; border-radius: 99px; background: #e7eee4; }
+.income-population-bar > span { flex: 0 0 auto; }
+.income-population-main { background: #467c58; }
+.income-population-prep { background: #8daf83; }
+.income-population-side { background: #b38a49; }
+.income-population-legend { display: grid; gap: 5px; margin: 10px 0 0; padding: 0; list-style: none; }
+.income-population-legend li { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; gap: 6px; align-items: center; font-size: .71rem; }
+.income-population-swatch { width: 9px; height: 9px; border-radius: 50%; }
+.income-population-legend strong { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.income-composition-sources { grid-column: 1 / -1; margin: 0; padding-top: 10px; border-top: 1px solid #d8e5d5; color: var(--muted); font-size: .72rem; line-height: 1.6; }
 .income-price-context { margin-top: 52px; }
 .income-context-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
 .income-context-card { padding: clamp(20px, 3vw, 28px); border: 1px solid var(--border); border-radius: 14px; background: #fff; box-shadow: 0 4px 18px #263d320b; }
@@ -136,6 +153,7 @@
     .income-context-grid { grid-template-columns: 1fr; }
     .income-point-grid { grid-template-columns: 1fr; }
     .income-comparison-bar { grid-template-columns: 42px minmax(0, 1fr) 88px; gap: 7px; }
+    .income-composition-insight, .income-composition-visual { grid-template-columns: 1fr; }
     .income-pie-years { gap: 8px; }
     .income-pie-year { padding: 12px 5px; }
     .income-pie-values { font-size: .69rem; }

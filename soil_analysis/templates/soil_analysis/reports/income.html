@@ -33,11 +33,11 @@
         <div class="income-section-heading">
           <p class="income-kicker">農林水産省 / 1経営体当たり平均</p>
           <h3 id="income-comparison-title">1経営体当たりの平均農業所得</h3>
-          <p>全体平均と主業経営体を、同じ年・同じ目盛りで比較しています。</p>
+          <p>個人経営体全体と主業経営体を、同じ年・同じ目盛りで比較しています。</p>
         </div>
         <figure class="income-panel income-comparison-panel mb-0">
           <div class="income-chart-heading">
-            <div><p class="income-kicker">全国・1経営体当たり</p><h3>平均農業所得</h3></div>
+            <div><p class="income-kicker">個人経営体・全国</p><h3>平均農業所得</h3></div>
             <span class="income-chart-unit">万円 / 経営体</span>
           </div>
           <div class="income-chart-legend" aria-label="年の凡例">
@@ -46,8 +46,8 @@
             <span><i class="income-legend-swatch income-legend-2024"></i>2024年</span>
           </div>
           <div class="income-comparison-rows">
-            <section class="income-comparison-row" aria-label="全体平均の2007年・2018年・2024年比較">
-              <h4>全体平均</h4>
+            <section class="income-comparison-row" aria-label="個人経営体全体の2007年・2018年・2024年比較">
+              <h4>個人経営体全体</h4>
               <div class="income-comparison-bars">
                 <div class="income-comparison-bar"><span class="income-comparison-year">2007</span><div class="income-track" role="img" aria-label="119.5万円、共通目盛り700万円"><span class="income-fill primary" style="width:17.07%"></span></div><strong>119.5万円</strong></div>
                 <div class="income-comparison-bar"><span class="income-comparison-year">2018</span><div class="income-track" role="img" aria-label="174.1万円、共通目盛り700万円"><span class="income-fill income-fill-2018" style="width:24.87%"></span></div><strong>174.1万円</strong></div>
@@ -64,11 +64,6 @@
             </section>
           </div>
           <div class="income-scale"><span>0万円</span><span>共通目盛：700万円</span></div>
-          <div class="income-formula-note">
-            <strong>どちらも計算式は同じ</strong>
-            <span>農業粗収益 − 農業経営費 ＝ 農業所得</span>
-            <p>違うのは平均する相手です。「全体平均」はその年の統計対象全体、「農業が主な経営体」はその年の主業区分に当てはまる経営体を集計しています。定義は2019年の調査見直し前後で異なります。</p>
-          </div>
           <figcaption>金額は各年の名目値です。2007・2018年の「個別経営」と2024年の「個人経営体」では調査体系・対象定義が異なり、2019年に調査方法と表章項目も見直されています。長期の厳密な同一条件比較ではありません。<a href="https://www.e-stat.go.jp/dbview?sid=0003415921">2018年 e-Stat（主業経営体）</a> ／ <a href="https://www.maff.go.jp/j/wpaper/w_maff/h27/pdf/27_sankou.pdf#page=121">2007年の平均</a> ／ <a href="https://www.maff.go.jp/j/tokei/kouhyou/noukei/einou/pdf/einou_24.pdf#page=2">2024年の農業経営収支</a> ／ <a href="https://www.maff.go.jp/j/tokei/sihyo/data/12-1.html">2024年の個人経営体平均</a></figcaption>
         </figure>
       </section>
@@ -112,6 +107,31 @@
         <p class="income-year-note">推定経営体数分布表は年次で公表されています。ここでは2007年と2018年を比較年として表示しています。2019年の調査体系・表章見直し後は、同じ階層区分で連続比較できる形では確認できません。この表示から次回が2028年になるとは言えません。</p>
       </section>
     </div>
+    <aside class="income-composition-insight" aria-labelledby="income-composition-insight-title">
+      <div class="income-composition-copy">
+        <p class="income-kicker">WHY THE AVERAGE IS LOWER / 2024</p>
+        <h3 id="income-composition-insight-title">主業平均は個人全体の2.9倍。個人経営体の79%は主業以外</h3>
+        <p>2024年の農業所得は、個人経営体全体が169.4万円、主業経営体が494.2万円。個人全体の平均は主業平均の34.3%です。同年の個人経営体数では、主業が21.0%、準主業と副業的経営体が合わせて79.0%。主業以外の層を多く含めて平均することが、全体平均が主業平均を大きく下回る構造的な背景です。</p>
+        <small>主業は農業所得が主で、65歳未満で自営農業に60日以上従事する人がいる経営体。準主業は農外所得が主、副業的は該当する65歳未満の従事者がいない経営体です。平均所得は営農類型別経営統計、経営体数は農業構造動態調査の推定値で、別調査を用いた構成の説明です。</small>
+      </div>
+      <div class="income-composition-visual">
+        <div class="income-gap-ratio"><span>2024年の平均差</span><strong>2.9<small>倍</small></strong><span>494.2万円 ÷ 169.4万円</span></div>
+        <div class="income-population">
+          <p class="income-population-title">個人経営体の主副業構成</p>
+          <div class="income-population-bar" role="img" aria-label="主業21.0%、準主業12.1%、副業的66.9%">
+            <span class="income-population-main" style="width:21%"></span>
+            <span class="income-population-prep" style="width:12.1%"></span>
+            <span class="income-population-side" style="width:66.9%"></span>
+          </div>
+          <ul class="income-population-legend">
+            <li><i class="income-population-swatch income-population-main"></i><span>主業</span><strong>17.7万・21.0%</strong></li>
+            <li><i class="income-population-swatch income-population-prep"></i><span>準主業</span><strong>10.2万・12.1%</strong></li>
+            <li><i class="income-population-swatch income-population-side"></i><span>副業的</span><strong>56.4万・66.9%</strong></li>
+          </ul>
+        </div>
+      </div>
+      <p class="income-composition-sources"><a href="https://www.maff.go.jp/j/tokei/sihyo/data/12-1.html">農水省：個人経営体の平均農業所得</a> ／ <a href="https://www.maff.go.jp/j/tokei/kouhyou/noukei/einou/pdf/einou_24.pdf#page=10">農水省：主業経営体の平均農業所得</a> ／ <a href="https://www.maff.go.jp/j/tokei/kouhyou/noukou/pdf/nougyou_kouzou_24.pdf#page=5">農水省：2024年の主副業別経営体数</a></p>
+    </aside>
   </section>
   <section class="income-price-context" aria-labelledby="income-price-title">
     <div class="income-section-heading">
