@@ -135,17 +135,7 @@
                                         <p class="small text-muted">地図: <a href="https://nlftp.mlit.go.jp/ksj/">国土数値情報（行政区域データ）</a>を基にした<a href="https://github.com/ricewin/simplify-japan-geojson">ricewin のデータ</a>を統合・簡略化（<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>）。</p>
                                         </div>
                                         <div class="col-12 col-md-7 col-lg-8">
-                                        <div class="table-responsive"><table class="table table-sm">
-                                            <thead><tr><th>売り込み元</th><th>距離</th><th>通常価格</th><th>試算単価</th></tr></thead>
-                                            <tbody>{% for supplier in crop.suppliers %}
-                                                <tr{% if supplier.area.japan_map_code == area.japan_map_code %} class="table-warning"{% endif %}>
-                                                    <td>{{ supplier.area.prefecture_name }}{% if supplier.area.japan_map_code == area.japan_map_code %}（自県）{% endif %}</td>
-                                                    <td>{{ supplier.result.distance }} km</td>
-                                                    <td>{{ simulation_price|intcomma }}円</td>
-                                                    <td>{{ supplier.result.price|floatformat:0|intcomma }}円（+{{ supplier.result.rate|floatformat:1 }}%）</td>
-                                                </tr>
-                                            {% empty %}<tr><td colspan="4">登録された売り込み元はありません。</td></tr>{% endfor %}</tbody>
-                                        </table></div>
+                                        {% include "soil_analysis/prefecture/_supplier_results.html" %}
                                         </div>
                                         </div>
                                     </div>
