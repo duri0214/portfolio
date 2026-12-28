@@ -7,8 +7,7 @@
 .income-lead { margin: 20px 0 0; color: #e6efe2; line-height: 1.8; }
 .income-meta { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 26px; padding-top: 15px; border-top: 1px solid #ffffff3d; color: #e6efe2; font-size: .84rem; }
 .income-kicker { color: #68815c; }
-.income-year { margin-top: 40px; }
-.income-year-2024 { margin-top: 68px; padding-top: 48px; border-top: 1px solid var(--border); }
+.income-comparison, .income-distribution { margin-top: 40px; }
 .income-year-layout { display: grid; grid-template-columns: minmax(220px, .68fr) minmax(0, 1.6fr); gap: 18px; align-items: stretch; }
 .income-year-takeaway { display: grid; align-content: center; justify-items: start; gap: 10px; padding: 28px; border: 1px solid #d8e5d5; border-radius: 14px; background: #f3f7ef; color: #55735a; }
 .income-year-takeaway > span { font-size: .84rem; line-height: 1.6; }
@@ -32,16 +31,19 @@
 .income-fill.accent { background: #8daf83; }
 .income-fill.gold { background: #b38a49; }
 .income-panel figcaption { margin-top: 20px; color: var(--muted); font-size: .76rem; line-height: 1.7; }
-.income-average-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 24px; }
-.income-average-card { display: grid; align-content: start; gap: 12px; padding: 22px; border: 1px solid var(--border); border-radius: 12px; background: #f8faf6; }
-.income-average-card > span { color: var(--muted); font-size: .85rem; }
-.income-average-card > strong { color: #345e40; font-size: clamp(1.8rem, 3vw, 2.5rem); font-variant-numeric: tabular-nums; }
-.income-average-card > strong small { margin-left: 4px; font-size: .42em; }
-.income-average-card-primary { background: #fffaf1; border-color: #eadfc9; }
-.income-average-card-primary > strong { color: #89652e; }
 .income-scale { display: flex; justify-content: space-between; margin-top: 7px; color: var(--muted); font-size: .75rem; }
-.income-insight { margin-top: 32px; padding: 17px; border-radius: 10px; background: #f5f8f2; }
-.income-insight p { margin: 6px 0 0; color: var(--muted); font-size: .85rem; line-height: 1.7; }
+.income-chart-legend { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 20px; color: var(--muted); font-size: .8rem; }
+.income-chart-legend > span { display: inline-flex; align-items: center; gap: 7px; }
+.income-legend-swatch { width: 11px; height: 11px; border-radius: 50%; }
+.income-legend-2007 { background: #467c58; }
+.income-legend-2024 { background: #b38a49; }
+.income-comparison-rows { margin-top: 18px; }
+.income-comparison-row { padding: 16px 0; border-top: 1px solid var(--border); }
+.income-comparison-row h4 { margin: 0 0 12px; font-size: .95rem; font-weight: 750; }
+.income-comparison-bars { display: grid; gap: 10px; }
+.income-comparison-bar { display: grid; grid-template-columns: 48px minmax(0, 1fr) 82px; align-items: center; gap: 10px; }
+.income-comparison-year { color: var(--muted); font-size: .78rem; font-weight: 700; }
+.income-comparison-bar > strong { text-align: right; font-size: .82rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .income-reading { margin-top: 64px; }
 .income-reading-grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 18px; }
 .income-reading-main, .income-reading-side { padding: clamp(22px, 3vw, 30px); border-radius: 14px; }
@@ -61,7 +63,8 @@
 .income-sources { margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--border); color: var(--muted); font-size: .76rem; line-height: 1.8; }
 .income-sources h2 { font-size: .85rem; font-weight: 700; }
 @media (max-width: 767px) {
-    .income-year-layout, .income-average-cards, .income-reading-grid, .income-ja { grid-template-columns: 1fr; }
+    .income-year-layout, .income-reading-grid, .income-ja { grid-template-columns: 1fr; }
+    .income-comparison-bar { grid-template-columns: 42px minmax(0, 1fr) 76px; gap: 7px; }
     .income-equation { grid-template-columns: 1fr; text-align: center; }
     .income-equation > span { line-height: 1; }
 }

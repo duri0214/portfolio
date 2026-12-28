@@ -8,42 +8,54 @@
   <header class="income-hero">
     <p class="income-eyebrow"><i class="fas fa-chart-bar me-2"></i>農業所得 / 統計レポート</p>
     <h1 class="display-6">農業所得200万円以下の<br>農家は多数か</h1>
-    <p class="income-lead">農家の暮らしを、ひとつの平均だけで語らない。<br>公的統計をもとに、分布と所得の意味を見ていきます。</p>
-    <div class="income-meta"><span>分布：2007年</span><span>平均：2024年</span><span>出典：農林水産省</span></div>
+    <p class="income-lead">2007年と2024年を、同じ指標・同じ尺度の棒グラフで比較します。<br>所得階層の割合は、分布が公表されている2007年の資料に限って確認します。</p>
+    <div class="income-meta"><span>平均：2007年・2024年</span><span>所得分布：2007年</span><span>出典：農林水産省</span></div>
   </header>
 
-  <section class="income-year income-year-2007" aria-labelledby="income-2007-title">
-    <div class="income-section-heading"><p class="income-kicker">KEY FINDING / 2007</p><h2 id="income-2007-title">販売農家の所得分布</h2><p>当時の販売農家約181万戸では、100万円未満が68.5％。200万円以下も少なくとも68.5％でした。</p></div>
+  <section class="income-comparison" aria-labelledby="income-comparison-title">
+    <div class="income-section-heading"><p class="income-kicker">KEY FINDING / 2007 × 2024</p><h2 id="income-comparison-title">1経営体当たりの平均農業所得</h2><p>同じ区分を同じ目盛りで並べ、年次ごとの差を見比べます。</p></div>
+    <figure class="income-panel income-comparison-panel mb-0">
+      <div class="income-chart-heading"><div><p class="income-kicker">全国・1経営体当たり</p><h3>平均農業所得</h3></div><span class="income-chart-unit">万円 / 経営体</span></div>
+      <div class="income-chart-legend" aria-label="年の凡例"><span><i class="income-legend-swatch income-legend-2007"></i>2007年</span><span><i class="income-legend-swatch income-legend-2024"></i>2024年</span></div>
+      <div class="income-comparison-rows">
+        <section class="income-comparison-row" aria-label="全体平均の2007年・2024年比較">
+          <h4>全体平均</h4>
+          <div class="income-comparison-bars">
+            <div class="income-comparison-bar"><span class="income-comparison-year">2007</span><div class="income-track" role="img" aria-label="120万円、共通目盛り600万円"><span class="income-fill primary" style="width:20%"></span></div><strong>120万円</strong></div>
+            <div class="income-comparison-bar"><span class="income-comparison-year">2024</span><div class="income-track" role="img" aria-label="169.4万円、共通目盛り600万円"><span class="income-fill gold" style="width:28.23%"></span></div><strong>169.4万円</strong></div>
+          </div>
+        </section>
+        <section class="income-comparison-row" aria-label="主業経営体の平均農業所得">
+          <h4>主業経営体平均</h4>
+          <div class="income-comparison-bars">
+            <div class="income-comparison-bar"><span class="income-comparison-year">2007</span><div class="income-track" role="img" aria-label="425万円、共通目盛り600万円"><span class="income-fill primary" style="width:70.83%"></span></div><strong>425万円</strong></div>
+            <div class="income-comparison-bar"><span class="income-comparison-year">2024</span><div class="income-track" role="img" aria-label="494.2万円、共通目盛り600万円"><span class="income-fill gold" style="width:82.37%"></span></div><strong>494.2万円</strong></div>
+          </div>
+        </section>
+      </div>
+      <div class="income-scale"><span>0万円</span><span>共通目盛：600万円</span></div>
+      <figcaption>2007年は販売を目的とする農業経営体（個別経営）、2024年は個人経営体の平均です。金額は各年の名目値で、調査体系や対象定義にも変更があるため、厳密な連続時系列ではありません。平均値から「200万円以下の割合」は分かりません。<a href="https://www.maff.go.jp/j/wpaper/w_maff/h27/pdf/27_sankou.pdf#page=121">2007年の平均</a> / <a href="https://www.maff.go.jp/j/tokei/kouhyou/noukei/einou/pdf/einou_24.pdf#page=2">2024年の農業経営収支</a> / <a href="https://www.maff.go.jp/j/tokei/sihyo/data/12-1.html">2024年の個人経営体平均</a></figcaption>
+    </figure>
+  </section>
+
+  <section class="income-distribution" aria-labelledby="income-distribution-title">
+    <div class="income-section-heading"><p class="income-kicker">REFERENCE / 2007 DISTRIBUTION</p><h2 id="income-distribution-title">販売農家の所得分布</h2><p>2007年の推計では、100万円未満が68.5％でした。したがって、200万円以下も少なくとも68.5％です。</p></div>
     <div class="income-year-layout">
       <aside class="income-year-takeaway"><span>200万円以下は<br>少なくとも</span><strong>68.5<small>%</small></strong><span>100万円未満の割合だけで過半数</span></aside>
       <figure class="income-panel mb-0">
         <div class="income-chart-heading"><div><p class="income-kicker">販売農家・農水省推計</p><h3>所得階層別の構成比</h3></div><span class="income-chart-unit">割合（％）</span></div>
         <div class="income-bars">
           <div><p>100万円未満 <strong>68.5%</strong></p><div class="income-track"><span class="income-fill primary" style="width:68.5%"></span></div></div>
-          <div><p>100～200万円 <strong>11.4%</strong></p><div class="income-track"><span class="income-fill accent" style="width:11.4%"></span></div></div>
-          <div><p>200～300万円 <strong>6.3%</strong></p><div class="income-track"><span class="income-fill" style="width:6.3%"></span></div></div>
-          <div><p>300～500万円 <strong>7.1%</strong></p><div class="income-track"><span class="income-fill" style="width:7.1%"></span></div></div>
-          <div><p>500～1,000万円 <strong>5.1%</strong></p><div class="income-track"><span class="income-fill" style="width:5.1%"></span></div></div>
+          <div><p>100〜200万円 <strong>11.4%</strong></p><div class="income-track"><span class="income-fill accent" style="width:11.4%"></span></div></div>
+          <div><p>200〜300万円 <strong>6.3%</strong></p><div class="income-track"><span class="income-fill" style="width:6.3%"></span></div></div>
+          <div><p>300〜500万円 <strong>7.1%</strong></p><div class="income-track"><span class="income-fill" style="width:7.1%"></span></div></div>
+          <div><p>500〜1,000万円 <strong>5.1%</strong></p><div class="income-track"><span class="income-fill" style="width:5.1%"></span></div></div>
           <div><p>1,000万円以上 <strong>1.6%</strong></p><div class="income-track"><span class="income-fill" style="width:1.6%"></span></div></div>
         </div>
-        <figcaption>各棒は0～100％の共通尺度です。100万円未満と100～200万円の合計は79.9％ですが、200万円ちょうどの扱いは確認できず、厳密な「200万円以下」の割合とはしていません。<a href="https://www.maff.go.jp/j/council/seisaku/kikaku/bukai/24/pdf/data-1.pdf#page=34">出典：農林水産省 図3-16</a></figcaption>
+        <figcaption>階層ごとの割合です。階層の境界を厳密に照合できないため、合算値を「200万円以下」の割合とはしていません。<a href="https://www.maff.go.jp/j/council/seisaku/kikaku/bukai/24/pdf/data-1.pdf#page=34">出典：農林水産省 図3-16</a></figcaption>
       </figure>
     </div>
-    <p class="income-year-note">古い推計であり、現在の農家全体へそのまま当てはめることはできません。詳しい対象・出典は<a href="#income-sources">ページ末尾</a>に記載しています。</p>
-  </section>
-
-  <section class="income-year income-year-2024" aria-labelledby="income-2024-title">
-    <div class="income-section-heading"><p class="income-kicker">KEY FINDING / 2024</p><h2 id="income-2024-title">１経営体当たりの農業所得</h2><p>農水省統計の平均値です。経営体の区分によって平均額に差があります。</p></div>
-    <figure class="income-panel mb-0">
-      <div class="income-chart-heading"><div><p class="income-kicker">農業経営体・年間平均</p><h3>全体平均と主業経営体平均</h3></div><span class="income-chart-unit">万円／経営体</span></div>
-      <div class="income-average-cards">
-        <div class="income-average-card"><span>全農業経営体</span><strong>168.6<small>万円</small></strong><div class="income-track"><span class="income-fill primary" style="width:33.72%"></span></div></div>
-        <div class="income-average-card income-average-card-primary"><span>個人経営体のうち主業経営体</span><strong>494.2<small>万円</small></strong><div class="income-track"><span class="income-fill gold" style="width:98.84%"></span></div></div>
-      </div>
-      <div class="income-scale"><span>0万円</span><span>共通目盛：500万円</span></div>
-      <div class="income-insight"><strong>平均から分布の割合は分かりません</strong><p>全体平均が168.6万円でも、200万円以下の経営体が何割かは判断できません。主業経営体は個人経営体の一部です。</p></div>
-      <figcaption>主業経営体は農業所得が主で、年間60日以上農業に従事する65歳未満の世帯員がいる個人経営体。<a href="https://www.maff.go.jp/j/tokei/sihyo/data/12-1.html">出典：農林水産省 農業経営に関する統計（1）</a></figcaption>
-    </figure>
+    <p class="income-year-note">この比較で参照した2024年の農林水産省資料には平均所得が掲載されていますが、2007年と同じ所得階層別の構成比は掲載されていません。2007年の推計を現在の農家全体へそのまま当てはめることはできません。対象と出典の詳細は<a href="#income-sources">ページ末尾</a>に記載しています。</p>
   </section>
 
   <section class="income-reading" aria-labelledby="income-reading-title">
