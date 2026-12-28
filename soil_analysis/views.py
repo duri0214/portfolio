@@ -687,6 +687,24 @@ class PrefectureDetailView(ListView):
             for item in prefecture_area_dashboard.areas
             if item.japan_map_code != prefecture_id
         ]
+        context["crop_candidates"] = [
+            {
+                "name": crop,
+                "prefectures": [
+                    item.prefecture_name
+                    for item in context["simulation_areas"]
+                    if crop in item.crop_names
+                ],
+            }
+            for crop in area.crop_names
+        ]
+        context["simulation_options"] = [
+            {
+                "area": item,
+                "crops": sorted(set(area.crop_names) & set(item.crop_names)),
+            }
+            for item in context["simulation_areas"]
+        ]
         target_code = self.request.GET.get("rain_prefecture", "")
         price_text = self.request.GET.get("normal_price", "")
         if target_code or price_text:

@@ -829,6 +829,23 @@ class PrefectureCommercialAreaDashboardTest(TestCase):
                 sampling_method=self.sampling_method,
                 sampling_staff=self.user,
             )
+        nira_land = Land.objects.create(
+            name="千葉にら圃場",
+            company=self.company,
+            jma_city=chiba_city,
+            cultivation_type=self.cultivation_type,
+            owner=self.user,
+            center="35.607,140.106",
+        )
+        LandLedger.objects.create(
+            land=nira_land,
+            land_period=self.period,
+            sampling_date="2026-03-01",
+            analytical_agency=self.company,
+            crop=Crop.objects.create(name="にら"),
+            sampling_method=self.sampling_method,
+            sampling_staff=self.user,
+        )
         JmaWeather.objects.create(
             jma_region=shizuoka_city.jma_region,
             reporting_date=date(2026, 6, 16),
@@ -883,6 +900,22 @@ class PrefectureCommercialAreaDashboardTest(TestCase):
         self.assertContains(response, "天気リスク指数")
         self.assertContains(response, "雨降り農作物単価向上シミュレーター")
         self.assertNotContains(response, "静岡県→千葉県")
+        tomato = next(
+            item
+            for item in response.context["crop_candidates"]
+            if item["name"] == "トマト"
+        )
+        self.assertEqual(set(tomato["prefectures"]), {"静岡県", "愛知県"})
+        nira = next(
+            item
+            for item in response.context["crop_candidates"]
+            if item["name"] == "にら"
+        )
+        self.assertEqual(nira["prefectures"], [])
+        self.assertContains(response, "共通作物の登録がある他県はありません。")
+        self.assertContains(response, "静岡県（共通: トマト）")
+        self.assertContains(response, "共通作物の登録なし")
+        self.assertContains(response, "実際の競合や供給量を示すものではありません")
         self.assertContains(response, "千葉トマト圃場")
         self.assertNotContains(response, "静岡トマト圃場")
         self.assertNotContains(response, "愛知トマト圃場")
@@ -913,6 +946,7 @@ class PrefectureCommercialAreaDashboardTest(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "沖縄県の地域分析詳細")
         self.assertContains(response, "雨降り農作物単価向上シミュレーター")
+        self.assertContains(response, "この県には作付台帳の作物が登録されていません。")
         self.assertContains(response, "沖縄県 に登録済みの圃場はありません。")
 
     @staticmethod
