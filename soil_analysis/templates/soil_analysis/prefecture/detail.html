@@ -81,34 +81,107 @@
                         </div>
                     </div>
 
-                    <div class="col-12 col-xl-5">
-                        <h2 class="h4 mb-3"><i class="fas fa-bullhorn me-2 text-muted"></i>天気リスク県への売り込み候補</h2>
-                        {% if sales_opportunity_candidates %}
-                            <div class="sales-opportunity-list">
-                                {% for candidate in sales_opportunity_candidates %}
-                                    <div class="sales-opportunity-item">
-                                        <div class="d-flex justify-content-between gap-2">
-                                            <strong>{{ candidate.relation_label }}</strong>
-                                            <span class="badge bg-danger">リスク {{ candidate.weather_risk_index }}</span>
-                                        </div>
-                                        <div class="small text-muted mt-1">{{ candidate.main_crop_name }}</div>
-                                        <p class="small mb-0 mt-2">{{ candidate.reason }}</p>
-                                    </div>
+                    <div class="col-12">
+                        <h2 class="h4 mb-3">雨降り農作物単価向上シミュレーター</h2>
+                        <p>{{ area.prefecture_name }}から売り込む場合の仮定です。実際の天気・市場価格・通知ではありません。</p>
+                        {% if not area.crop_names %}
+                            <p class="small text-muted">この県には作付台帳の作物が登録されていません。</p>
+                        {% endif %}
+                        <p class="small">対象作物: {{ area.crop_names|join:"、"|default:"登録なし" }}</p>
+                        <form id="rain-simulation-form" method="get" action="#regional-analysis" class="row g-3 align-items-end">
+                            <div class="col-12 col-sm-5 col-lg-4">
+                            <label for="rain-prefecture" class="form-label">雨を仮定する売り込み先</label>
+                            <select class="form-select" id="rain-prefecture" name="rain_prefecture" required>
+                                <option value="">選択してください</option>
+                                {% for item in simulation_areas %}<option value="{{ item.japan_map_code }}" {% if item.japan_map_code == simulation_target.japan_map_code %}selected{% endif %}>{{ item.prefecture_name }}</option>{% endfor %}
+                            </select>
+                            </div>
+                            <div class="col-12 col-sm-4 col-lg-3">
+                            <label for="normal-price" class="form-label">通常価格（円）</label>
+                            <input class="form-control" id="normal-price" name="normal_price" type="number" min="1" max="10000000" value="{{ simulation_price|default:'' }}" required>
+                            </div>
+                            <div class="col-12 col-sm-auto">
+                            <button class="btn btn-primary" id="rain-simulation-submit" type="submit">
+                                <span id="rain-simulation-spinner" class="spinner-border spinner-border-sm me-1 d-none" aria-hidden="true"></span>
+                                <span id="rain-simulation-label">試算する</span>
+                            </button>
+                            <span id="rain-simulation-status" class="visually-hidden" role="status" aria-live="polite"></span>
+                            </div>
+                        </form>
+                        {% if simulation_error %}<p class="alert alert-danger mt-3" role="alert">{{ simulation_error }}</p>{% endif %}
+                        {% if simulation_target %}
+                            <div class="alert alert-info mt-3" role="status">
+                                <p>{{ simulation_target.prefecture_name }}が雨の仮定で、{{ area.prefecture_name }}の登録作物を出荷できる県を比較します。雨の県は売り込み元から除きます。</p>
+                                <p class="small mb-0">仮の計算式: 通常 {{ simulation_price|intcomma }}円 × (1 + 20% ÷ (1 + 直線距離 ÷ 500km))。距離は県庁所在地間の直線距離です。係数は説明用で、実際の価格や輸送費を予測するものではありません。</p>
+                            </div>
+                            {% if crop_candidates %}
+                            <p class="small text-muted mb-2">「有利」は、自県が他の登録県より近い試算です。</p>
+                            <ul class="nav nav-tabs mb-3" role="tablist" aria-label="作物を選択">
+                                {% for crop in crop_candidates %}
+                                    <li class="nav-item" role="presentation">
+                                    <button class="nav-link{% if forloop.first %} active{% endif %}" id="crop-tab-{{ forloop.counter }}" data-bs-toggle="tab" data-bs-target="#crop-result-{{ forloop.counter }}" type="button" role="tab" aria-controls="crop-result-{{ forloop.counter }}" aria-selected="{% if forloop.first %}true{% else %}false{% endif %}">{{ crop.name }}{% if crop.is_favorable %} <span class="badge bg-danger-subtle text-danger-emphasis">有利</span>{% endif %}</button>
+                                    </li>
                                 {% endfor %}
+                            </ul>
+                            <div class="tab-content">
+                            {% for crop in crop_candidates %}
+                                <div class="tab-pane fade{% if forloop.first %} show active{% endif %}" id="crop-result-{{ forloop.counter }}" role="tabpanel" aria-labelledby="crop-tab-{{ forloop.counter }}" tabindex="0">
+                                <div class="card mb-3">
+                                    <div class="card-body">
+                                        <h3 class="h5">{{ crop.name }} <span class="badge bg-primary">売り込み元 {{ crop.suppliers|length }}県</span></h3>
+                                        <p class="small text-muted">同じ作物の登録県数です。実際の競合の強さや供給量ではありません。</p>
+                                        {% if crop.is_favorable %}
+                                            <p class="alert alert-warning py-2">試算上、{{ area.prefecture_name }}は他の登録県より直線距離が近く有利です。地図の左上に自県からの区間を拡大しています。</p>
+                                        {% endif %}
+                                        <div class="row g-4">
+                                        <div class="col-12 col-md-5 col-lg-4">
+                                        <svg viewBox="0 0 400 450" role="img" aria-label="{{ crop.name }}の売り込み元と雨の県の概略図" style="width:100%;max-width:280px;background:#eff6ff;border-radius:1rem">
+                                            <image href="{% static 'soil_analysis/images/prefecture-boundaries.svg' %}" x="0" y="0" width="400" height="450"></image>
+                                            {% for point in simulation_map_points %}<circle cx="{{ point.x }}" cy="{{ point.y }}" r="3" fill="#a8b8c8"></circle>{% endfor %}
+                                            {% for supplier in crop.suppliers %}{% if supplier.result.rate != crop.suppliers.0.result.rate %}<line x1="{{ supplier.point.x }}" y1="{{ supplier.point.y }}" x2="{{ simulation_map_target.x }}" y2="{{ simulation_map_target.y }}" stroke="#2563eb" stroke-width="1.3" stroke-dasharray="4 3" opacity=".75"></line>{% endif %}{% endfor %}
+                                            {% for supplier in crop.suppliers %}{% if supplier.result.rate == crop.suppliers.0.result.rate %}<line x1="{{ supplier.point.x }}" y1="{{ supplier.point.y }}" x2="{{ simulation_map_target.x }}" y2="{{ simulation_map_target.y }}" stroke="#dc2626" stroke-width="3" stroke-linecap="round"></line>{% endif %}{% endfor %}
+                                            {% for supplier in crop.suppliers %}<circle cx="{{ supplier.point.x }}" cy="{{ supplier.point.y }}" r="4" fill="{% if supplier.area.japan_map_code == area.japan_map_code %}#111827{% else %}#2563eb{% endif %}"></circle>{% endfor %}
+                                            <circle cx="{{ simulation_map_target.x }}" cy="{{ simulation_map_target.y }}" r="6" fill="#dc2626"></circle>
+                                            {% if crop.suppliers %}
+                                                <rect x="8" y="8" width="150" height="135" rx="5" fill="#f8fbff" stroke="#8ba1b7" stroke-width="1"></rect>
+                                                <svg x="12" y="24" width="142" height="115" viewBox="{{ crop.zoom.x }} {{ crop.zoom.y }} {{ crop.zoom.width }} {{ crop.zoom.height }}">
+                                                    <image href="{% static 'soil_analysis/images/prefecture-boundaries.svg' %}" x="0" y="0" width="400" height="450"></image>
+                                                    <line x1="{{ crop.suppliers.0.point.x }}" y1="{{ crop.suppliers.0.point.y }}" x2="{{ simulation_map_target.x }}" y2="{{ simulation_map_target.y }}" stroke="#dc2626" stroke-width="2" stroke-linecap="round" vector-effect="non-scaling-stroke"></line>
+                                                    <circle cx="{{ crop.suppliers.0.point.x }}" cy="{{ crop.suppliers.0.point.y }}" r="{{ crop.zoom.radius }}" fill="{% if crop.suppliers.0.area.japan_map_code == area.japan_map_code %}#111827{% else %}#2563eb{% endif %}"></circle>
+                                                    <circle cx="{{ simulation_map_target.x }}" cy="{{ simulation_map_target.y }}" r="{{ crop.zoom.radius }}" fill="#dc2626"></circle>
+                                                </svg>
+                                                <text x="14" y="19" fill="#334155" font-size="9">最短区間の拡大（1県）</text>
+                                            {% endif %}
+                                        </svg>
+                                        {% if crop.suppliers %}<p class="small mb-1">最短候補：{{ crop.suppliers.0.area.prefecture_name }}{% if crop.suppliers|length > 1 and crop.suppliers.0.result.rate == crop.suppliers.1.result.rate %} ほか（同距離）{% endif %}</p>{% endif %}
+                                        <div class="small text-muted mt-2" aria-label="地図の凡例">
+                                            <div><span aria-hidden="true" style="color:#dc2626">●</span> 雨の県</div>
+                                            <div><span aria-hidden="true" style="color:#111827">●</span> {{ area.prefecture_name }}（自県）</div>
+                                            <div><span aria-hidden="true" style="color:#2563eb">●</span> 他の売り込み元</div>
+                                            <div><span aria-hidden="true" style="color:#dc2626">━━</span> 最短距離の売り込み元（実線）</div>
+                                            <div><span aria-hidden="true" style="color:#2563eb">┄┄</span> その他の売り込み元（破線）</div>
+                                            <div>点は県庁所在地です。</div>
+                                        </div>
+                                        <p class="small text-muted">地図: <a href="https://nlftp.mlit.go.jp/ksj/">国土数値情報（行政区域データ）</a>を基にした<a href="https://github.com/ricewin/simplify-japan-geojson">ricewin のデータ</a>を統合・簡略化（<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>）。</p>
+                                        </div>
+                                        <div class="col-12 col-md-7 col-lg-8">
+                                        {% include "soil_analysis/prefecture/_supplier_results.html" %}
+                                        </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                </div>
+                            {% endfor %}
                             </div>
-                        {% else %}
-                            <div class="empty-dashboard">
-                                <i class="fas fa-cloud-sun-rain text-muted mb-2"></i>
-                                <p class="small text-muted mb-0">{{ area.prefecture_name }} に関係する売り込み候補はありません。</p>
-                            </div>
+                            {% else %}<p>対象作物の登録がないため試算できません。</p>{% endif %}
                         {% endif %}
                     </div>
 
-                    <div class="col-12 col-xl-7">
-                        <h2 class="h4 mb-3"><i class="fas fa-list me-2 text-muted"></i>{{ area.prefecture_name }} の企業別圃場一覧</h2>
+                    <div class="col-12">
+                        <h2 class="h4 mb-3"><i class="fas fa-list me-2 text-muted" aria-hidden="true"></i>{{ area.prefecture_name }} の企業別圃場一覧</h2>
                         {% if companies %}
                             <div class="card border-0 shadow-sm">
-                                <div class="table-responsive">
+                                <div class="table-responsive" tabindex="0" role="region" aria-label="企業別圃場一覧" style="max-height: 20rem; overflow: auto;">
                                     <table class="table table-striped table-hover mb-0">
                                         <thead class="table-light">
                                             <tr>
@@ -205,6 +278,36 @@
 {% block extra_js %}
     <script>
         document.addEventListener("DOMContentLoaded", () => {
+            const form = document.getElementById("rain-simulation-form");
+            const submitButton = document.getElementById("rain-simulation-submit");
+            const spinner = document.getElementById("rain-simulation-spinner");
+            const label = document.getElementById("rain-simulation-label");
+            const status = document.getElementById("rain-simulation-status");
+            const resetSimulationButton = () => {
+                submitButton.disabled = false;
+                submitButton.removeAttribute("aria-busy");
+                spinner.classList.add("d-none");
+                label.textContent = "試算する";
+                status.textContent = "";
+            };
+            form.addEventListener("submit", (event) => {
+                const destination = new URL(form.action, window.location.href);
+                destination.search = new URLSearchParams(new FormData(form)).toString();
+                const isSameRequest = destination.origin === window.location.origin
+                    && destination.pathname === window.location.pathname
+                    && destination.search === window.location.search;
+                submitButton.disabled = true;
+                submitButton.setAttribute("aria-busy", "true");
+                spinner.classList.remove("d-none");
+                label.textContent = "試算中…";
+                status.textContent = "試算中です。";
+                if (isSameRequest) {
+                    event.preventDefault();
+                    window.location.reload();
+                }
+            });
+            window.addEventListener("pageshow", resetSimulationButton);
+
             const tab = document.querySelector(`#prefecture-analysis-tabs a[href="${window.location.hash}"]`);
             if (tab) bootstrap.Tab.getOrCreateInstance(tab).show();
             document.querySelectorAll("#prefecture-analysis-tabs a[data-bs-toggle='tab']").forEach((item) => {

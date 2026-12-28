@@ -85,6 +85,11 @@ from soil_analysis.domain.service.ja_financial_structure import (
     JaFinancialStructureService,
 )
 from soil_analysis.domain.service.kml import KmlService
+from soil_analysis.domain.service.rain_price_simulation import (
+    COORDINATES,
+    is_uniquely_favorable,
+    simulate,
+)
 from soil_analysis.domain.service.prefecture_commercial_area import (
     PrefectureCommercialAreaService,
 )
@@ -622,6 +627,28 @@ class MunicipalitySoilDetailView(TemplateView):
         return context
 
 
+def _simulation_map_point(prefecture_code):
+    """県庁所在地を小さな概略図の座標へ変換する。"""
+    latitude, longitude = COORDINATES[prefecture_code - 1]
+    return {
+        "x": round((longitude - 127) * 20 + 15, 1),
+        "y": round((46 - latitude) * 20 + 15, 1),
+    }
+
+
+def _simulation_zoom(origin, target):
+    """自県と雨の県が収まる拡大図の表示範囲を返す。"""
+    span = max(abs(origin["x"] - target["x"]), abs(origin["y"] - target["y"]))
+    padding = max(8, span * 0.2)
+    return {
+        "x": round(min(origin["x"], target["x"]) - padding, 1),
+        "y": round(min(origin["y"], target["y"]) - padding, 1),
+        "width": round(abs(origin["x"] - target["x"]) + 2 * padding, 1),
+        "height": round(abs(origin["y"] - target["y"]) + 2 * padding, 1),
+        "radius": round(max(0.8, span / 50), 1),
+    }
+
+
 class PrefectureDetailView(ListView):
     model = Company
     template_name = "soil_analysis/prefecture/detail.html"
@@ -681,6 +708,79 @@ class PrefectureDetailView(ListView):
             raise Http404("Prefecture does not exist.")
 
         context["area"] = area
+        context["simulation_areas"] = [
+            item
+            for item in prefecture_area_dashboard.areas
+            if item.japan_map_code != prefecture_id
+        ]
+        target_code = self.request.GET.get("rain_prefecture", "")
+        price_text = self.request.GET.get("normal_price", "")
+        if target_code or price_text:
+            target = next(
+                (
+                    item
+                    for item in context["simulation_areas"]
+                    if str(item.japan_map_code) == target_code
+                ),
+                None,
+            )
+            if (
+                target is None
+                or not price_text.isascii()
+                or not price_text.isdecimal()
+                or len(price_text) > 8
+                or not 1 <= int(price_text) <= 10000000
+            ):
+                context["simulation_error"] = (
+                    "雨の都道府県と、1〜10,000,000円の通常価格を入力してください。"
+                )
+            else:
+                context["simulation_target"] = target
+                context["simulation_price"] = int(price_text)
+                target_point = _simulation_map_point(target.japan_map_code)
+                candidates = []
+                for crop in area.crop_names:
+                    suppliers = []
+                    for supplier in prefecture_area_dashboard.areas:
+                        if crop not in supplier.crop_names:
+                            continue
+                        result = simulate(supplier, target, int(price_text))
+                        if result:
+                            suppliers.append(
+                                {
+                                    "area": supplier,
+                                    "result": result,
+                                    "point": _simulation_map_point(
+                                        supplier.japan_map_code
+                                    ),
+                                }
+                            )
+                    suppliers.sort(
+                        key=lambda item: (
+                            -item["result"]["rate"],
+                            item["area"].japan_map_code,
+                        )
+                    )
+                    candidates.append(
+                        {
+                            "name": crop,
+                            "suppliers": suppliers,
+                            "is_favorable": is_uniquely_favorable(
+                                suppliers, area.japan_map_code
+                            ),
+                            "zoom": (
+                                _simulation_zoom(suppliers[0]["point"], target_point)
+                                if suppliers
+                                else None
+                            ),
+                        }
+                    )
+                context["crop_candidates"] = candidates
+                context["simulation_map_target"] = target_point
+                context["simulation_map_points"] = [
+                    _simulation_map_point(item.japan_map_code)
+                    for item in prefecture_area_dashboard.areas
+                ]
         context["sales_opportunity_candidates"] = [
             candidate
             for candidate in prefecture_area_dashboard.all_sales_opportunity_candidates

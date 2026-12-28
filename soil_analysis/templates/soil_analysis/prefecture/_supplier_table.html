@@ -1,0 +1,14 @@
+{% load humanize %}
+<div class="table-responsive">
+    <table class="table table-sm">
+        <thead><tr><th>売り込み元</th><th>距離</th><th>通常価格</th><th>試算単価</th></tr></thead>
+        <tbody>{% for supplier in suppliers %}
+            <tr{% if supplier.area.japan_map_code == area.japan_map_code %} class="table-warning"{% endif %}>
+                <td>{{ supplier.area.prefecture_name }}{% if supplier.area.japan_map_code == area.japan_map_code %}（自県）{% endif %}</td>
+                <td>{{ supplier.result.distance }} km</td>
+                <td>{{ simulation_price|intcomma }}円</td>
+                <td>{{ supplier.result.price|floatformat:0|intcomma }}円（+{{ supplier.result.rate|floatformat:1 }}%）</td>
+            </tr>
+        {% empty %}<tr><td colspan="4">登録された売り込み元はありません。</td></tr>{% endfor %}</tbody>
+    </table>
+</div>

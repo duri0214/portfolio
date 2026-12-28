@@ -1,0 +1,7 @@
+{% include "soil_analysis/prefecture/_supplier_table.html" with suppliers=crop.suppliers|slice:":10" %}
+{% if crop.suppliers|length > 10 %}
+    <details>
+        <summary class="text-primary">すべて見る（残り{{ crop.suppliers|length|add:"-10" }}県）</summary>
+        {% include "soil_analysis/prefecture/_supplier_table.html" with suppliers=crop.suppliers|slice:"10:" %}
+    </details>
+{% endif %}

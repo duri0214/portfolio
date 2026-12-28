@@ -1,4 +1,5 @@
 from datetime import date
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase
@@ -8,6 +9,7 @@ from soil_analysis.domain.service.prefecture_commercial_area import (
     JAPAN_MAP_PREFECTURES,
     PrefectureCommercialAreaService,
 )
+from soil_analysis.domain.service.rain_price_simulation import simulate
 from soil_analysis.models import (
     Company,
     CompanyCategory,
@@ -829,6 +831,23 @@ class PrefectureCommercialAreaDashboardTest(TestCase):
                 sampling_method=self.sampling_method,
                 sampling_staff=self.user,
             )
+        nira_land = Land.objects.create(
+            name="千葉にら圃場",
+            company=self.company,
+            jma_city=chiba_city,
+            cultivation_type=self.cultivation_type,
+            owner=self.user,
+            center="35.607,140.106",
+        )
+        LandLedger.objects.create(
+            land=nira_land,
+            land_period=self.period,
+            sampling_date="2026-03-01",
+            analytical_agency=self.company,
+            crop=Crop.objects.create(name="にら"),
+            sampling_method=self.sampling_method,
+            sampling_staff=self.user,
+        )
         JmaWeather.objects.create(
             jma_region=shizuoka_city.jma_region,
             reporting_date=date(2026, 6, 16),
@@ -881,12 +900,135 @@ class PrefectureCommercialAreaDashboardTest(TestCase):
         self.assertContains(response, "market-weather-value")
         self.assertContains(response, "market-kpi-meta")
         self.assertContains(response, "天気リスク指数")
-        self.assertContains(response, "静岡県→千葉県")
-        self.assertContains(response, "愛知県→千葉県")
+        self.assertContains(response, "雨降り農作物単価向上シミュレーター")
+        self.assertNotContains(response, "静岡県→千葉県")
         self.assertContains(response, "千葉トマト圃場")
+        self.assertNotContains(response, 'id="prefecture-land-accordion"')
+        self.assertContains(response, 'aria-label="企業別圃場一覧"')
+        self.assertContains(response, "max-height: 20rem; overflow: auto;")
         self.assertNotContains(response, "静岡トマト圃場")
         self.assertNotContains(response, "愛知トマト圃場")
         self.assertNotContains(response, "配車候補キュー")
+
+        simulated = self.client.get(
+            reverse("soil:prefecture_detail", args=[22]),
+            {"rain_prefecture": "12", "normal_price": "1000"},
+        )
+        self.assertContains(simulated, "千葉県が雨の仮定で")
+        self.assertContains(simulated, "トマト")
+        tomato = next(
+            item
+            for item in simulated.context["crop_candidates"]
+            if item["name"] == "トマト"
+        )
+        self.assertEqual(
+            {item["area"].prefecture_name for item in tomato["suppliers"]},
+            {"静岡県", "愛知県"},
+        )
+        self.assertEqual(
+            [item["area"].prefecture_name for item in tomato["suppliers"]],
+            ["静岡県", "愛知県"],
+        )
+        self.assertGreater(
+            tomato["suppliers"][0]["result"]["price"],
+            tomato["suppliers"][1]["result"]["price"],
+        )
+        self.assertContains(simulated, "売り込み元 2県")
+        self.assertTrue(tomato["is_favorable"])
+        self.assertContains(
+            simulated, "試算上、静岡県は他の登録県より直線距離が近く有利です"
+        )
+        self.assertContains(simulated, 'stroke="#dc2626" stroke-width="3"')
+        self.assertContains(simulated, 'stroke-dasharray="4 3"')
+        self.assertContains(
+            simulated,
+            '<span class="badge bg-danger-subtle text-danger-emphasis">有利</span>',
+        )
+        self.assertContains(simulated, "最短区間の拡大（1県）")
+        zoom = tomato["zoom"]
+        for point in (
+            tomato["suppliers"][0]["point"],
+            simulated.context["simulation_map_target"],
+        ):
+            self.assertLess(zoom["x"], point["x"])
+            self.assertLess(point["x"], zoom["x"] + zoom["width"])
+            self.assertLess(zoom["y"], point["y"])
+            self.assertLess(point["y"], zoom["y"] + zoom["height"])
+        self.assertContains(simulated, "実際の価格や輸送費を予測するものではありません")
+        no_target_crop = self.client.get(
+            reverse("soil:prefecture_detail", args=[12]),
+            {"rain_prefecture": "11", "normal_price": "1000"},
+        )
+        self.assertContains(no_target_crop, "にら")
+        nira = next(
+            item
+            for item in no_target_crop.context["crop_candidates"]
+            if item["name"] == "にら"
+        )
+        self.assertFalse(nira["is_favorable"])
+        self.assertContains(no_target_crop, "千葉県（自県）")
+        self.assertContains(no_target_crop, "概略図")
+        self.assertContains(
+            no_target_crop, "soil_analysis/images/prefecture-boundaries.svg"
+        )
+        self.assertContains(no_target_crop, "国土数値情報（行政区域データ）")
+        self.assertContains(no_target_crop, 'role="tablist" aria-label="作物を選択"')
+        self.assertContains(
+            no_target_crop, 'class="tab-pane fade show active" id="crop-result-1"'
+        )
+        self.assertContains(no_target_crop, 'class="tab-pane fade" id="crop-result-2"')
+        self.assertContains(no_target_crop, 'id="crop-result-1" role="tabpanel"')
+        self.assertContains(no_target_crop, 'id="crop-result-2" role="tabpanel"')
+        self.assertContains(no_target_crop, 'data-bs-target="#crop-result-2"')
+        self.assertContains(no_target_crop, "<th>通常価格</th><th>試算単価</th>")
+        self.assertContains(no_target_crop, "<td>1,000円</td>", count=4)
+        less_favorable = self.client.get(
+            reverse("soil:prefecture_detail", args=[23]),
+            {"rain_prefecture": "12", "normal_price": "1000"},
+        )
+        less_tomato = next(
+            item
+            for item in less_favorable.context["crop_candidates"]
+            if item["name"] == "トマト"
+        )
+        self.assertEqual(less_tomato["suppliers"][0]["area"].prefecture_name, "静岡県")
+        closest = less_tomato["suppliers"][0]["point"]
+        target = less_favorable.context["simulation_map_target"]
+        self.assertContains(
+            less_favorable,
+            f'x1="{closest["x"]}" y1="{closest["y"]}" x2="{target["x"]}" y2="{target["y"]}" stroke="#dc2626"',
+        )
+        self.assertNotContains(
+            less_favorable,
+            '<span class="badge bg-danger-subtle text-danger-emphasis">有利</span>',
+        )
+        self.assertContains(less_favorable, "最短区間の拡大（1県）")
+        self.assertTrue(less_tomato["zoom"])
+        self.assertNotContains(
+            less_favorable, "試算上、愛知県は他の登録県より直線距離が近く有利です"
+        )
+
+        def simulate_tied(origin, target, price):
+            result = simulate(origin, target, price)
+            if result:
+                result["rate"] = 10
+            return result
+
+        with patch("soil_analysis.views.simulate", side_effect=simulate_tied):
+            tied = self.client.get(
+                reverse("soil:prefecture_detail", args=[22]),
+                {"rain_prefecture": "12", "normal_price": "1000"},
+            )
+        tied_tomato = next(
+            item for item in tied.context["crop_candidates"] if item["name"] == "トマト"
+        )
+        self.assertFalse(tied_tomato["is_favorable"])
+        self.assertContains(tied, 'stroke="#dc2626" stroke-width="3"', count=2)
+        invalid = self.client.get(
+            reverse("soil:prefecture_detail", args=[22]),
+            {"rain_prefecture": "22", "normal_price": "0"},
+        )
+        self.assertContains(invalid, "通常価格を入力してください")
 
     def test_prefecture_detail_view_displays_empty_state_without_land(self):
         """
@@ -899,7 +1041,8 @@ class PrefectureCommercialAreaDashboardTest(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "沖縄県の地域分析詳細")
-        self.assertContains(response, "沖縄県 に関係する売り込み候補はありません。")
+        self.assertContains(response, "雨降り農作物単価向上シミュレーター")
+        self.assertContains(response, "この県には作付台帳の作物が登録されていません。")
         self.assertContains(response, "沖縄県 に登録済みの圃場はありません。")
 
     @staticmethod
