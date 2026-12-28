@@ -146,7 +146,13 @@
                                                 <text x="14" y="19" fill="#334155" font-size="9">自県・雨の県の拡大</text>
                                             {% endif %}
                                         </svg>
-                                        <p class="small text-muted">概略図：赤＝雨の県、橙＝{{ area.prefecture_name }}、青＝他の売り込み元。太い橙線＝試算上の最短距離。点は県庁所在地です。</p>
+                                        <div class="small text-muted mt-2" aria-label="地図の凡例">
+                                            <div><span aria-hidden="true" style="color:#dc2626">●</span> 雨の県</div>
+                                            <div><span aria-hidden="true" style="color:{% if crop.is_favorable %}#c2410c{% else %}#f59e0b{% endif %}">●</span> {{ area.prefecture_name }}（自県）</div>
+                                            <div><span aria-hidden="true" style="color:#2563eb">●</span> 他の売り込み元</div>
+                                            {% if crop.is_favorable %}<div><span aria-hidden="true" style="color:#c2410c">━━</span> 試算上の最短距離</div>{% endif %}
+                                            <div>点は県庁所在地です。</div>
+                                        </div>
                                         <p class="small text-muted">地図: <a href="https://nlftp.mlit.go.jp/ksj/">国土数値情報（行政区域データ）</a>を基にした<a href="https://github.com/ricewin/simplify-japan-geojson">ricewin のデータ</a>を統合・簡略化（<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>）。</p>
                                         </div>
                                         <div class="col-12 col-md-7 col-lg-8">
