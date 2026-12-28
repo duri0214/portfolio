@@ -68,3 +68,54 @@
     .income-equation { grid-template-columns: 1fr; text-align: center; }
     .income-equation > span { line-height: 1; }
 }
+
+.income-legend-2018 { background: #8daf83; }
+.income-fill-2018 { background: #8daf83; }
+.income-comparison-bar { grid-template-columns: 48px minmax(0, 1fr) 98px; }
+.income-comparison-bar > strong { font-variant-numeric: tabular-nums; }
+.income-formula-note { display: grid; gap: 7px; margin-top: 22px; padding: 16px 18px; border-left: 3px solid #6e956d; border-radius: 8px; background: #f4f7f1; }
+.income-formula-note > strong { font-size: .84rem; }
+.income-formula-note > span { font-size: 1rem; font-weight: 750; }
+.income-formula-note > p { margin: 0; color: var(--muted); font-size: .8rem; line-height: 1.65; }
+.income-price-context { margin-top: 52px; }
+.income-context-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.income-context-card { padding: clamp(20px, 3vw, 28px); border: 1px solid var(--border); border-radius: 14px; background: #fff; box-shadow: 0 4px 18px #263d320b; }
+.income-context-cpi { background: #f5f8f2; }
+.income-context-2024 { background: #fffaf1; border-color: #eadfc9; }
+.income-context-label { margin: 0 0 9px; color: #68815c; font-size: .7rem; font-weight: 800; letter-spacing: .1em; }
+.income-context-card h3 { margin-bottom: 16px; font-size: 1.12rem; font-weight: 750; line-height: 1.5; }
+.income-cpi-values { display: flex; align-items: center; gap: 17px; margin: 18px 0; }
+.income-cpi-values > span { display: grid; gap: 2px; }
+.income-cpi-values small { color: var(--muted); font-size: .73rem; }
+.income-cpi-values strong { color: #37684a; font-size: 2rem; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.income-cpi-values > i { color: #789078; }
+.income-context-card > p:not(.income-context-label) { margin-bottom: 10px; color: #536658; font-size: .86rem; line-height: 1.75; }
+.income-context-card > small { display: block; color: var(--muted); font-size: .73rem; line-height: 1.65; }
+.income-context-ledger { margin: 16px 0; }
+.income-context-ledger > div { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid #e9e2d4; }
+.income-context-ledger dt { color: #5f6d60; font-size: .8rem; }
+.income-context-ledger dd { margin: 0; font-size: .87rem; font-weight: 750; font-variant-numeric: tabular-nums; text-align: right; }
+.income-context-ledger dd small { display: inline-block; min-width: 52px; margin-left: 5px; color: #6f886d; font-size: .74rem; font-weight: 700; }
+.income-context-ledger .income-context-result { border-top: 1px solid #d8c9ab; }
+.income-context-ledger .income-context-result dd { color: #7d6233; }
+.income-distribution-bars { gap: 19px; }
+.income-distribution-row { display: grid; grid-template-columns: minmax(130px, .65fr) minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 12px; padding-top: 15px; border-top: 1px solid var(--border); }
+.income-distribution-row h4 { margin: 0; font-size: .82rem; font-weight: 750; }
+.income-distribution-value { display: grid; grid-template-columns: 39px minmax(0, 1fr) 54px; align-items: center; gap: 7px; }
+.income-distribution-value > span { color: var(--muted); font-size: .72rem; font-weight: 700; }
+.income-distribution-value > strong { font-size: .76rem; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.income-distribution-value .income-track { height: 9px; }
+.income-takeaway-years { display: flex; align-items: center; gap: 9px; color: #55735a; }
+.income-takeaway-years > strong { color: #316944; font-size: clamp(2.4rem, 4vw, 3.5rem); line-height: 1; letter-spacing: -.04em; }
+.income-takeaway-years > strong small { margin-left: 2px; font-size: .4em; }
+.income-takeaway-years > i { color: #91a28b; font-size: .9rem; }
+@media (max-width: 767px) {
+    .income-context-grid { grid-template-columns: 1fr; }
+    .income-comparison-bar { grid-template-columns: 42px minmax(0, 1fr) 88px; gap: 7px; }
+    .income-distribution-row { grid-template-columns: 1fr; gap: 9px; }
+    .income-distribution-value { grid-template-columns: 40px minmax(0, 1fr) 55px; }
+}
+@media (min-width: 768px) and (max-width: 991px) {
+    .income-takeaway-years > strong { font-size: 2rem; }
+    .income-takeaway-years { gap: 6px; }
+}

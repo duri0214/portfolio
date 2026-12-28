@@ -3,71 +3,191 @@
 {% block extra_css %}<link rel="stylesheet" href="{% static 'soil_analysis/css/reports/income.css' %}">{% endblock %}
 {% block content %}
 <main class="container my-4 income-report">
-  <nav aria-label="breadcrumb" class="mb-4 border-bottom pb-2"><ol class="breadcrumb mb-0 small"><li class="breadcrumb-item"><a href="{% url 'soil:home' %}">土壌分析CRM</a></li><li class="breadcrumb-item"><a href="{% url 'soil:reports' %}">調査・分析レポート</a></li><li class="breadcrumb-item active" aria-current="page">農業所得の分布</li></ol></nav>
+  <nav aria-label="breadcrumb" class="mb-4 border-bottom pb-2">
+    <ol class="breadcrumb mb-0 small">
+      <li class="breadcrumb-item"><a href="{% url 'soil:home' %}">土壌分析CRM</a></li>
+      <li class="breadcrumb-item"><a href="{% url 'soil:reports' %}">調査・分析レポート</a></li>
+      <li class="breadcrumb-item active" aria-current="page">農業所得の分布</li>
+    </ol>
+  </nav>
 
   <header class="income-hero">
     <p class="income-eyebrow"><i class="fas fa-chart-bar me-2"></i>農業所得 / 統計レポート</p>
-    <h1 class="display-6">農業所得200万円以下の<br>農家は多数か</h1>
-    <p class="income-lead">2007年と2024年を、同じ指標・同じ尺度の棒グラフで比較します。<br>所得階層の割合は、分布が公表されている2007年の資料に限って確認します。</p>
-    <div class="income-meta"><span>平均：2007年・2024年</span><span>所得分布：2007年</span><span>出典：農林水産省</span></div>
+    <h1 class="display-6">平均だけでは見えない<br>農業所得の実像</h1>
+    <p class="income-lead">2007年・2018年・2024年の平均を同じ目盛りで比較。所得階層の分布と、物価や農産物価格が数字に与える影響も確認します。</p>
+    <div class="income-meta">
+      <span>平均：2007年・2018年・2024年</span>
+      <span>所得分布：2007年・2018年</span>
+      <span>出典：農林水産省・e-Stat</span>
+    </div>
   </header>
 
   <section class="income-comparison" aria-labelledby="income-comparison-title">
-    <div class="income-section-heading"><p class="income-kicker">KEY FINDING / 2007 × 2024</p><h2 id="income-comparison-title">1経営体当たりの平均農業所得</h2><p>同じ区分を同じ目盛りで並べ、年次ごとの差を見比べます。</p></div>
+    <div class="income-section-heading">
+      <p class="income-kicker">KEY FINDING / 2007 → 2018 → 2024</p>
+      <h2 id="income-comparison-title">1経営体当たりの平均農業所得</h2>
+      <p>全体平均と、農業を主な収入源とする経営体の平均を、各年で同じ並び・同じ目盛りにしました。</p>
+    </div>
     <figure class="income-panel income-comparison-panel mb-0">
-      <div class="income-chart-heading"><div><p class="income-kicker">全国・1経営体当たり</p><h3>平均農業所得</h3></div><span class="income-chart-unit">万円 / 経営体</span></div>
-      <div class="income-chart-legend" aria-label="年の凡例"><span><i class="income-legend-swatch income-legend-2007"></i>2007年</span><span><i class="income-legend-swatch income-legend-2024"></i>2024年</span></div>
+      <div class="income-chart-heading">
+        <div><p class="income-kicker">全国・1経営体当たり</p><h3>平均農業所得</h3></div>
+        <span class="income-chart-unit">万円 / 経営体</span>
+      </div>
+      <div class="income-chart-legend" aria-label="年の凡例">
+        <span><i class="income-legend-swatch income-legend-2007"></i>2007年</span>
+        <span><i class="income-legend-swatch income-legend-2018"></i>2018年</span>
+        <span><i class="income-legend-swatch income-legend-2024"></i>2024年</span>
+      </div>
       <div class="income-comparison-rows">
-        <section class="income-comparison-row" aria-label="全体平均の2007年・2024年比較">
+        <section class="income-comparison-row" aria-label="全体平均の2007年・2018年・2024年比較">
           <h4>全体平均</h4>
           <div class="income-comparison-bars">
-            <div class="income-comparison-bar"><span class="income-comparison-year">2007</span><div class="income-track" role="img" aria-label="120万円、共通目盛り600万円"><span class="income-fill primary" style="width:20%"></span></div><strong>120万円</strong></div>
-            <div class="income-comparison-bar"><span class="income-comparison-year">2024</span><div class="income-track" role="img" aria-label="169.4万円、共通目盛り600万円"><span class="income-fill gold" style="width:28.23%"></span></div><strong>169.4万円</strong></div>
+            <div class="income-comparison-bar"><span class="income-comparison-year">2007</span><div class="income-track" role="img" aria-label="119.5万円、共通目盛り700万円"><span class="income-fill primary" style="width:17.07%"></span></div><strong>119.5万円</strong></div>
+            <div class="income-comparison-bar"><span class="income-comparison-year">2018</span><div class="income-track" role="img" aria-label="174.1万円、共通目盛り700万円"><span class="income-fill income-fill-2018" style="width:24.87%"></span></div><strong>174.1万円</strong></div>
+            <div class="income-comparison-bar"><span class="income-comparison-year">2024</span><div class="income-track" role="img" aria-label="169.4万円、共通目盛り700万円"><span class="income-fill gold" style="width:24.2%"></span></div><strong>169.4万円</strong></div>
           </div>
         </section>
-        <section class="income-comparison-row" aria-label="主業経営体の平均農業所得">
-          <h4>主業経営体平均</h4>
+        <section class="income-comparison-row" aria-label="農業が主な経営体の平均農業所得">
+          <h4>農業が主な経営体</h4>
           <div class="income-comparison-bars">
-            <div class="income-comparison-bar"><span class="income-comparison-year">2007</span><div class="income-track" role="img" aria-label="425万円、共通目盛り600万円"><span class="income-fill primary" style="width:70.83%"></span></div><strong>425万円</strong></div>
-            <div class="income-comparison-bar"><span class="income-comparison-year">2024</span><div class="income-track" role="img" aria-label="494.2万円、共通目盛り600万円"><span class="income-fill gold" style="width:82.37%"></span></div><strong>494.2万円</strong></div>
+            <div class="income-comparison-bar"><span class="income-comparison-year">2007</span><div class="income-track" role="img" aria-label="425万円、共通目盛り700万円"><span class="income-fill primary" style="width:60.71%"></span></div><strong>425万円</strong></div>
+            <div class="income-comparison-bar"><span class="income-comparison-year">2018</span><div class="income-track" role="img" aria-label="661.6万円、共通目盛り700万円"><span class="income-fill income-fill-2018" style="width:94.51%"></span></div><strong>661.6万円</strong></div>
+            <div class="income-comparison-bar"><span class="income-comparison-year">2024</span><div class="income-track" role="img" aria-label="494.2万円、共通目盛り700万円"><span class="income-fill gold" style="width:70.6%"></span></div><strong>494.2万円</strong></div>
           </div>
         </section>
       </div>
-      <div class="income-scale"><span>0万円</span><span>共通目盛：600万円</span></div>
-      <figcaption>2007年は販売を目的とする農業経営体（個別経営）、2024年は個人経営体の平均です。金額は各年の名目値で、調査体系や対象定義にも変更があるため、厳密な連続時系列ではありません。平均値から「200万円以下の割合」は分かりません。<a href="https://www.maff.go.jp/j/wpaper/w_maff/h27/pdf/27_sankou.pdf#page=121">2007年の平均</a> / <a href="https://www.maff.go.jp/j/tokei/kouhyou/noukei/einou/pdf/einou_24.pdf#page=2">2024年の農業経営収支</a> / <a href="https://www.maff.go.jp/j/tokei/sihyo/data/12-1.html">2024年の個人経営体平均</a></figcaption>
+      <div class="income-scale"><span>0万円</span><span>共通目盛：700万円</span></div>
+      <div class="income-formula-note">
+        <strong>どちらも計算式は同じ</strong>
+        <span>農業粗収益 − 農業経営費 ＝ 農業所得</span>
+        <p>違うのは平均する相手です。「全体平均」はその年の統計対象全体、「農業が主な経営体」はその年の主業区分に当てはまる経営体を集計しています。定義は2019年の調査見直し前後で異なります。</p>
+      </div>
+      <figcaption>金額は各年の名目値です。2007・2018年の「個別経営」と2024年の「個人経営体」では調査体系・対象定義が異なり、2019年に調査方法と表章項目も見直されています。長期の厳密な同一条件比較ではありません。<a href="https://www.e-stat.go.jp/dbview?sid=0003415921">2018年 e-Stat（主業経営体）</a> ／ <a href="https://www.maff.go.jp/j/wpaper/w_maff/h27/pdf/27_sankou.pdf#page=121">2007年の平均</a> ／ <a href="https://www.maff.go.jp/j/tokei/kouhyou/noukei/einou/pdf/einou_24.pdf#page=2">2024年の農業経営収支</a> ／ <a href="https://www.maff.go.jp/j/tokei/sihyo/data/12-1.html">2024年の個人経営体平均</a></figcaption>
     </figure>
   </section>
 
+  <section class="income-price-context" aria-labelledby="income-price-title">
+    <div class="income-section-heading">
+      <p class="income-kicker">PRICE &amp; PURCHASING POWER</p>
+      <h2 id="income-price-title">平均の上昇には、物価と農産物価格も効いている</h2>
+      <p>名目の増加をそのまま、農家の暮らしやすさの伸びとは読めません。</p>
+    </div>
+    <div class="income-context-grid">
+      <article class="income-context-card income-context-cpi">
+        <p class="income-context-label">2007 → 2024 / 消費者物価指数</p>
+        <h3>名目 +42% は、物価調整すると約 +25% の目安</h3>
+        <div class="income-cpi-values"><span><small>2007年</small><strong>95.5</strong></span><i aria-hidden="true">→</i><span><small>2024年</small><strong>108.5</strong></span></div>
+        <p>全体平均は119.5万円から169.4万円へ増えました。総合CPIで単純に2007年価格へ置き直すと、2024年の169.4万円は約149万円相当です。</p>
+        <small>一般消費者物価による概算です。肥料・燃料などの農業資材価格や農産物の販売価格は別に動くため、農業経営の実質利益を示す値ではありません。</small>
+      </article>
+      <article class="income-context-card income-context-2024">
+        <p class="income-context-label">2024 / 前年との比較・全農業経営体</p>
+        <h3>収入の伸びが費用の伸びを上回った</h3>
+        <dl class="income-context-ledger">
+          <div><dt>農業粗収益</dt><dd>1,369.9万円 <small>+9.8%</small></dd></div>
+          <div><dt>農業経営費</dt><dd>1,201.3万円 <small>+6.0%</small></dd></div>
+          <div class="income-context-result"><dt>農業所得</dt><dd>168.6万円 <small>+47.6%</small></dd></div>
+        </dl>
+        <p>農水省は粗収益の増加要因に、米・野菜・牛乳などの価格上昇を挙げています。費用も増えましたが、肥料などの資材価格の上昇が前年までより落ち着いたことも所得増に影響しました。</p>
+        <small>この前年比は全農業経営体の平均です。上のグラフの個人経営体平均169.4万円とは集計対象が異なります。</small>
+      </article>
+    </div>
+    <p class="income-year-note">読み方：2007年比では名目所得も物価調整後の目安も上ですが、全体平均は2018年の174.1万円から2024年の169.4万円へ下がっています。主業区分の平均も661.6万円から494.2万円へ下がりました。農産物価格、費用、経営体の構成や統計定義を分けて見る必要があります。</p>
+  </section>
+
   <section class="income-distribution" aria-labelledby="income-distribution-title">
-    <div class="income-section-heading"><p class="income-kicker">REFERENCE / 2007 DISTRIBUTION</p><h2 id="income-distribution-title">販売農家の所得分布</h2><p>2007年の推計では、100万円未満が68.5％でした。したがって、200万円以下も少なくとも68.5％です。</p></div>
+    <div class="income-section-heading">
+      <p class="income-kicker">INCOME DISTRIBUTION / 2007 &amp; 2018</p>
+      <h2 id="income-distribution-title">所得階層の分布は、2007年の後も公表されていた</h2>
+      <p>e-Statの推定経営体数分布表を同じ所得区分で集計すると、200万円未満の割合は2007年79.9%、2018年75.6%でした。</p>
+    </div>
     <div class="income-year-layout">
-      <aside class="income-year-takeaway"><span>200万円以下は<br>少なくとも</span><strong>68.5<small>%</small></strong><span>100万円未満の割合だけで過半数</span></aside>
+      <aside class="income-year-takeaway">
+        <span>200万円未満の割合</span>
+        <div class="income-takeaway-years"><strong>79.9<small>%</small></strong><i aria-hidden="true">→</i><strong>75.6<small>%</small></strong></div>
+        <span>2007年から2018年に4.3ポイント低下</span>
+      </aside>
       <figure class="income-panel mb-0">
-        <div class="income-chart-heading"><div><p class="income-kicker">販売農家・農水省推計</p><h3>所得階層別の構成比</h3></div><span class="income-chart-unit">割合（％）</span></div>
-        <div class="income-bars">
-          <div><p>100万円未満 <strong>68.5%</strong></p><div class="income-track"><span class="income-fill primary" style="width:68.5%"></span></div></div>
-          <div><p>100〜200万円 <strong>11.4%</strong></p><div class="income-track"><span class="income-fill accent" style="width:11.4%"></span></div></div>
-          <div><p>200〜300万円 <strong>6.3%</strong></p><div class="income-track"><span class="income-fill" style="width:6.3%"></span></div></div>
-          <div><p>300〜500万円 <strong>7.1%</strong></p><div class="income-track"><span class="income-fill" style="width:7.1%"></span></div></div>
-          <div><p>500〜1,000万円 <strong>5.1%</strong></p><div class="income-track"><span class="income-fill" style="width:5.1%"></span></div></div>
-          <div><p>1,000万円以上 <strong>1.6%</strong></p><div class="income-track"><span class="income-fill" style="width:1.6%"></span></div></div>
+        <div class="income-chart-heading">
+          <div><p class="income-kicker">e-Stat / 推定経営体数分布</p><h3>農業所得階層別の構成比</h3></div>
+          <span class="income-chart-unit">割合（％）</span>
         </div>
-        <figcaption>階層ごとの割合です。階層の境界を厳密に照合できないため、合算値を「200万円以下」の割合とはしていません。<a href="https://www.maff.go.jp/j/council/seisaku/kikaku/bukai/24/pdf/data-1.pdf#page=34">出典：農林水産省 図3-16</a></figcaption>
+        <div class="income-chart-legend" aria-label="年の凡例">
+          <span><i class="income-legend-swatch income-legend-2007"></i>2007年</span>
+          <span><i class="income-legend-swatch income-legend-2018"></i>2018年</span>
+        </div>
+        <div class="income-bars income-distribution-bars">
+          <div class="income-distribution-row">
+            <h4>100万円未満</h4>
+            <div class="income-distribution-value"><span>2007</span><div class="income-track"><span class="income-fill primary" style="width:68.5%"></span></div><strong>68.5%</strong></div>
+            <div class="income-distribution-value"><span>2018</span><div class="income-track"><span class="income-fill income-fill-2018" style="width:64.1%"></span></div><strong>64.1%</strong></div>
+          </div>
+          <div class="income-distribution-row">
+            <h4>100〜200万円未満</h4>
+            <div class="income-distribution-value"><span>2007</span><div class="income-track"><span class="income-fill primary" style="width:11.4%"></span></div><strong>11.4%</strong></div>
+            <div class="income-distribution-value"><span>2018</span><div class="income-track"><span class="income-fill income-fill-2018" style="width:11.5%"></span></div><strong>11.5%</strong></div>
+          </div>
+          <div class="income-distribution-row">
+            <h4>200万円以上</h4>
+            <div class="income-distribution-value"><span>2007</span><div class="income-track"><span class="income-fill primary" style="width:20.1%"></span></div><strong>20.1%</strong></div>
+            <div class="income-distribution-value"><span>2018</span><div class="income-track"><span class="income-fill income-fill-2018" style="width:24.4%"></span></div><strong>24.4%</strong></div>
+          </div>
+        </div>
+        <figcaption>所得分布表の「万分比」を割合に換算し、50万円区分を合算しています。2007・2018年は2019年の調査見直し前の系列です。<a href="https://www.e-stat.go.jp/dbview?sid=0003313421">2007年 e-Stat</a> ／ <a href="https://www.e-stat.go.jp/dbview?sid=0003416017">2018年 e-Stat</a></figcaption>
       </figure>
     </div>
-    <p class="income-year-note">この比較で参照した2024年の農林水産省資料には平均所得が掲載されていますが、2007年と同じ所得階層別の構成比は掲載されていません。2007年の推計を現在の農家全体へそのまま当てはめることはできません。対象と出典の詳細は<a href="#income-sources">ページ末尾</a>に記載しています。</p>
+    <p class="income-year-note">2019年から経営体の区分、調査項目、税務申告資料からの転記方法などが見直され、平成30年以前と接続しにくい項目が生じました。2024年の現行表では同じ所得階層の構成比を確認できません。平均値だけから200万円未満の割合を推定することもできません。</p>
   </section>
 
   <section class="income-reading" aria-labelledby="income-reading-title">
-    <div class="income-section-heading"><p class="income-kicker">02 / HOW TO READ</p><h2 id="income-reading-title">数字の向こうにある暮らし</h2><p>農業所得は、世帯が使えるお金のすべてではありません。</p></div>
+    <div class="income-section-heading">
+      <p class="income-kicker">HOW TO READ</p>
+      <h2 id="income-reading-title">「全体」と「主業」は、計算式でなく集計対象が違う</h2>
+      <p>どちらも、農業経営の収支から計算した1経営体当たりの農業所得です。</p>
+    </div>
     <div class="income-reading-grid">
-      <article class="income-reading-main"><span class="income-reading-icon"><i class="fas fa-seedling"></i></span><h3>農業所得は、売上から経費を引いたもの</h3><div class="income-equation"><div><small>農業の収入</small><strong>農業粗収益</strong></div><span>−</span><div><small>生産・経営にかかる</small><strong>農業経営費</strong></div><span>＝</span><div><small>農業から得た</small><strong>農業所得</strong></div></div><p>会社員の給与収入や、給与・年金などを含む世帯総所得とは異なります。個人・世帯・経営体という単位にも注意が必要です。</p></article>
-      <article class="income-reading-side"><span class="income-reading-icon"><i class="fas fa-home"></i></span><h3>農外の収入もある</h3><p>兼業の給与や年金など、農業以外の収入がある世帯もあります。農業所得だけから世帯全体の生活水準は判断できません。</p><a href="https://nougyorieki-lab.or.jp/management/15499/">参考：民間の確定申告データ分析 <i class="fas fa-arrow-right ms-1"></i></a><small>農業簿記等の利用者を対象とした分析で、全国の農家を代表する統計ではありません。</small></article>
+      <article class="income-reading-main">
+        <span class="income-reading-icon"><i class="fas fa-seedling"></i></span>
+        <h3>農業所得の計算</h3>
+        <div class="income-equation">
+          <div><small>農業の収入</small><strong>農業粗収益</strong></div>
+          <span>−</span>
+          <div><small>生産・経営にかかる費用</small><strong>農業経営費</strong></div>
+          <span>＝</span>
+          <div><small>農業から得た所得</small><strong>農業所得</strong></div>
+        </div>
+        <p>全体平均は、その年の統計対象となる経営体全体でこの差額を平均した値です。主業区分の平均は、その年の基準で主業と分類された経営体に絞り、同じ差額を平均しています。2024年の定義では、農業所得が世帯所得の50%以上で、農業に年60日以上従事する65歳未満の世帯員がいる個人経営体が主業経営体です。</p>
+      </article>
+      <article class="income-reading-side">
+        <span class="income-reading-icon"><i class="fas fa-home"></i></span>
+        <h3>農業所得は世帯所得の全部ではない</h3>
+        <p>兼業の給与や年金など、農業以外の収入がある世帯もあります。農業所得だけから世帯全体の生活水準は判断できません。</p>
+        <a href="https://nougyorieki-lab.or.jp/management/15499/">参考：民間の確定申告データ分析 <i class="fas fa-arrow-right ms-1"></i></a>
+        <small>農業簿記等の利用者を対象とした分析で、全国の農家を代表する統計ではありません。</small>
+      </article>
     </div>
   </section>
 
-  <section class="income-ja"><div><p class="income-kicker">03 / JA BANK</p><h2>JAバンクの利用者と<br>農家は同じではない</h2></div><div><p>JAバンクは農家以外も利用できます。公式資料から個人利用者の人数と定義は特定できておらず、貯金残高や口座数を農家数と同一視することもできません。農業所得と利用者数の因果関係も、このデータからは分かりません。</p><a href="{% url 'soil:ja_financial_structure' %}">関連レポート：JA収支構造分析 <i class="fas fa-arrow-right ms-1"></i></a></div></section>
+  <section class="income-ja">
+    <div><p class="income-kicker">RELATED / JA BANK</p><h2>JAバンクの利用者と<br>農家は同じではない</h2></div>
+    <div>
+      <p>JAバンクは農家以外も利用できます。公式資料から個人利用者の人数と定義は特定できておらず、貯金残高や口座数を農家数と同一視することもできません。農業所得と利用者数の因果関係も、このデータからは分かりません。</p>
+      <a href="{% url 'soil:ja_financial_structure' %}">関連レポート：JA収支構造分析 <i class="fas fa-arrow-right ms-1"></i></a>
+    </div>
+  </section>
 
-  <footer class="income-sources" id="income-sources"><h2>出典・対象について</h2><p>2007年の販売農家は、当時、経営耕地30a以上または年間農産物販売金額50万円以上の農家。一戸一法人以外の法人組織・任意組織は含みません。農水省が経営形態別経営統計の組替集計と農業構造動態調査から推計したもので、戸数は丸められています。</p><p><a href="https://www.maff.go.jp/j/council/seisaku/kikaku/bukai/24/pdf/data-1.pdf#page=34">農水省：2007年所得階層別の割合</a> ／ <a href="https://www.maff.go.jp/j/nousei_kaikaku/n_kaigou/02/pdf/data1.pdf#page=9">販売農家の定義</a> ／ <a href="https://www.maff.go.jp/j/tokei/sihyo/data/12-1.html">農水省：2024年農業所得の平均</a> ／ <a href="https://www.e-stat.go.jp/stat-search/file-download?fileKind=2&amp;statInfId=000040429833">e-Stat：令和6年農業経営統計調査</a> ／ <a href="https://www.jabank.org/faq/service/">JAバンク：よくあるご質問</a> ／ <a href="https://www.jabank.org/about/jyokyo/">JAバンク：貯貸金動向等</a></p></footer>
+  <footer class="income-sources" id="income-sources">
+    <h2>出典・対象について</h2>
+    <p>2007・2018年の階層別構成比は農業所得の推定経営体数分布表を集計。2007・2018年の平均値は農林水産省の経営形態別経営統計、2024年の平均値は営農類型別経営統計によるものです。2019年調査から個別経営体が個人経営体・法人経営体に分かれ、調査項目も会計基準と税務申告資料に合わせて見直されています。</p>
+    <p>
+      <a href="https://www.e-stat.go.jp/dbview?sid=0003313421">e-Stat：2007年農業所得分布</a> ／
+      <a href="https://www.e-stat.go.jp/dbview?sid=0003416017">e-Stat：2018年農業所得分布</a> ／
+      <a href="https://www.e-stat.go.jp/dbview?sid=0003415921">e-Stat：2018年主業経営体</a> ／
+      <a href="https://www.e-stat.go.jp/stat-search/file-download?fileKind=2&amp;statInfId=000040036080#page=37">e-Stat：2019年の調査体系・表章項目見直し</a> ／
+      <a href="https://www.maff.go.jp/j/wpaper/w_maff/r7/pdf/zentaiban.pdf#page=104">農水省：2024年の経営収支と価格要因</a> ／
+      <a href="https://www.maff.go.jp/j/tokei/sihyo/data/12-1.html">農水省：2024年の個人経営体平均</a> ／
+      <a href="https://www.e-stat.go.jp/stat-search/file-download?fileKind=2&amp;statInfId=000040430821#page=5">e-Stat：消費者物価指数（2007・2018・2024年）</a>
+    </p>
+  </footer>
 </main>
 {% endblock %}
