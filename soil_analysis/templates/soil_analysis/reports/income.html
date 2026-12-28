@@ -87,24 +87,27 @@
             <span><i class="income-legend-swatch income-legend-2007"></i>2007年</span>
             <span><i class="income-legend-swatch income-legend-2018"></i>2018年</span>
           </div>
-          <div class="income-bars income-distribution-bars">
-            <div class="income-distribution-row">
-              <h4>100万円未満</h4>
-              <div class="income-distribution-value"><span>2007</span><div class="income-track"><span class="income-fill primary" style="width:68.5%"></span></div><strong>68.5%</strong></div>
-              <div class="income-distribution-value"><span>2018</span><div class="income-track"><span class="income-fill income-fill-2018" style="width:64.1%"></span></div><strong>64.1%</strong></div>
+          <div class="income-pie-years" role="group" aria-label="所得階層の構成比を円グラフで比較">
+            <div class="income-pie-year" role="group" aria-labelledby="income-pie-2007-title">
+              <h4 id="income-pie-2007-title">2007年</h4>
+              <div class="income-pie-chart income-pie-2007" role="img" aria-label="2007年。100万円未満68.5%、100万円以上200万円未満11.4%、200万円以上20.1%"></div>
             </div>
-            <div class="income-distribution-row">
-              <h4>100〜200万円未満</h4>
-              <div class="income-distribution-value"><span>2007</span><div class="income-track"><span class="income-fill primary" style="width:11.4%"></span></div><strong>11.4%</strong></div>
-              <div class="income-distribution-value"><span>2018</span><div class="income-track"><span class="income-fill income-fill-2018" style="width:11.5%"></span></div><strong>11.5%</strong></div>
-            </div>
-            <div class="income-distribution-row">
-              <h4>200万円以上</h4>
-              <div class="income-distribution-value"><span>2007</span><div class="income-track"><span class="income-fill primary" style="width:20.1%"></span></div><strong>20.1%</strong></div>
-              <div class="income-distribution-value"><span>2018</span><div class="income-track"><span class="income-fill income-fill-2018" style="width:24.4%"></span></div><strong>24.4%</strong></div>
+            <div class="income-pie-year" role="group" aria-labelledby="income-pie-2018-title">
+              <h4 id="income-pie-2018-title">2018年</h4>
+              <div class="income-pie-chart income-pie-2018" role="img" aria-label="2018年。100万円未満64.1%、100万円以上200万円未満11.5%、200万円以上24.4%"></div>
             </div>
           </div>
-          <figcaption>所得分布表の「万分比」を割合に換算し、50万円区分を合算しています。比較年の2007年・2018年に加え、2016年・2017年の年次表も公開されています。<a href="https://www.e-stat.go.jp/dbview?sid=0003313421">2007年 e-Stat</a> ／ <a href="https://www.e-stat.go.jp/dbview?sid=0003274899">2016年 e-Stat</a> ／ <a href="https://www.e-stat.go.jp/dbview?sid=0001700091">2017年 e-Stat</a> ／ <a href="https://www.e-stat.go.jp/dbview?sid=0003416017">2018年 e-Stat</a></figcaption>
+          <table class="income-pie-values" aria-label="年別・所得階層別の構成比">
+            <thead>
+              <tr><th scope="col">所得階層</th><th scope="col">2007年</th><th scope="col">2018年</th></tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row"><span class="income-pie-swatch income-pie-swatch-low"></span>100万円未満</th><td>68.5%</td><td>64.1%</td></tr>
+              <tr><th scope="row"><span class="income-pie-swatch income-pie-swatch-mid"></span>100〜200万円未満</th><td>11.4%</td><td>11.5%</td></tr>
+              <tr><th scope="row"><span class="income-pie-swatch income-pie-swatch-high"></span>200万円以上</th><td>20.1%</td><td>24.4%</td></tr>
+            </tbody>
+          </table>
+          <figcaption>所得分布表の「万分比」を割合に換算し、50万円区分を合算しています。各年の3区分の合計は100.0%です。比較年の2007年・2018年に加え、2016年・2017年の年次表も公開されています。<a href="https://www.e-stat.go.jp/dbview?sid=0003313421">2007年 e-Stat</a> ／ <a href="https://www.e-stat.go.jp/dbview?sid=0003274899">2016年 e-Stat</a> ／ <a href="https://www.e-stat.go.jp/dbview?sid=0001700091">2017年 e-Stat</a> ／ <a href="https://www.e-stat.go.jp/dbview?sid=0003416017">2018年 e-Stat</a></figcaption>
         </figure>
         <p class="income-year-note">推定経営体数分布表は年次で公表されています。ここでは2007年と2018年を比較年として表示しています。2019年の調査体系・表章見直し後は、同じ階層区分で連続比較できる形では確認できません。この表示から次回が2028年になるとは言えません。</p>
       </section>
