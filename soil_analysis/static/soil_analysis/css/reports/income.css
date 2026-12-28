@@ -31,7 +31,21 @@
 .income-fill.accent { background: #8daf83; }
 .income-fill.gold { background: #b38a49; }
 .income-panel figcaption { margin-top: 20px; color: var(--muted); font-size: .76rem; line-height: 1.7; }
-.income-scale { display: flex; justify-content: space-between; margin-top: 7px; color: var(--muted); font-size: .75rem; }
+.income-scale { display: grid; grid-template-columns: 48px minmax(0, 1fr) 98px; gap: 10px; margin-top: 8px; color: var(--muted); font-size: .72rem; }
+.income-scale-ruler { position: relative; grid-column: 2; height: 28px; margin-top: 5px; border-top: 1px solid #aab8ab; }
+.income-scale-tick { position: absolute; top: -1px; width: 1px; height: 6px; background: #829383; }
+.income-scale-tick-major { height: 10px; }
+.income-scale-tick:nth-child(1) { left: 0; }
+.income-scale-tick:nth-child(2) { left: 14.2857%; }
+.income-scale-tick:nth-child(3) { left: 28.5714%; }
+.income-scale-tick:nth-child(4) { left: 42.8571%; }
+.income-scale-tick:nth-child(5) { left: 57.1429%; }
+.income-scale-tick:nth-child(6) { left: 71.4286%; }
+.income-scale-tick:nth-child(7) { left: 85.7143%; }
+.income-scale-tick:nth-child(8) { right: 0; }
+.income-scale-label { position: absolute; top: 8px; white-space: nowrap; }
+.income-scale-label-start { left: 0; }
+.income-scale-label-end { right: 0; }
 .income-chart-legend { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 20px; color: var(--muted); font-size: .8rem; }
 .income-chart-legend > span { display: inline-flex; align-items: center; gap: 7px; }
 .income-legend-swatch { width: 11px; height: 11px; border-radius: 50%; }
@@ -153,6 +167,7 @@
     .income-context-grid { grid-template-columns: 1fr; }
     .income-point-grid { grid-template-columns: 1fr; }
     .income-comparison-bar { grid-template-columns: 42px minmax(0, 1fr) 88px; gap: 7px; }
+    .income-scale { grid-template-columns: 42px minmax(0, 1fr) 88px; gap: 7px; }
     .income-composition-insight, .income-composition-visual { grid-template-columns: 1fr; }
     .income-pie-years { gap: 8px; }
     .income-pie-year { padding: 12px 5px; }
