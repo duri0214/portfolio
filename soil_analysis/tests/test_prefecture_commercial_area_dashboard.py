@@ -937,7 +937,7 @@ class PrefectureCommercialAreaDashboardTest(TestCase):
         self.assertContains(
             simulated, "試算上、静岡県は他の登録県より直線距離が近く有利です"
         )
-        self.assertContains(simulated, 'stroke="#c2410c" stroke-width="4"')
+        self.assertContains(simulated, 'stroke="#111827" stroke-width="4"')
         self.assertContains(
             simulated,
             '<span class="badge bg-danger-subtle text-danger-emphasis">有利</span>',
@@ -984,7 +984,7 @@ class PrefectureCommercialAreaDashboardTest(TestCase):
             reverse("soil:prefecture_detail", args=[23]),
             {"rain_prefecture": "12", "normal_price": "1000"},
         )
-        self.assertNotContains(less_favorable, 'stroke="#c2410c" stroke-width="4"')
+        self.assertNotContains(less_favorable, 'stroke="#111827" stroke-width="4"')
         self.assertNotContains(
             less_favorable,
             '<span class="badge bg-danger-subtle text-danger-emphasis">有利</span>',
