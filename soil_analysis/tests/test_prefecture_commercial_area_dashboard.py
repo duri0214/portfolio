@@ -937,6 +937,10 @@ class PrefectureCommercialAreaDashboardTest(TestCase):
         self.assertContains(no_target_crop, "にら")
         self.assertContains(no_target_crop, "千葉県（自県）")
         self.assertContains(no_target_crop, "概略図")
+        self.assertContains(
+            no_target_crop, "soil_analysis/images/prefecture-boundaries.svg"
+        )
+        self.assertContains(no_target_crop, "国土数値情報（行政区域データ）")
         self.assertContains(no_target_crop, 'role="tablist" aria-label="作物を選択"')
         self.assertContains(
             no_target_crop, 'class="tab-pane fade show active" id="crop-result-1"'

@@ -628,7 +628,7 @@ def _simulation_map_point(prefecture_code):
     latitude, longitude = COORDINATES[prefecture_code - 1]
     return {
         "x": round((longitude - 127) * 20 + 15, 1),
-        "y": round((44 - latitude) * 20 + 15, 1),
+        "y": round((46 - latitude) * 20 + 15, 1),
     }
 
 
