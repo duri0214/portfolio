@@ -937,6 +937,16 @@ class PrefectureCommercialAreaDashboardTest(TestCase):
         self.assertContains(no_target_crop, "にら")
         self.assertContains(no_target_crop, "千葉県（自県）")
         self.assertContains(no_target_crop, "概略図")
+        self.assertContains(no_target_crop, 'role="tablist" aria-label="作物を選択"')
+        self.assertContains(
+            no_target_crop, 'class="tab-pane fade show active" id="crop-result-1"'
+        )
+        self.assertContains(no_target_crop, 'class="tab-pane fade" id="crop-result-2"')
+        self.assertContains(no_target_crop, 'id="crop-result-1" role="tabpanel"')
+        self.assertContains(no_target_crop, 'id="crop-result-2" role="tabpanel"')
+        self.assertContains(no_target_crop, 'data-bs-target="#crop-result-2"')
+        self.assertContains(no_target_crop, "<th>通常価格</th><th>試算単価</th>")
+        self.assertContains(no_target_crop, "<td>1,000円</td>", count=4)
         invalid = self.client.get(
             reverse("soil:prefecture_detail", args=[22]),
             {"rain_prefecture": "22", "normal_price": "0"},
