@@ -290,12 +290,21 @@
                 label.textContent = "試算する";
                 status.textContent = "";
             };
-            form.addEventListener("submit", () => {
+            form.addEventListener("submit", (event) => {
+                const destination = new URL(form.action, window.location.href);
+                destination.search = new URLSearchParams(new FormData(form)).toString();
+                const isSameRequest = destination.origin === window.location.origin
+                    && destination.pathname === window.location.pathname
+                    && destination.search === window.location.search;
                 submitButton.disabled = true;
                 submitButton.setAttribute("aria-busy", "true");
                 spinner.classList.remove("d-none");
                 label.textContent = "試算中…";
                 status.textContent = "試算中です。";
+                if (isSameRequest) {
+                    event.preventDefault();
+                    window.location.reload();
+                }
             });
             window.addEventListener("pageshow", resetSimulationButton);
 
