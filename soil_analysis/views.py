@@ -737,6 +737,7 @@ class PrefectureDetailView(ListView):
             else:
                 context["simulation_target"] = target
                 context["simulation_price"] = int(price_text)
+                target_point = _simulation_map_point(target.japan_map_code)
                 candidates = []
                 for crop in area.crop_names:
                     suppliers = []
@@ -767,16 +768,15 @@ class PrefectureDetailView(ListView):
                             "is_favorable": is_uniquely_favorable(
                                 suppliers, area.japan_map_code
                             ),
+                            "zoom": (
+                                _simulation_zoom(suppliers[0]["point"], target_point)
+                                if suppliers
+                                else None
+                            ),
                         }
                     )
                 context["crop_candidates"] = candidates
-                context["simulation_map_target"] = _simulation_map_point(
-                    target.japan_map_code
-                )
-                context["simulation_map_zoom"] = _simulation_zoom(
-                    _simulation_map_point(area.japan_map_code),
-                    context["simulation_map_target"],
-                )
+                context["simulation_map_target"] = target_point
                 context["simulation_map_points"] = [
                     _simulation_map_point(item.japan_map_code)
                     for item in prefecture_area_dashboard.areas

@@ -1,4 +1,5 @@
 from datetime import date
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase
@@ -8,6 +9,7 @@ from soil_analysis.domain.service.prefecture_commercial_area import (
     JAPAN_MAP_PREFECTURES,
     PrefectureCommercialAreaService,
 )
+from soil_analysis.domain.service.rain_price_simulation import simulate
 from soil_analysis.models import (
     Company,
     CompanyCategory,
@@ -937,13 +939,14 @@ class PrefectureCommercialAreaDashboardTest(TestCase):
         self.assertContains(
             simulated, "試算上、静岡県は他の登録県より直線距離が近く有利です"
         )
-        self.assertContains(simulated, 'stroke="#111827" stroke-width="4"')
+        self.assertContains(simulated, 'stroke="#dc2626" stroke-width="3"')
+        self.assertContains(simulated, 'stroke-dasharray="4 3"')
         self.assertContains(
             simulated,
             '<span class="badge bg-danger-subtle text-danger-emphasis">有利</span>',
         )
-        self.assertContains(simulated, "自県・雨の県の拡大")
-        zoom = simulated.context["simulation_map_zoom"]
+        self.assertContains(simulated, "最短区間の拡大（1県）")
+        zoom = tomato["zoom"]
         for point in (
             tomato["suppliers"][0]["point"],
             simulated.context["simulation_map_target"],
@@ -984,15 +987,44 @@ class PrefectureCommercialAreaDashboardTest(TestCase):
             reverse("soil:prefecture_detail", args=[23]),
             {"rain_prefecture": "12", "normal_price": "1000"},
         )
-        self.assertNotContains(less_favorable, 'stroke="#111827" stroke-width="4"')
+        less_tomato = next(
+            item
+            for item in less_favorable.context["crop_candidates"]
+            if item["name"] == "トマト"
+        )
+        self.assertEqual(less_tomato["suppliers"][0]["area"].prefecture_name, "静岡県")
+        closest = less_tomato["suppliers"][0]["point"]
+        target = less_favorable.context["simulation_map_target"]
+        self.assertContains(
+            less_favorable,
+            f'x1="{closest["x"]}" y1="{closest["y"]}" x2="{target["x"]}" y2="{target["y"]}" stroke="#dc2626"',
+        )
         self.assertNotContains(
             less_favorable,
             '<span class="badge bg-danger-subtle text-danger-emphasis">有利</span>',
         )
-        self.assertNotContains(less_favorable, "自県・雨の県の拡大")
+        self.assertContains(less_favorable, "最短区間の拡大（1県）")
+        self.assertTrue(less_tomato["zoom"])
         self.assertNotContains(
             less_favorable, "試算上、愛知県は他の登録県より直線距離が近く有利です"
         )
+
+        def simulate_tied(origin, target, price):
+            result = simulate(origin, target, price)
+            if result:
+                result["rate"] = 10
+            return result
+
+        with patch("soil_analysis.views.simulate", side_effect=simulate_tied):
+            tied = self.client.get(
+                reverse("soil:prefecture_detail", args=[22]),
+                {"rain_prefecture": "12", "normal_price": "1000"},
+            )
+        tied_tomato = next(
+            item for item in tied.context["crop_candidates"] if item["name"] == "トマト"
+        )
+        self.assertFalse(tied_tomato["is_favorable"])
+        self.assertContains(tied, 'stroke="#dc2626" stroke-width="3"', count=2)
         invalid = self.client.get(
             reverse("soil:prefecture_detail", args=[22]),
             {"rain_prefecture": "22", "normal_price": "0"},
