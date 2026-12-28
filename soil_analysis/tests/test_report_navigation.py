@@ -26,6 +26,8 @@ class ReportNavigationTests(SimpleTestCase):
         - 期待値: 判断できない理由と出典が表示されること。
         """
         response = self.client.get(reverse("soil:agricultural_income_report"))
-        self.assertContains(response, "過半数かは判断できません")
+        self.assertContains(response, "少なくとも68.5％")
+        self.assertContains(response, "200万円ちょうど")
+        self.assertContains(response, "現在の農家全体")
         self.assertContains(response, "maff.go.jp")
         self.assertContains(response, "jabank.org")
