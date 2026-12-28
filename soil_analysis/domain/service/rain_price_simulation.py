@@ -73,3 +73,12 @@ def simulate(origin, target, price):
         "price": price * (1 + rate),
         "increase": price * rate,
     }
+
+
+def is_uniquely_favorable(suppliers, origin_code):
+    """距離順の候補に競合があり、自県だけが最も近いかを返す。"""
+    return (
+        len(suppliers) > 1
+        and suppliers[0]["area"].japan_map_code == origin_code
+        and suppliers[0]["result"]["rate"] > suppliers[1]["result"]["rate"]
+    )

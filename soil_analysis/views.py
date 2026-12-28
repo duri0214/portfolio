@@ -85,7 +85,11 @@ from soil_analysis.domain.service.ja_financial_structure import (
     JaFinancialStructureService,
 )
 from soil_analysis.domain.service.kml import KmlService
-from soil_analysis.domain.service.rain_price_simulation import COORDINATES, simulate
+from soil_analysis.domain.service.rain_price_simulation import (
+    COORDINATES,
+    is_uniquely_favorable,
+    simulate,
+)
 from soil_analysis.domain.service.prefecture_commercial_area import (
     PrefectureCommercialAreaService,
 )
@@ -743,7 +747,15 @@ class PrefectureDetailView(ListView):
                             item["area"].japan_map_code,
                         )
                     )
-                    candidates.append({"name": crop, "suppliers": suppliers})
+                    candidates.append(
+                        {
+                            "name": crop,
+                            "suppliers": suppliers,
+                            "is_favorable": is_uniquely_favorable(
+                                suppliers, area.japan_map_code
+                            ),
+                        }
+                    )
                 context["crop_candidates"] = candidates
                 context["simulation_map_target"] = _simulation_map_point(
                     target.japan_map_code

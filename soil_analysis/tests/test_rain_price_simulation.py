@@ -3,7 +3,10 @@ from types import SimpleNamespace
 from django.test import SimpleTestCase
 from django.template.loader import render_to_string
 
-from soil_analysis.domain.service.rain_price_simulation import simulate
+from soil_analysis.domain.service.rain_price_simulation import (
+    is_uniquely_favorable,
+    simulate,
+)
 
 
 class RainPriceSimulationTests(SimpleTestCase):
@@ -22,6 +25,16 @@ class RainPriceSimulationTests(SimpleTestCase):
         target = SimpleNamespace(japan_map_code=43, crop_names=["トマト"])
         self.assertIsNotNone(simulate(origin, target, 1000))
         self.assertIsNone(simulate(origin, origin, 1000))
+
+    def test_unique_advantage_requires_another_supplier_and_no_tie(self):
+        first = {"area": SimpleNamespace(japan_map_code=9), "result": {"rate": 15}}
+        second = {"area": SimpleNamespace(japan_map_code=7), "result": {"rate": 12}}
+        tied = {"area": SimpleNamespace(japan_map_code=7), "result": {"rate": 15}}
+        self.assertTrue(is_uniquely_favorable([first, second], 9))
+        self.assertFalse(is_uniquely_favorable([first, second], 7))
+        self.assertFalse(is_uniquely_favorable([first, tied], 9))
+        self.assertFalse(is_uniquely_favorable([first], 9))
+        self.assertFalse(is_uniquely_favorable([], 9))
 
     def test_supplier_results_show_top_ten_and_allow_remaining_to_expand(self):
         suppliers = [

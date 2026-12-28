@@ -933,12 +933,26 @@ class PrefectureCommercialAreaDashboardTest(TestCase):
             tomato["suppliers"][1]["result"]["price"],
         )
         self.assertContains(simulated, "売り込み元 2県")
+        self.assertTrue(tomato["is_favorable"])
+        self.assertContains(
+            simulated, "試算上、静岡県は他の登録県より直線距離が近く有利です"
+        )
+        self.assertContains(simulated, 'stroke="#c2410c" stroke-width="4"')
+        self.assertContains(
+            simulated, '<span class="visually-hidden">試算上有利 </span>'
+        )
         self.assertContains(simulated, "実際の価格や輸送費を予測するものではありません")
         no_target_crop = self.client.get(
             reverse("soil:prefecture_detail", args=[12]),
             {"rain_prefecture": "11", "normal_price": "1000"},
         )
         self.assertContains(no_target_crop, "にら")
+        nira = next(
+            item
+            for item in no_target_crop.context["crop_candidates"]
+            if item["name"] == "にら"
+        )
+        self.assertFalse(nira["is_favorable"])
         self.assertContains(no_target_crop, "千葉県（自県）")
         self.assertContains(no_target_crop, "概略図")
         self.assertContains(
@@ -955,6 +969,17 @@ class PrefectureCommercialAreaDashboardTest(TestCase):
         self.assertContains(no_target_crop, 'data-bs-target="#crop-result-2"')
         self.assertContains(no_target_crop, "<th>通常価格</th><th>試算単価</th>")
         self.assertContains(no_target_crop, "<td>1,000円</td>", count=4)
+        less_favorable = self.client.get(
+            reverse("soil:prefecture_detail", args=[23]),
+            {"rain_prefecture": "12", "normal_price": "1000"},
+        )
+        self.assertNotContains(less_favorable, 'stroke="#c2410c" stroke-width="4"')
+        self.assertNotContains(
+            less_favorable, '<span class="visually-hidden">試算上有利 </span>'
+        )
+        self.assertNotContains(
+            less_favorable, "試算上、愛知県は他の登録県より直線距離が近く有利です"
+        )
         invalid = self.client.get(
             reverse("soil:prefecture_detail", args=[22]),
             {"rain_prefecture": "22", "normal_price": "0"},
