@@ -939,8 +939,19 @@ class PrefectureCommercialAreaDashboardTest(TestCase):
         )
         self.assertContains(simulated, 'stroke="#c2410c" stroke-width="4"')
         self.assertContains(
-            simulated, '<span class="visually-hidden">試算上有利 </span>'
+            simulated,
+            '<span class="badge bg-danger-subtle text-danger-emphasis">有利</span>',
         )
+        self.assertContains(simulated, "自県・雨の県の拡大")
+        zoom = simulated.context["simulation_map_zoom"]
+        for point in (
+            tomato["suppliers"][0]["point"],
+            simulated.context["simulation_map_target"],
+        ):
+            self.assertLess(zoom["x"], point["x"])
+            self.assertLess(point["x"], zoom["x"] + zoom["width"])
+            self.assertLess(zoom["y"], point["y"])
+            self.assertLess(point["y"], zoom["y"] + zoom["height"])
         self.assertContains(simulated, "実際の価格や輸送費を予測するものではありません")
         no_target_crop = self.client.get(
             reverse("soil:prefecture_detail", args=[12]),
@@ -975,8 +986,10 @@ class PrefectureCommercialAreaDashboardTest(TestCase):
         )
         self.assertNotContains(less_favorable, 'stroke="#c2410c" stroke-width="4"')
         self.assertNotContains(
-            less_favorable, '<span class="visually-hidden">試算上有利 </span>'
+            less_favorable,
+            '<span class="badge bg-danger-subtle text-danger-emphasis">有利</span>',
         )
+        self.assertNotContains(less_favorable, "自県・雨の県の拡大")
         self.assertNotContains(
             less_favorable, "試算上、愛知県は他の登録県より直線距離が近く有利です"
         )

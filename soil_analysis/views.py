@@ -636,6 +636,19 @@ def _simulation_map_point(prefecture_code):
     }
 
 
+def _simulation_zoom(origin, target):
+    """自県と雨の県が収まる拡大図の表示範囲を返す。"""
+    span = max(abs(origin["x"] - target["x"]), abs(origin["y"] - target["y"]))
+    padding = max(8, span * 0.2)
+    return {
+        "x": round(min(origin["x"], target["x"]) - padding, 1),
+        "y": round(min(origin["y"], target["y"]) - padding, 1),
+        "width": round(abs(origin["x"] - target["x"]) + 2 * padding, 1),
+        "height": round(abs(origin["y"] - target["y"]) + 2 * padding, 1),
+        "radius": round(max(0.8, span / 50), 1),
+    }
+
+
 class PrefectureDetailView(ListView):
     model = Company
     template_name = "soil_analysis/prefecture/detail.html"
@@ -759,6 +772,10 @@ class PrefectureDetailView(ListView):
                 context["crop_candidates"] = candidates
                 context["simulation_map_target"] = _simulation_map_point(
                     target.japan_map_code
+                )
+                context["simulation_map_zoom"] = _simulation_zoom(
+                    _simulation_map_point(area.japan_map_code),
+                    context["simulation_map_target"],
                 )
                 context["simulation_map_points"] = [
                     _simulation_map_point(item.japan_map_code)
