@@ -27,26 +27,33 @@ class ReportNavigationTests(SimpleTestCase):
         """
         response = self.client.get(reverse("soil:agricultural_income_report"))
         self.assertContains(response, "農業所得階層別構成比の年次推移")
-        self.assertContains(response, "200万円未満の割合は79.9%から75.6%へ")
+        self.assertContains(response, "農業所得200万円未満が分布の7割以上を占めます。")
+        self.assertContains(response, "階層別構成の公表表は2018年までです。")
         self.assertContains(response, "平均農業所得の推移と所得階層の分布")
         self.assertContains(response, "2007〜2024年")
         self.assertContains(response, "2019 調査体系見直し")
+        self.assertContains(
+            response, "グレーの破線は主業・準主業・副業的経営体を含む全体平均"
+        )
+        self.assertContains(response, "緑の実線は主業経営体平均")
         self.assertContains(response, "市場手数料などが経費に加わり")
-        self.assertContains(response, "2022年からは上昇し")
-        self.assertContains(response, "2010年代後半（2018年174.1万円）に近い水準")
-        self.assertContains(response, "e-Stat：個別経営・全国年次別")
+        self.assertContains(response, "名目 +42% の伸びも物価調整後は約 +25%")
+        self.assertContains(response, "2022年に362.9万円まで低下")
+        self.assertContains(response, "収入の伸びが費用を上回り所得回復")
+        self.assertContains(response, "e-Stat・個別経営（平成16〜30年）")
         self.assertContains(response, "200万円以上")
         self.assertContains(response, "個人経営体全体の平均農業所得は169.4万円")
         self.assertContains(response, "主業経営体では494.2万円")
+        self.assertContains(response, "個人経営体では主業が約2割")
         self.assertContains(
             response, "全体平均が低くなる背景には、準主業・副業的経営体が約8割"
         )
         self.assertContains(response, "準主業・副業的経営体の合計 79.0%")
         self.assertContains(response, "共通目盛り0〜500万円")
-        self.assertContains(
-            response,
-            '令和元年からの調査体系見直し<i class="fas fa-download ms-1" aria-hidden="true"></i>',
-        )
+        self.assertContains(response, "所得は購買力と農産物価格も合わせて読む")
+        self.assertContains(response, "全体平均と主業平均は対象が違う")
+        self.assertContains(response, "fa-download")
+        self.assertContains(response, "fa-external-link-alt")
         self.assertContains(response, 'target="_blank" rel="noopener noreferrer"')
         self.assertContains(response, "maff.go.jp")
-        self.assertContains(response, "農水省：主業経営体の平均農業所得")
+        self.assertContains(response, "農水省・所得推移（2007〜2014年）")
