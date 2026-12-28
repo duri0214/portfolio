@@ -27,8 +27,11 @@ class ReportNavigationTests(SimpleTestCase):
         """
         response = self.client.get(reverse("soil:agricultural_income_report"))
         self.assertContains(response, "農業所得階層別構成比の年次推移")
-        self.assertContains(response, "農業所得200万円未満が分布の7割以上を占めます。")
-        self.assertContains(response, "階層別構成の公表表は2018年までです。")
+        self.assertContains(response, "農業所得200万円未満は各年7割以上です。")
+        self.assertContains(response, "所得額別の構成表は2018年までです。")
+        self.assertContains(
+            response, "主副業別の経営体数は2019年以降も公表されています"
+        )
         self.assertContains(response, "平均農業所得の推移と所得階層の分布")
         self.assertContains(response, "2007〜2024年")
         self.assertContains(response, "2019 調査体系見直し")
@@ -46,6 +49,9 @@ class ReportNavigationTests(SimpleTestCase):
         self.assertContains(response, "主業経営体では494.2万円")
         self.assertContains(response, "個人経営体では主業が約2割")
         self.assertContains(
+            response, "主副業の構成比は所得階層の割合とは別の指標です。"
+        )
+        self.assertContains(
             response, "全体平均が低くなる背景には、準主業・副業的経営体が約8割"
         )
         self.assertContains(response, "準主業・副業的経営体の合計 79.0%")
@@ -54,6 +60,11 @@ class ReportNavigationTests(SimpleTestCase):
         self.assertContains(response, "全体平均と主業平均は対象が違う")
         self.assertContains(response, "fa-download")
         self.assertContains(response, "fa-external-link-alt")
+        self.assertNotRegex(
+            response.content.decode(),
+            r'fa-download[^>]*></i>\s*<i class="fas fa-external-link-alt',
+        )
         self.assertContains(response, 'target="_blank" rel="noopener noreferrer"')
         self.assertContains(response, "maff.go.jp")
         self.assertContains(response, "農水省・所得推移（2007〜2014年）")
+        self.assertContains(response, "e-Stat：2024年の主副業別経営体数")
